@@ -24,7 +24,7 @@ const divider = "border-stack-line";
 
 export function About() {
   return (
-    <RailSection id="about">
+    <RailSection {...sectionLabel("about")}>
       <div className="flex flex-col gap-10 lg:flex-row">
         {/* The frame clips the image, so the hover zoom stays inside the rounded square. */}
         <div className="w-48 shrink-0 self-start overflow-hidden rounded">
@@ -66,7 +66,7 @@ export function About() {
 
 export function Projects({ projects }: { projects: readonly Project[] | null }) {
   return (
-    <RailSection id="projects">
+    <RailSection {...sectionLabel("projects")}>
       {projects === null ? (
         <p className="text-stack-muted">
           The project list is unavailable right now. The code is on{" "}
@@ -128,7 +128,7 @@ function ProjectRow({ project }: { project: Project }) {
 
 export function Uses() {
   return (
-    <RailSection id="uses">
+    <RailSection {...sectionLabel("uses")}>
       <div className="space-y-12">
         {uses.map((group) => (
           <div key={group.title}>
@@ -167,7 +167,7 @@ export function Blog({
   const selectedTags = selectedTagsFrom(searchParams);
   const { articles: shown, intersectingTags } = filterByTags(articles, selectedTags);
   return (
-    <RailSection id="blog">
+    <RailSection {...sectionLabel("blog")}>
       <TagFilter allTags={tags} selectedTags={selectedTags} intersectingTags={intersectingTags} />
       <ul className={`divide-y border-y ${divider} divide-stack-line`}>
         {shown.map((article) => (
@@ -187,16 +187,25 @@ export function Blog({
   );
 }
 
-/** What names a rail row: a content section's id, or an explicit numeral and title. */
-type RailLabel = { id: SectionId } | { id: string; numeral: string; title: string };
+/** A content section's rail label: its numeral from its place in the page, and its nav label. */
+const sectionLabel = (id: SectionId) => ({
+  id,
+  numeral: sectionNumeral(id),
+  title: sections.find((s) => s.id === id)!.label,
+});
 
 /** One rail row. At least a screen tall, so a section's top can always reach the screen's top. */
-export function RailSection({ children, ...label }: RailLabel & { children: React.ReactNode }) {
-  const { id } = label;
-  const [numeral, title] =
-    "numeral" in label
-      ? [label.numeral, label.title]
-      : [sectionNumeral(label.id), sections.find((s) => s.id === label.id)!.label];
+export function RailSection({
+  id,
+  numeral,
+  title,
+  children,
+}: {
+  id: string;
+  numeral: string;
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <section
       id={id}
