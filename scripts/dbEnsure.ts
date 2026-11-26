@@ -16,9 +16,10 @@ import {
 import { SqlClient } from "effect/sql";
 import { ChildProcess } from "effect/process";
 
-class ScriptError extends S.TaggedError<ScriptError>()("ScriptError", {
-  message: S.String,
-}) {}
+class ScriptError extends S.TaggedError<ScriptError, { readonly brand: unique symbol }>()(
+  "ScriptError",
+  { message: S.String },
+) {}
 
 interface DbTestOptions {
   readonly minDelay?: number;
@@ -76,11 +77,9 @@ const runScript = Effect.fnUntraced(function* (name: string) {
   const exitCode = yield* handle.exitCode;
 
   if (exitCode !== 0) {
-    yield* Effect.fail(
-      new ScriptError({
-        message: `${name}: exited with code ${exitCode}`,
-      }),
-    );
+    return yield* new ScriptError({
+      message: `${name}: exited with code ${exitCode}`,
+    });
   }
 }, Effect.scoped);
 

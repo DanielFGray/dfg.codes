@@ -1,12 +1,18 @@
 import { expect, layer } from "@effect/vitest";
-import crypto from "node:crypto";
 import pg from "pg";
 import { Effect } from "effect";
+import { Digest, SecureRandom } from "effect/crypto";
 import { type HttpClient, HttpClientRequest } from "effect/http";
 
 import { newSession, serverOrigin, TestApi } from "./apiHarness.js";
 
-const randomHex = (bytes: number) => crypto.randomBytes(bytes).toString("hex");
+const randomHex = (bytes: number) =>
+  Buffer.from(SecureRandom.randomBytesUnsafe(bytes)).toString("hex");
+
+const sha256Hex = (value: string) =>
+  Digest.Digest.use((digest) => digest.digestHex(Digest.sha256, new TextEncoder().encode(value))).pipe(
+    Effect.provide(Digest.layerWebCrypto),
+  );
 
 interface Reply {
   readonly status: number;
@@ -15,67 +21,67 @@ interface Reply {
 }
 
 /** Sends one request and reads the body as JSON when it parses, else as text. */
-const send = (
+const send = Effect.fnUntraced(function* (
   http: HttpClient.HttpClient,
   method: "GET" | "POST" | "DELETE",
   path: string,
   body?: unknown,
   headers?: Record<string, string>,
-) =>
-  Effect.gen(function* () {
-    const base = HttpClientRequest.make(method)(path);
-    const withBody = body === undefined ? base : HttpClientRequest.bodyJsonUnsafe(body)(base);
-    const request = headers ? HttpClientRequest.setHeaders(withBody, headers) : withBody;
-    const res = yield* http.execute(request);
-    const text = yield* res.text;
-    let parsed: unknown = text;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      // Not JSON: the body stays as text, e.g. the 404 page.
-    }
-    return { status: res.status, headers: res.headers, body: parsed } satisfies Reply;
-  });
+) {
+  const base = HttpClientRequest.make(method)(path);
+  const withBody = body === undefined ? base : HttpClientRequest.bodyJsonUnsafe(body)(base);
+  const request = headers ? HttpClientRequest.setHeaders(withBody, headers) : withBody;
+  const res = yield* http.execute(request);
+  const text = yield* res.text;
+  const parsed = yield* Effect.try(() => JSON.parse(text) as unknown).pipe(
+    Effect.orElseSucceed(() => text),
+  );
+  return { status: res.status, headers: res.headers, body: parsed } satisfies Reply;
+});
 
 /**
  * A user and a session row written straight to the test database, so a test can act
  * as a signed-in user. `dispose` removes both.
  */
-const createAuthenticatedFixture = Effect.acquireRelease(
-  Effect.tryPromise(async () => {
-    const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
-    await client.connect();
-    const username = `itest-${randomHex(6)}`;
-    const cookieId = randomHex(24);
-    const secret = randomHex(32);
-    const expiresAt = new Date(Date.now() + 1000 * 60 * 30);
-    const { rows } = await client.query<{ user_id: string; username: string }>(
-      `insert into auth.users (username, avatar_url)
-       values ($1, $2)
-       returning id as user_id, username`,
-      [username, "https://example.com/avatar.png"],
-    );
-    const user = rows[0];
-    if (!user) throw new Error("Failed to create authenticated test user");
-    await client.query(
-      `insert into hidden.sessions (cookie_id, secret_hash, user_id, expires_at)
-       values ($1, $2, $3, $4)`,
-      [cookieId, crypto.createHash("sha256").update(secret).digest("hex"), user.user_id, expiresAt],
-    );
-    return {
-      client,
-      token: `${cookieId}.${secret}`,
-      userId: user.user_id,
-      username: user.username,
-    };
-  }),
-  ({ client, userId }) =>
-    Effect.promise(async () => {
-      await client.query("delete from hidden.sessions where user_id = $1", [userId]);
-      await client.query("delete from auth.users where id = $1", [userId]);
-      await client.end();
+const createAuthenticatedFixture = Effect.gen(function* () {
+  const secret = randomHex(32);
+  const secretHash = yield* sha256Hex(secret);
+
+  return yield* Effect.acquireRelease(
+    Effect.tryPromise(async () => {
+      const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+      await client.connect();
+      const username = `itest-${randomHex(6)}`;
+      const cookieId = randomHex(24);
+      const expiresAt = new Date(Date.now() + 1000 * 60 * 30);
+      const { rows } = await client.query<{ user_id: string; username: string }>(
+        `insert into auth.users (username, avatar_url)
+         values ($1, $2)
+         returning id as user_id, username`,
+        [username, "https://example.com/avatar.png"],
+      );
+      const user = rows[0];
+      if (!user) throw new Error("Failed to create authenticated test user");
+      await client.query(
+        `insert into hidden.sessions (cookie_id, secret_hash, user_id, expires_at)
+         values ($1, $2, $3, $4)`,
+        [cookieId, secretHash, user.user_id, expiresAt],
+      );
+      return {
+        client,
+        token: `${cookieId}.${secret}`,
+        userId: user.user_id,
+        username: user.username,
+      };
     }),
-);
+    ({ client, userId }) =>
+      Effect.promise(async () => {
+        await client.query("delete from hidden.sessions where user_id = $1", [userId]);
+        await client.query("delete from auth.users where id = $1", [userId]);
+        await client.end();
+      }),
+  );
+});
 
 const sessionHeaders = (token: string) => ({ Cookie: `discussion_session=${token}` });
 

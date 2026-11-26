@@ -10,7 +10,7 @@ export const GitHubTokenPayload = Schema.Struct({
 
 export const GitHubUserPayload = Schema.Struct({
   avatar_url: Schema.optional(Schema.NullishOr(Schema.String)),
-  id: Schema.optional(Schema.Number),
+  id: Schema.optional(Schema.Finite),
   login: Schema.optional(Schema.String),
   message: Schema.optional(Schema.String),
 });

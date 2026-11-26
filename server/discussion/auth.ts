@@ -1,14 +1,15 @@
-import crypto from "node:crypto";
-
 import { Effect, Option, Schema } from "effect";
-import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { Digest, SecureRandom } from "effect/crypto";
+import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import { AuthSession, AuthUser } from "../../src/services/discussion.js";
 import { InvalidRedirect, OAuthFailed } from "../../src/services/discussion-errors.js";
 import { query, withVisitorRole } from "../db.js";
 import { GitHubTokenPayload, GitHubUserPayload } from "./github-oauth-payload.js";
 
-class GitHubOAuthState extends Schema.Class<GitHubOAuthState>("GitHubOAuthState")({
+class GitHubOAuthState extends Schema.Class<GitHubOAuthState, { readonly brand: unique symbol }>(
+  "GitHubOAuthState",
+)({
   redirect: Schema.String,
   state: Schema.String,
 }) {}
@@ -34,9 +35,13 @@ const base64UrlEncode = (value: string) => Buffer.from(value, "utf8").toString("
 
 const base64UrlDecode = (value: string) => Buffer.from(value, "base64url").toString("utf8");
 
-const hashSecret = (value: string) => crypto.createHash("sha256").update(value).digest("hex");
+const hashSecret = (value: string) =>
+  Digest.Digest.use((digest) => digest.digestHex(Digest.sha256, new TextEncoder().encode(value))).pipe(
+    Effect.provide(Digest.layerWebCrypto),
+  );
 
-const randomHex = (bytes: number) => crypto.randomBytes(bytes).toString("hex");
+const randomHex = (bytes: number) =>
+  Buffer.from(SecureRandom.randomBytesUnsafe(bytes)).toString("hex");
 
 const isSecureCookieOrigin = (rootUrl: string) => {
   try {
@@ -87,12 +92,12 @@ const executeGitHubRequest = <E, R>(
   );
 
 const readGitHubPayload = <A>(
-  response: { readonly json: Effect.Effect<unknown, unknown, never> },
+  response: HttpClientResponse.HttpClientResponse,
   schema: Schema.Decoder<A, never>,
   failureMessage: string,
 ) =>
   response.json.pipe(
-    Effect.flatMap((value) => Schema.decodeUnknownEffect(schema)(value)),
+    Effect.flatMap((value) => Schema.decodeEffect(schema)(value)),
     Effect.catch(oauthFailed(failureMessage)),
   );
 
@@ -116,13 +121,14 @@ const toAuthSession = (user: {
   readonly avatar_url: string | null;
   readonly user_id: string;
   readonly username: string;
-}): AuthSession => ({
-  user: new AuthUser({
-    avatar_url: user.avatar_url ?? "",
-    user_id: user.user_id,
-    username: user.username,
-  }),
-});
+}): AuthSession =>
+  new AuthSession({
+    user: new AuthUser({
+      avatar_url: user.avatar_url ?? "",
+      user_id: user.user_id,
+      username: user.username,
+    }),
+  });
 
 const parseSessionToken = (token: string | undefined) => {
   if (!token) {
@@ -155,12 +161,13 @@ const normalizeGitHubUsername = (login: string) => {
 const signInGitHubUser = Effect.fnUntraced(function* (githubUser: GitHubUser) {
   const cookieId = randomHex(24);
   const secret = randomHex(32);
+  const secretHash = yield* hashSecret(secret);
   const user = yield* callSessionUserFunction("auth.sign_in_github", [
     githubUser.id,
     normalizeGitHubUsername(githubUser.login),
     githubUser.avatar_url,
     cookieId,
-    hashSecret(secret),
+    secretHash,
     new Date(Date.now() + sessionTtlMs),
   ]);
 
@@ -317,7 +324,7 @@ export const createGitHubAuthorizationRequest = Effect.fnUntraced(function* (
   url.searchParams.set("state", state);
 
   return {
-    stateCookieValue: encodeOAuthState({ redirect, state }),
+    stateCookieValue: encodeOAuthState(new GitHubOAuthState({ redirect, state })),
     url,
   };
 });
@@ -372,9 +379,10 @@ export const validateDiscussionSessionToken = Effect.fnUntraced(function* (
     return Option.none<ValidatedSession>();
   }
 
+  const secretHash = yield* hashSecret(parsed.secret);
   const user = yield* callSessionUserFunction("auth.find_session", [
     parsed.cookieId,
-    hashSecret(parsed.secret),
+    secretHash,
   ]);
 
   return Option.map(

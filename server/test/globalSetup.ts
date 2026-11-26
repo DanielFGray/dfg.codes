@@ -1,4 +1,5 @@
 // @entrypoint: vitest calls setup() once before the API tests run.
+// @effect-diagnostics-next-line nodeBuiltinImport:off -- the bootstrap runs the migration synchronously, before any Effect runtime exists
 import { spawnSync } from "node:child_process";
 
 import { assertTestDatabaseName, databaseName, testDatabaseEnv } from "./testDatabase.js";

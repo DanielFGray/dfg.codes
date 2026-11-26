@@ -5,7 +5,7 @@ import { GitHubTokenPayload, GitHubUserPayload } from "../discussion/github-oaut
 
 it("the GitHub token payload schema accepts a token response", () => {
   expect(
-    Schema.decodeUnknownSync(GitHubTokenPayload)({
+    Schema.decodeSync(GitHubTokenPayload)({
       access_token: "token",
       scope: "read:user",
       token_type: "bearer",
@@ -21,7 +21,7 @@ it("the GitHub token payload schema accepts a token response", () => {
 
 it("the GitHub user payload schema accepts a user response", () => {
   expect(
-    Schema.decodeUnknownSync(GitHubUserPayload)({
+    Schema.decodeSync(GitHubUserPayload)({
       avatar_url: null,
       id: 123,
       login: "octocat",

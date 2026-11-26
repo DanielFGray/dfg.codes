@@ -1,13 +1,8 @@
-import {
-  NodeFileSystem,
-  NodeHttpPlatform,
-  NodeHttpServer,
-  NodePath,
-  NodeRuntime,
-} from "@effect/platform-node";
+import { NodeFileSystem, NodeHttpPlatform, NodeHttpServer, NodePath, NodeRuntime } from "@effect/platform-node";
+// @effect-diagnostics-next-line nodeBuiltinImport:off -- NodeHttpServer.layerConfig takes a node:http server factory
 import { createServer } from "node:http";
 import { createRequestHandler, type RequestHandler, type ServerBuild } from "react-router";
-import { Config, Context, Effect, FileSystem, Layer, Logger, Option, Path } from "effect";
+import { Config, Context, Effect, FileSystem, Layer, Logger, Option, Path, Schema } from "effect";
 import {
   Etag,
   HttpRouter,
@@ -23,11 +18,17 @@ type RuntimePaths = {
   serverBuildUrl: URL;
 };
 
+/** The server build could not be imported, or the request handler it wraps failed. */
+class ServerError extends Schema.TaggedError<ServerError, { readonly brand: unique symbol }>()(
+  "ServerError",
+  { cause: Schema.Unknown },
+) {}
+
 const RuntimePaths = Context.Service<RuntimePaths>("dfg/RuntimePaths");
 
 const RuntimePathsLive = Layer.effect(
   RuntimePaths,
-  Effect.fnUntraced(function* () {
+  Effect.gen(function* () {
     const path = yield* Path.Path;
     const runtimeDirectory = yield* path.fromFileUrl(new URL(".", import.meta.url));
     // This file runs from source (`bun server/index.ts`), so dist/ is its sibling.
@@ -37,25 +38,25 @@ const RuntimePathsLive = Layer.effect(
       clientBuildDirectory: path.resolve(distDirectory, "client"),
       serverBuildUrl: yield* path.toFileUrl(path.resolve(distDirectory, "server/index.js")),
     } satisfies RuntimePaths;
-  })(),
+  }),
 );
 
 const ReactRouterRequestHandler = Context.Service<RequestHandler>("dfg/ReactRouterRequestHandler");
 
 const ReactRouterRequestHandlerLive = Layer.effect(
   ReactRouterRequestHandler,
-  Effect.fnUntraced(function* () {
+  Effect.gen(function* () {
     const { serverBuildUrl } = yield* RuntimePaths;
     const mode = yield* Config.Literals(["development", "production", "test"], "NODE_ENV").pipe(
       Config.withDefault("production"),
     );
     const build = yield* Effect.tryPromise({
       try: () => import(serverBuildUrl.href) as Promise<ServerBuild>,
-      catch: (error) => (error instanceof Error ? error : new Error(String(error))),
+      catch: (cause) => new ServerError({ cause }),
     });
 
     return createRequestHandler(build, mode);
-  })(),
+  }),
 );
 
 const resolveStaticAssetPath = Effect.fnUntraced(function* (pathname: string) {
@@ -114,7 +115,7 @@ const maybeServeStaticAsset = Effect.fnUntraced(function* (pathname: string) {
 const ReactAppLive = HttpRouter.add(
   "*",
   "*",
-  Effect.fnUntraced(function* () {
+  Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
     const pathname = getRequestPathname(request.url);
     const staticAsset = yield* maybeServeStaticAsset(pathname);
@@ -127,11 +128,11 @@ const ReactAppLive = HttpRouter.add(
     const webRequest = yield* HttpServerRequest.toWeb(request);
     const webResponse = yield* Effect.tryPromise({
       try: () => requestHandler(webRequest),
-      catch: (error) => (error instanceof Error ? error : new Error(String(error))),
+      catch: (cause) => new ServerError({ cause }),
     });
 
     return HttpServerResponse.fromWeb(webResponse);
-  })(),
+  }),
 );
 
 const app = Layer.mergeAll(ApiLive, DiscussionNotFoundLive, ReactAppLive).pipe(

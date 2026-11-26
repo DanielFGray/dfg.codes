@@ -1,8 +1,8 @@
-import { Effect, ManagedRuntime } from "effect";
+import { Effect, ManagedRuntime, Schema } from "effect";
 
 import { mergeProjects } from "../../server/projects/merge.js";
 import { ProjectsCacheLive } from "../../server/projects/cache.js";
-import { ProjectsCache, type Project } from "#src/services/projects.js";
+import { ProjectsCache, Project } from "#src/services/projects.js";
 
 // One runtime for the page server process, so the GitHub cache is created once and
 // shared by every request.
@@ -16,7 +16,7 @@ export function loadProjects(): Promise<readonly Project[] | null> {
   return ProjectsCache.pipe(
     Effect.flatMap((cache) => cache.get),
     // The router serialises loader data, which a schema class instance would not survive.
-    Effect.map((repos) => mergeProjects(repos).map((project) => ({ ...project }))),
+    Effect.map((repos) => mergeProjects(repos).map((project) => Schema.encodeSync(Project)(project))),
     Effect.catch((error) =>
       Effect.logWarning("project list unavailable", error).pipe(Effect.as(null)),
     ),

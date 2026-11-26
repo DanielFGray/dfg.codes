@@ -32,14 +32,18 @@ import {
   ParentCommentNotFound,
 } from "./discussion-errors.js";
 
-export class DiscussionSessionResponse extends Schema.Class<DiscussionSessionResponse>(
-  "DiscussionSessionResponse",
-)({
+export class DiscussionSessionResponse extends Schema.Class<
+  DiscussionSessionResponse,
+  { readonly brand: unique symbol }
+>("DiscussionSessionResponse")({
   authAvailable: Schema.Boolean,
   session: Schema.NullOr(AuthSession),
 }) {}
 
-export class DiscussionSuccess extends Schema.Class<DiscussionSuccess>("DiscussionSuccess")({
+export class DiscussionSuccess extends Schema.Class<
+  DiscussionSuccess,
+  { readonly brand: unique symbol }
+>("DiscussionSuccess")({
   success: Schema.Literal(true),
 }) {}
 
@@ -81,7 +85,7 @@ const GitHubAuthorizationUrlParams = Schema.Struct({
 });
 
 const DeleteCommentParams = Schema.Struct({
-  commentId: Schema.NumberFromString,
+  commentId: Schema.FiniteFromString,
 });
 
 // FailureBoundary comes after DiscussionServicesMiddleware, so it also answers a failure
