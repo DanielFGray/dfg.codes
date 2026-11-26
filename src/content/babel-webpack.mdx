@@ -130,8 +130,9 @@ module.exports = {
 
 Webpack uses a default input file, or "entry point", of `src/index.js`, which we can override:
 
-```javascript webpack.config.js bg=2
+```javascript webpack.config.js
 module.exports = {
+  // !mark
   entry: { main: './src/app.js' },
   module: {
     rules: [babel],
@@ -141,10 +142,12 @@ module.exports = {
 
 Changing the output path isn't much different:
 
-```javascript webpack.config.js bg=1,4:6
+```javascript webpack.config.js
+// !mark
 const path = require('path')
 module.exports = {
   entry: { main: './src/app.js' },
+  // !mark(1:3)
   output: {
     path: path.resolve(__dirname, 'public'),
   },
@@ -156,8 +159,11 @@ module.exports = {
 
 Renaming the file is also relatively straight-forward:
 
-```javascript webpack.config.js focus=2[12:15],5 bg=2,5
+```javascript webpack.config.js
 module.exports = {
+  // !mark
+  // !focus(4:4)
+  // !mark(4:4)
   entry: { app: './src/app.js' },
   output: {
     path: path.resolve(__dirname, 'public'),
@@ -197,7 +203,7 @@ npm i -D @babel/preset-react
 
 Add the new preset to the babel config:
 
-```javascript babel.config.js bg=4
+```javascript babel.config.js
 module.exports = {
   presets: ['@babel/preset-env', '@babel/preset-react'],
 }
@@ -258,12 +264,13 @@ less public/app-bundle.js
 
 A popular trick with Webpack is to import `.css` files from your `.js` files. By default, this will bundle it inside the `.js` bundle, but we can use [`MiniCssExtractPlugin`](https://github.com/webpack-contrib/mini-css-extract-plugin) to extract the CSS into it's own file.
 
-<CH.Code>
-```sh terminal
+<CodeWithTabs>
+
+```sh !!tabs terminal
 npm i -D css-loader mini-css-extract-plugin
 ```
----
-```javascript webpack.config.js focus=1:6,15,17:21
+```javascript !!tabs webpack.config.js
+// !focus(1:6)
 const MiniCssExtractPlugin = require('mini-css-extract-plugin')
 
 const css = {
@@ -278,8 +285,10 @@ module.exports = {
     filename: '[name]-bundle.js',
   },
   module: {
+    // !focus
     rules: [babel, css],
   },
+  // !focus(1:5)
   plugins: [
     new MiniCssExtractPlugin({
       filename: '[name]-bundle.css',
@@ -288,15 +297,17 @@ module.exports = {
 }
 
 ````
-</CH.Code>
+
+</CodeWithTabs>
 
 ## Vendor Bundles
 
 we can split our main bundle into separate files, such that one file contains the our application code, and the other is the dependencies:
 
-```javascript webpack.config.js focus=3:13
+```javascript webpack.config.js
 module.exports = {
   // ....
+  // !focus(1:11)
   optimization: {
     splitChunks: {
       cacheGroups: {
@@ -317,16 +328,18 @@ this should now generate a `vendor-bundle.js` file, as well as our, now smaller,
 
 Now that you have some CSS and JS files, wouldn't it be nice to generate an HTML file to tie them together? [`html-webpack-plugin`](https://webpack.js.org/plugins/html-webpack-plugin/) does just that:
 
-<CH.Code>
-```sh terminal
+<CodeWithTabs>
+
+```sh !!tabs terminal
 npm i -D html-webpack-plugin
 ```
----
-```javascript webpack.config.js bg=1,5:7
+```javascript !!tabs webpack.config.js
+// !mark
 const HtmlWebpackPlugin = require('html-webpack-plugin')
 
 module.exports = {
   plugins: [
+      // !mark(1:3)
       new HtmlWebpackPlugin({
       title: 'hello world',
     }),
@@ -337,7 +350,8 @@ module.exports = {
 }
 
 ````
-</CH.Code>
+
+</CodeWithTabs>
 
 The plugin offers several [options](https://github.com/jantimon/html-webpack-plugin#options) to tune how the html file is generated, as well as templating in various formats. I personally like use it with [`html-webpack-template`](https://github.com/jaketrent/html-webpack-template) which is basically just a big `.ejs` file you can configure.
 
@@ -395,11 +409,12 @@ TypeScript has a generator for it's configuration, via `npx typescript --init`, 
 
 Make sure to add the TypeScript preset to the Babel config:
 
-```javascript babel.config.js bg=5
+```javascript babel.config.js
 module.exports = {
   presets: [
     '@babel/preset-env',
     '@babel/preset-react',
+    // !mark
     '@babel/preset-typescript',
   ],
 }
@@ -407,37 +422,41 @@ module.exports = {
 
 We also need to add `.ts` and `.tsx` extensions to our Webpack config:
 
-```javascript webpack.config.js bg=2,8
+```javascript webpack.config.js
 const babel = {
+  // !mark
   test: /\.[tj]sx?$/,
   exclude: /node_modules/,
   use: 'babel-loader',
 }
 
 module.exports = {
+  // !mark
   resolve: { extensions: ['.ts', '.tsx', '.js', '.jsx'] },
 }
 ```
 
 Now that we have type checking configured, we can install types for each package via `npm i -D @types/...` _or_ we can use `npx typesync` to install them for us. Even better yet, we can automatically install them with a `package.json` hook:
 
-<CH.Code>
-```sh terminal
+<CodeWithTabs>
+
+```sh !!tabs terminal
 npm i -D typesync
 ```
----
-```json package.json
+```json !!tabs package.json
 {
   "scripts": {
     "postinstall": "typesync"
   }
 }
 ```
-</CH.Code>
+
+</CodeWithTabs>
 
 We can even sprinkle some jsdoc comments in our webpack config and get typescript hints about the configuration without having to compile it:
 
-```javascript webpack.config.js bg=1:2
+```javascript webpack.config.js
+// !mark(1:2)
 /** @typedef {import('webpack').Configuration} WebpackConfig */
 /** @type WebpackConfig */
 module.exports = {
@@ -457,12 +476,12 @@ This is a great way to get started, it will run an interactive "wizard" that ask
 
 But instead of the wizard, let's set up eslint manually.
 
-<CH.Code>
-```sh terminal
+<CodeWithTabs>
+
+```sh !!tabs terminal
 npm i -D eslint
 ```
----
-```javascript .eslintrc.js
+```javascript !!tabs .eslintrc.js
 const extensions = ['.js', '.jsx']
 module.exports = {
   env: {
@@ -486,21 +505,24 @@ module.exports = {
   },
 }
 ```
-</CH.Code>
+
+</CodeWithTabs>
 
 If you're not using TypeScript, you should use the Babel parser and add it to the eslint config:
 
-<CH.Code>
-```sh terminal
+<CodeWithTabs>
+
+```sh !!tabs terminal
 npm i -D @babel/eslint-parser
 ```
----
-```javascript .eslintrc.js focus=2
+```javascript !!tabs .eslintrc.js
 module.exports = {
+  // !focus
   parser: '@babel/eslint-parser',
   env: {
 ```
-</CH.Code>
+
+</CodeWithTabs>
 
 otherwise you'll want to add the TypeScript parser and plugin as well as some TS-specific rules:
 
@@ -510,9 +532,11 @@ npm i -D @typescript-eslint/{parser,eslint-plugin}
 
 And add them to the configuration:
 
-```javascript .eslintrc.js bg=1,3,14:15,22,24:26,28
+```javascript .eslintrc.js
+// !mark
 const extensions = ['.ts', '.tsx', '.js', '.jsx']
 module.exports = {
+  // !mark
   parser: '@typescript-eslint/parser',
   env: {
     node: ['current'],
@@ -524,6 +548,7 @@ module.exports = {
     'plugin:jsx-a11y/recommended',
     'plugin:react/recommended',
     'plugin:react-hooks/recommended',
+    // !mark(1:2)
     'plugin:@typescript-eslint/recommended',
     'plugin:@typescript-eslint/recommended-requiring-type-checking',
   ],
@@ -532,8 +557,10 @@ module.exports = {
     project: './tsconfig.json',
   },
   settings: {
+    // !mark
     'import/parsers': { '@typescript-eslint/parser': extensions },
     'import/extensions': extensions,
+    // !mark(1:3)
     'import/resolver': { node: { extensions } },
   },
 }
@@ -543,17 +570,18 @@ module.exports = {
 
 You can also bring the power of linting to your CSS using `stylelint`!
 
-<CH.Code>
-```sh terminal
+<CodeWithTabs>
+
+```sh !!tabs terminal
 npm i -D stylelint{,-config-standard}
 ```
----
-```javascript stylelint.config.js
+```javascript !!tabs stylelint.config.js
 module.exports = {
   extends: 'stylelint-config-standard',
 }
 ```
-</CH.Code>
+
+</CodeWithTabs>
 
 ## Transforming CSS
 
@@ -561,22 +589,24 @@ Just like Babel does transformations over JavaScript files, [PostCSS](https://po
 
 We first need the main PostCSS package and then a loader for Webpack for it to process them. After that you can add whatever you like. I suggest [`postcss-import`](https://github.com/postcss/postcss-import) to help with CSS `@imports` and [`postcss-preset-env`](https://preset-env.cssdb.org/) for adding [autoprefixer]() as well as several other "future" features, and [cssnano](https://cssnano.co) for minifying. There are still [so many more on npm worth checking out](https://www.npmjs.com/search?q=keywords:postcss-plugin).
 
-<CH.Code>
-```sh terminal
+<CodeWithTabs>
+
+```sh !!tabs terminal
 npm i -D postcss{,-loader,-import,-preset-env} cssnano
 ```
----
-```javascript webpack.config.js bg=5:6
+```javascript !!tabs webpack.config.js
 const css = {
   test: /\.css$/,
   use: [
     MiniCssExtractPlugin.loader,
+    // !mark(1:2)
     { loader: 'css-loader', options: { importLoaders: 1 } },
     'postcss-loader',
   ],
 }
 ```
-</CH.Code>
+
+</CodeWithTabs>
 
 And a configuration file for PostCSS:
 
@@ -619,9 +649,10 @@ npm i npm-run-all
 
 `npm-run-all` provides two (or 4 if you count shorthands) ways to run scripts defined in your `package.json`: sequentially (one after the other) with `npm-run-all -s` (or `run-s`), or in parallel with `npm-run-all -p` (or `run-p`). It also provides a way to "glob" tasks with similar names, for example we can run all scripts starting with "lint:"
 
-```json package.json bg=3:5
+```jsonc package.json
   "scripts": {
     "postinstall": "typesync",
+    // !mark(1:3)
     "start": "run-p watch:client",
     "lint": "run-p -c 'lint:*'",
     "test": "run-p -c lint typecheck",
@@ -638,14 +669,16 @@ npm i npm-run-all
 
 We can also force Webpack to restart if any of the configuration is changed using `nodemon`:
 
-<CH.Code>
-```sh terminal
+<CodeWithTabs>
+
+```sh !!tabs terminal
 npm i nodemon
 ```
----
-```json package.json bg=2
+```jsonc !!tabs package.json
   "scripts": {
+    // !mark
     "watch:client": "nodemon -w '*.config.js' -x 'webpack -d --watch'"
   }
 ```
-</CH.Code>
+
+</CodeWithTabs>
