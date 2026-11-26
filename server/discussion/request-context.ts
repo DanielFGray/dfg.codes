@@ -1,12 +1,12 @@
-import { Unauthorized } from "@danielfgray/stompbox/http";
-import { Context, Effect, Option } from "effect";
+import { Unauthorized } from '@danielfgray/stompbox/http'
+import { Context, Effect, Option } from 'effect'
 
-import type { AuthSession } from "../../src/services/discussion.js";
+import type { AuthSession } from '../../src/services/discussion.js'
 
 export interface RequestContextValue {
-  readonly headers: Readonly<Record<string, string>>;
-  readonly session: Option.Option<AuthSession>;
-  readonly sessionCookieId: Option.Option<string>;
+  readonly headers: Readonly<Record<string, string>>
+  readonly session: Option.Option<AuthSession>
+  readonly sessionCookieId: Option.Option<string>
 }
 
 /**
@@ -17,7 +17,7 @@ export interface RequestContextValue {
 export class DiscussionRequestContext extends Context.Service<
   DiscussionRequestContext,
   RequestContextValue
->()("dfg.codes/request-context/DiscussionRequestContext") {}
+>()('dfg.codes/request-context/DiscussionRequestContext') {}
 
 export const makeDiscussionRequestContext = (
   headers: Headers | Readonly<Record<string, string>>,
@@ -27,9 +27,12 @@ export const makeDiscussionRequestContext = (
   headers: headers instanceof Headers ? Object.fromEntries(headers.entries()) : headers,
   session,
   sessionCookieId,
-});
+})
 
 /** The request's session, or `Unauthorized` when the visitor is signed out. */
 export const requireSession = Effect.flatMap(DiscussionRequestContext, ({ session }) =>
-  Effect.fromOption(session, () => new Unauthorized({ message: "A signed-in session is required" })),
-);
+  Effect.fromOption(
+    session,
+    () => new Unauthorized({ message: 'A signed-in session is required' }),
+  ),
+)

@@ -63,7 +63,11 @@ export function StarPost({ slug }: { slug: string }) {
         height="250"
         width="250"
         viewBox="0 0 24 24"
-        className={clsx('drop-shadow', getColor(displayed, maxClicks), displayed === maxClicks && 'spin')}
+        className={clsx(
+          'drop-shadow',
+          getColor(displayed, maxClicks),
+          displayed === maxClicks && 'spin',
+        )}
         aria-hidden="true"
       >
         <defs>

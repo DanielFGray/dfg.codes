@@ -1,5 +1,5 @@
-@import "tailwindcss";
-@import "@catppuccin/palette/css/catppuccin.css";
+@import 'tailwindcss';
+@import '@catppuccin/palette/css/catppuccin.css';
 
 @plugin "@tailwindcss/forms";
 @plugin "@tailwindcss/typography";
@@ -360,7 +360,7 @@
 /* Gradient separators on full-bleed edges */
 .article-layout > .full-bleed::before,
 .article-layout > .full-bleed::after {
-  content: "";
+  content: '';
   position: absolute;
   left: 0;
   right: 0;
@@ -451,12 +451,12 @@
 .ch-frame-buttons {
   display: none;
 }
-[data-selected="true"].ch-scrollycoding-step-content,
-[data-selected="true"].ch-spotlight-tab {
+[data-selected='true'].ch-scrollycoding-step-content,
+[data-selected='true'].ch-spotlight-tab {
   @apply border-secondary-500 bg-primary-50/50 dark:bg-primary-700/40 text-primary-900 dark:text-primary-50;
 }
-.ch-scrollycoding-step-content:not([data-selected="true"]),
-.ch-spotlight-tab:not([data-selected="true"]) {
+.ch-scrollycoding-step-content:not([data-selected='true']),
+.ch-spotlight-tab:not([data-selected='true']) {
   @apply cursor-pointer border-transparent bg-transparent hover:border-secondary-500;
 }
 .ch-spotlight.horizontal .ch-spotlight-tabs p {

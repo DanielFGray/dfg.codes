@@ -28,7 +28,7 @@ function ensureIframe(): HTMLIFrameElement {
     })
     document.body.appendChild(sharedIframe)
 
-    window.addEventListener('message', (event) => {
+    window.addEventListener('message', event => {
       if (event.data?.type === 'ready') {
         iframeReady = true
         if (pendingMessage) {
@@ -146,7 +146,9 @@ export function WebContainerPreview({
 
   useEffect(() => {
     editors.set(id, { el: rootRef, run: handleRunRef, isRunning: runningRef })
-    return () => { editors.delete(id) }
+    return () => {
+      editors.delete(id)
+    }
   }, [id])
 
   useEffect(() => {
@@ -192,9 +194,11 @@ export function WebContainerPreview({
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.intersectionRatio >= 0.5 && !runningRef.current) {
-          timers.push(setTimeout(() => {
-            if (!runningRef.current) runMostVisible()
-          }, 300))
+          timers.push(
+            setTimeout(() => {
+              if (!runningRef.current) runMostVisible()
+            }, 300),
+          )
         }
         if (entry.intersectionRatio < 0.1 && runningRef.current) {
           unloadRef.current()
@@ -253,7 +257,16 @@ export function WebContainerPreview({
                 style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }}
               />
             ) : (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--editor-text-muted)', fontSize: 13 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  height: '100%',
+                  color: 'var(--editor-text-muted)',
+                  fontSize: 13,
+                }}
+              >
                 {status || 'Loading...'}
               </div>
             )}

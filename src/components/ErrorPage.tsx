@@ -1,7 +1,7 @@
-import { Link } from "react-router";
-import { SiteNav } from "./SiteNav.js";
-import { RailSection } from "./stack/RailSections.js";
-import { sections } from "./stack/sections.js";
+import { Link } from 'react-router'
+import { SiteNav } from './SiteNav.js'
+import { RailSection } from './stack/RailSections.js'
+import { sections } from './stack/sections.js'
 
 /**
  * A failed page in the rail look: the HTTP status as the numeral, a short label, one
@@ -14,10 +14,10 @@ export function ErrorPage({
   message,
   detail,
 }: {
-  status: number;
-  title: string;
-  message: string;
-  detail?: string;
+  status: number
+  title: string
+  message: string
+  detail?: string
 }) {
   return (
     <div className="min-h-full w-full self-start bg-stack-bg text-stack-text">
@@ -25,7 +25,7 @@ export function ErrorPage({
         <div className="max-w-prose space-y-8">
           <p className="text-lg leading-relaxed">{message}</p>
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
-            {sections.map((s) => (
+            {sections.map(s => (
               <li key={s.id}>
                 <Link to={s.route} className="text-stack-strong hover:text-stack-accent">
                   {s.label}
@@ -42,5 +42,5 @@ export function ErrorPage({
       </RailSection>
       <SiteNav />
     </div>
-  );
+  )
 }

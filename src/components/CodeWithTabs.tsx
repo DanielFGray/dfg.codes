@@ -40,7 +40,10 @@ function CodeTabsClient({ tabs }: { tabs: RawCode[] }) {
   const firstId = tabs[0]?.meta || '0'
 
   return (
-    <Tabs defaultSelectedKey={firstId} style={{ borderRadius: 8, overflow: 'hidden', border: '1px solid var(--editor-border)' }}>
+    <Tabs
+      defaultSelectedKey={firstId}
+      style={{ borderRadius: 8, overflow: 'hidden', border: '1px solid var(--editor-border)' }}
+    >
       <TabList
         aria-label="Code files"
         style={{

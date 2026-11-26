@@ -1,23 +1,23 @@
-import { serializeValues } from "./console-values";
+import { serializeValues } from './console-values'
 
 /**
  * How long one run may take before its worker is terminated.
  * Long enough for a heavy synchronous computation in an article, short enough that a
  * runaway loop shows a result while the reader is still looking.
  */
-export const RUN_TIMEOUT_MS = 2000;
+export const RUN_TIMEOUT_MS = 2000
 
 /** Lines one run may post to the page; the rest are dropped behind one notice. */
-const MAX_LINES = 500;
+const MAX_LINES = 500
 
 /**
  * Message from the page to the sandbox iframe: run this code.
  * `run` is echoed on every reply so the page can drop messages from a superseded run.
  */
 export interface RunRequest {
-  type: "run";
-  run: number;
-  code: string;
+  type: 'run'
+  run: number
+  code: string
 }
 
 /**
@@ -124,4 +124,4 @@ addEventListener('message', (event) => {
   if (!request || request.type !== 'run' || typeof request.run !== 'number' || typeof request.code !== 'string') return
   start(request.run, request.code)
 })
-</script>`;
+</script>`

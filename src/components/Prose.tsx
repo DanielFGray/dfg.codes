@@ -1,7 +1,9 @@
 import clsx from 'clsx'
 
 export function Prose({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={clsx('prose prose-md max-w-4xl dark:prose-invert', className)} {...props} />
+  return (
+    <div className={clsx('prose prose-md max-w-4xl dark:prose-invert', className)} {...props} />
+  )
 }
 
 export function Callout({

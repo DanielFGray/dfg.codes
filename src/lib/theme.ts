@@ -12,7 +12,8 @@
 export function syncDarkMode(): void {
   const stored = window.localStorage.isDarkMode
   const isDarkMode =
-    stored === 'true' || (stored == null && window.matchMedia('(prefers-color-scheme: dark)').matches)
+    stored === 'true' ||
+    (stored == null && window.matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.classList.toggle('dark', isDarkMode)
 }
 

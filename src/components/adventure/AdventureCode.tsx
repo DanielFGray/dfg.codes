@@ -1,9 +1,4 @@
-import {
-  Children,
-  isValidElement,
-  useMemo,
-  type ReactNode,
-} from 'react'
+import { Children, isValidElement, useMemo, type ReactNode } from 'react'
 import type { HighlightedCode } from 'codehike/code'
 import { Code } from '#src/components/Code.js'
 import { useAdventure } from './context'
@@ -26,8 +21,7 @@ function extractCodeblocks(children: ReactNode, dimension: string): VariantCodeM
     const variantProps = child.props as Record<string, unknown>
 
     // Support both <Variant value="x"> and <Variant server="x">
-    const variantValue =
-      (variantProps.value as string) ?? (variantProps[dimension] as string)
+    const variantValue = (variantProps.value as string) ?? (variantProps[dimension] as string)
     if (!variantValue) return
 
     const codeblock = findCodeblock(variantProps.children as ReactNode)
@@ -87,19 +81,10 @@ function findCodeblock(node: ReactNode): HighlightedCode | null {
  * </Variant>
  * </AdventureCode>
  */
-export function AdventureCode({
-  dimension,
-  children,
-}: {
-  dimension: string
-  children: ReactNode
-}) {
+export function AdventureCode({ dimension, children }: { dimension: string; children: ReactNode }) {
   const { choices } = useAdventure()
 
-  const codeblocks = useMemo(
-    () => extractCodeblocks(children, dimension),
-    [children, dimension],
-  )
+  const codeblocks = useMemo(() => extractCodeblocks(children, dimension), [children, dimension])
 
   const currentValue = choices[dimension]
   const raw = codeblocks[currentValue]

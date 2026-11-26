@@ -1,14 +1,14 @@
-import { boundaryErrors } from "@danielfgray/stompbox/http";
+import { boundaryErrors } from '@danielfgray/stompbox/http'
 import {
   HttpApi,
   HttpApiEndpoint,
   HttpApiGroup,
   HttpApiMiddleware,
   HttpApiSchema,
-} from "effect/http-api";
-import { Schema } from "effect";
+} from 'effect/http-api'
+import { Schema } from 'effect'
 
-import type { DiscussionRequestContext } from "../../server/discussion/request-context.js";
+import type { DiscussionRequestContext } from '../../server/discussion/request-context.js'
 
 import {
   ArticleSlug,
@@ -20,7 +20,7 @@ import {
   Likes,
   SendLikeInput,
   TopPostsList,
-} from "./discussion.js";
+} from './discussion.js'
 import {
   CommentAlreadyDeleted,
   CommentNotFound,
@@ -28,12 +28,12 @@ import {
   InvalidVoteCount,
   OAuthFailed,
   ParentCommentNotFound,
-} from "./discussion-errors.js";
+} from './discussion-errors.js'
 
 export class DiscussionSessionResponse extends Schema.Class<
   DiscussionSessionResponse,
   { readonly brand: unique symbol }
->("DiscussionSessionResponse")({
+>('DiscussionSessionResponse')({
   authAvailable: Schema.Boolean,
   session: Schema.NullOr(AuthSession),
 }) {}
@@ -41,7 +41,7 @@ export class DiscussionSessionResponse extends Schema.Class<
 export class DiscussionSuccess extends Schema.Class<
   DiscussionSuccess,
   { readonly brand: unique symbol }
->("DiscussionSuccess")({
+>('DiscussionSuccess')({
   success: Schema.Literal(true),
 }) {}
 
@@ -51,7 +51,7 @@ export class DiscussionSuccess extends Schema.Class<
  * raise only classes this list holds.
  */
 export class FailureBoundary extends HttpApiMiddleware.Service<FailureBoundary>()(
-  "dfg.codes/FailureBoundary",
+  'dfg.codes/FailureBoundary',
   {
     error: [
       ...boundaryErrors,
@@ -69,58 +69,58 @@ export class FailureBoundary extends HttpApiMiddleware.Service<FailureBoundary>(
 export class DiscussionRequestContextMiddleware extends HttpApiMiddleware.Service<
   DiscussionRequestContextMiddleware,
   { provides: DiscussionRequestContext }
->()("DiscussionRequestContextMiddleware", {
+>()('DiscussionRequestContextMiddleware', {
   error: boundaryErrors,
 }) {}
 
 const SlugUrlParams = Schema.Struct({
   slug: ArticleSlug,
-});
+})
 
 const GitHubAuthorizationUrlParams = Schema.Struct({
   redirect: Schema.optional(Schema.String),
-});
+})
 
 const DeleteCommentParams = Schema.Struct({
   commentId: Schema.FiniteFromString,
-});
+})
 
 // FailureBoundary comes after DiscussionRequestContextMiddleware, so it also answers a failure
 // of the session lookup that middleware makes.
-export const DiscussionGroup = HttpApiGroup.make("discussion", { topLevel: true })
-  .add(HttpApiEndpoint.get("getSession", "/session", { success: DiscussionSessionResponse }))
-  .add(HttpApiEndpoint.get("getCommentStats", "/comment-stats", { success: CommentStats }))
+export const DiscussionGroup = HttpApiGroup.make('discussion', { topLevel: true })
+  .add(HttpApiEndpoint.get('getSession', '/session', { success: DiscussionSessionResponse }))
+  .add(HttpApiEndpoint.get('getCommentStats', '/comment-stats', { success: CommentStats }))
   .add(
-    HttpApiEndpoint.get("getThreadedComments", "/comments", {
+    HttpApiEndpoint.get('getThreadedComments', '/comments', {
       query: SlugUrlParams,
       success: CommentList,
     }),
   )
   .add(
-    HttpApiEndpoint.post("createComment", "/comments", {
+    HttpApiEndpoint.post('createComment', '/comments', {
       payload: CreateCommentInput,
       success: Comment.pipe(HttpApiSchema.status(201)),
     }),
   )
   .add(
-    HttpApiEndpoint.delete("deleteComment", "/comments/:commentId", {
+    HttpApiEndpoint.delete('deleteComment', '/comments/:commentId', {
       params: DeleteCommentParams,
       success: DiscussionSuccess,
     }),
   )
-  .add(HttpApiEndpoint.get("getTopPosts", "/top-posts", { success: TopPostsList }))
-  .add(HttpApiEndpoint.get("getLikes", "/likes", { query: SlugUrlParams, success: Likes }))
-  .add(HttpApiEndpoint.post("sendLike", "/likes", { payload: SendLikeInput, success: Likes }))
-  .add(HttpApiEndpoint.post("signOut", "/auth/signout", { success: DiscussionSuccess }))
+  .add(HttpApiEndpoint.get('getTopPosts', '/top-posts', { success: TopPostsList }))
+  .add(HttpApiEndpoint.get('getLikes', '/likes', { query: SlugUrlParams, success: Likes }))
+  .add(HttpApiEndpoint.post('sendLike', '/likes', { payload: SendLikeInput, success: Likes }))
+  .add(HttpApiEndpoint.post('signOut', '/auth/signout', { success: DiscussionSuccess }))
   .middleware(DiscussionRequestContextMiddleware)
   .middleware(FailureBoundary)
-  .prefix("/api");
+  .prefix('/api')
 
 /** The GitHub redirects need no session, so they skip the services middleware. */
-export const OAuthGroup = HttpApiGroup.make("oauth", { topLevel: true })
-  .add(HttpApiEndpoint.get("githubAuth", "/auth/github", { query: GitHubAuthorizationUrlParams }))
-  .add(HttpApiEndpoint.get("githubCallback", "/auth/github/callback"))
+export const OAuthGroup = HttpApiGroup.make('oauth', { topLevel: true })
+  .add(HttpApiEndpoint.get('githubAuth', '/auth/github', { query: GitHubAuthorizationUrlParams }))
+  .add(HttpApiEndpoint.get('githubCallback', '/auth/github/callback'))
   .middleware(FailureBoundary)
-  .prefix("/api");
+  .prefix('/api')
 
-export const DiscussionApi = HttpApi.make("discussion").add(DiscussionGroup).add(OAuthGroup);
+export const DiscussionApi = HttpApi.make('discussion').add(DiscussionGroup).add(OAuthGroup)

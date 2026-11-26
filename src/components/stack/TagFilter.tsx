@@ -1,6 +1,6 @@
-import { useLocation, useNavigate } from "react-router";
-import { Label, Tag, TagGroup, TagList, type Selection } from "react-aria-components";
-import clsx from "clsx";
+import { useLocation, useNavigate } from 'react-router'
+import { Label, Tag, TagGroup, TagList, type Selection } from 'react-aria-components'
+import clsx from 'clsx'
 
 /**
  * The Blog section's tag filter. Each tag toggles its membership in the `?tag=` search
@@ -14,21 +14,21 @@ export function TagFilter({
   selectedTags,
   intersectingTags,
 }: {
-  allTags: readonly string[];
-  selectedTags: readonly string[];
-  intersectingTags: readonly string[];
+  allTags: readonly string[]
+  selectedTags: readonly string[]
+  intersectingTags: readonly string[]
 }) {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const navigate = useNavigate()
+  const location = useLocation()
 
   const onSelectionChange = (selection: Selection) => {
-    const params = new URLSearchParams();
-    for (const key of selection === "all" ? allTags : selection) {
-      params.append("tag", String(key));
+    const params = new URLSearchParams()
+    for (const key of selection === 'all' ? allTags : selection) {
+      params.append('tag', String(key))
     }
-    const search = params.size ? `?${params}` : "";
-    void navigate(`${location.pathname}${search}`, { preventScrollReset: true });
-  };
+    const search = params.size ? `?${params}` : ''
+    void navigate(`${location.pathname}${search}`, { preventScrollReset: true })
+  }
 
   return (
     <TagGroup
@@ -41,7 +41,7 @@ export function TagFilter({
           // nothing: the selection that emptied the list must stay undoable, and a
           // selected tag is never disabled.
           selectedTags.length && intersectingTags.length
-            ? allTags.filter((tag) => !intersectingTags.includes(tag))
+            ? allTags.filter(tag => !intersectingTags.includes(tag))
             : [],
         )
       }
@@ -50,18 +50,18 @@ export function TagFilter({
       <Label className="text-stack-faint">filter by: </Label>
       {/* contents: the tag <div>s join the label's wrapping row instead of the list
           sitting in it as one flex item, which would push the whole list to its own row. */}
-      <TagList items={allTags.map((id) => ({ id }))} className="contents">
+      <TagList items={allTags.map(id => ({ id }))} className="contents">
         {({ id }) => (
           <Tag
             id={id}
             className={({ isSelected, isDisabled, isFocusVisible }) =>
               clsx(
-                "rounded px-1 pb-0.5 outline outline-1 outline-transparent transition-opacity duration-200",
-                isDisabled && "opacity-20",
-                !isDisabled && "cursor-pointer",
-                !isDisabled && !isSelected && "hover:text-stack-accent",
-                !isDisabled && isFocusVisible && "outline-2 outline-offset-2 outline-stack-accent",
-                isSelected ? "bg-stack-accent text-stack-bg" : "text-stack-muted",
+                'rounded px-1 pb-0.5 outline outline-1 outline-transparent transition-opacity duration-200',
+                isDisabled && 'opacity-20',
+                !isDisabled && 'cursor-pointer',
+                !isDisabled && !isSelected && 'hover:text-stack-accent',
+                !isDisabled && isFocusVisible && 'outline-2 outline-offset-2 outline-stack-accent',
+                isSelected ? 'bg-stack-accent text-stack-bg' : 'text-stack-muted',
               )
             }
           >
@@ -70,5 +70,5 @@ export function TagFilter({
         )}
       </TagList>
     </TagGroup>
-  );
+  )
 }

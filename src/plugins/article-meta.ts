@@ -51,7 +51,9 @@ export function readArticleMeta(file: string, raw: string): ArticleMeta {
     })
   } catch (cause) {
     // lib ES2020 has no ErrorOptions, so attach the cause by hand.
-    throw Object.assign(new Error(`Invalid frontmatter in src/content/${file}: ${String(cause)}`), { cause })
+    throw Object.assign(new Error(`Invalid frontmatter in src/content/${file}: ${String(cause)}`), {
+      cause,
+    })
   }
 }
 

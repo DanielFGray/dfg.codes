@@ -21,7 +21,10 @@ export function useAdventure() {
   return ctx
 }
 
-function choicesFromSearch(dimensions: DimensionDef, params: URLSearchParams): Record<string, string> {
+function choicesFromSearch(
+  dimensions: DimensionDef,
+  params: URLSearchParams,
+): Record<string, string> {
   const result: Record<string, string> = {}
   for (const [dim, options] of Object.entries(dimensions)) {
     const fromUrl = params.get(dim)
@@ -44,7 +47,10 @@ export function Adventure({
   children: ReactNode
 }) {
   const [searchParams, setSearchParams] = useSearchParams()
-  const choices = useMemo(() => choicesFromSearch(dimensions, searchParams), [dimensions, searchParams])
+  const choices = useMemo(
+    () => choicesFromSearch(dimensions, searchParams),
+    [dimensions, searchParams],
+  )
 
   const setChoice = useCallback(
     (dimension: string, value: string) => {

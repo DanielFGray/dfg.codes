@@ -1,9 +1,5 @@
 import { redirect } from 'react-router'
-import {
-  getArticleMeta,
-  getArticleImporter,
-  type ArticleComponent,
-} from '../lib/articles'
+import { getArticleMeta, getArticleImporter, type ArticleComponent } from '../lib/articles'
 import { articleMeta } from '../lib/person-meta'
 import { ArticleLayout } from '../components/ArticleLayout'
 import { Code } from '../components/Code'
@@ -11,7 +7,14 @@ import { InlineScrollycoding } from '../components/Scrollycoding'
 import { CodeWithTabs } from '../components/CodeWithTabs'
 import { Spotlight } from '../components/Spotlight'
 import type { Route } from './+types/article'
-import { isValidElement, lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
+import {
+  isValidElement,
+  lazy,
+  Suspense,
+  type ComponentType,
+  type LazyExoticComponent,
+  type ReactNode,
+} from 'react'
 
 function slugify(text: string): string {
   return text
@@ -35,7 +38,9 @@ function LinkedHeading({ as: Tag, children }: { as: 'h2' | 'h3' | 'h4'; children
     <Tag id={id} className="group">
       <a href={`#${id}`} className="no-underline text-inherit">
         <span className="hover:underline">{children}</span>
-        <span className="ml-2 text-sm opacity-0 transition-opacity group-hover:opacity-70 group-active:opacity-70">🔗</span>
+        <span className="ml-2 text-sm opacity-0 transition-opacity group-hover:opacity-70 group-active:opacity-70">
+          🔗
+        </span>
       </a>
     </Tag>
   )
@@ -43,10 +48,16 @@ function LinkedHeading({ as: Tag, children }: { as: 'h2' | 'h3' | 'h4'; children
 
 // Lazy-loaded heavy components — only fetched when an article actually uses them
 const LazyEditor = lazy(() => import('../components/Editor'))
-const LazyAdventure = lazy(() => import('../components/adventure/context').then(m => ({ default: m.Adventure })))
-const LazyAdventureCode = lazy(() => import('../components/adventure/AdventureCode').then(m => ({ default: m.AdventureCode })))
+const LazyAdventure = lazy(() =>
+  import('../components/adventure/context').then(m => ({ default: m.Adventure })),
+)
+const LazyAdventureCode = lazy(() =>
+  import('../components/adventure/AdventureCode').then(m => ({ default: m.AdventureCode })),
+)
 const LazyPick = lazy(() => import('../components/adventure/Pick').then(m => ({ default: m.Pick })))
-const LazyVariant = lazy(() => import('../components/adventure/Variant').then(m => ({ default: m.Variant })))
+const LazyVariant = lazy(() =>
+  import('../components/adventure/Variant').then(m => ({ default: m.Variant })),
+)
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function withSuspense(Component: ComponentType<any>) {

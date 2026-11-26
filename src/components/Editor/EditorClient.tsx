@@ -102,7 +102,8 @@ export function EditorClient({
                 background: activeTab === path ? 'var(--editor-bg)' : 'transparent',
                 color: activeTab === path ? 'var(--editor-text)' : 'var(--editor-text-muted)',
                 border: 'none',
-                borderBottom: activeTab === path ? '2px solid var(--editor-accent)' : '2px solid transparent',
+                borderBottom:
+                  activeTab === path ? '2px solid var(--editor-accent)' : '2px solid transparent',
                 cursor: 'pointer',
               }}
             >
@@ -122,7 +123,9 @@ export function EditorClient({
         }}
       >
         {/* Code editor */}
-        <div style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+        <div
+          style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column' }}
+        >
           {visibleFiles.map(([path]) => (
             <div
               key={path}
@@ -144,17 +147,11 @@ export function EditorClient({
         </div>
 
         {/* Console (browser eval) */}
-        {showConsole && !showBrowser && (
-          <InlineConsole code={activeCode} autorun={autorun} />
-        )}
+        {showConsole && !showBrowser && <InlineConsole code={activeCode} autorun={autorun} />}
 
         {/* Browser preview (WebContainers) */}
         {showBrowser && (
-          <WebContainerPreview
-            files={liveFiles}
-            template={template}
-            dependencies={dependencies}
-          />
+          <WebContainerPreview files={liveFiles} template={template} dependencies={dependencies} />
         )}
       </div>
     </div>

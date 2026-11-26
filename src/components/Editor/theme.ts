@@ -46,7 +46,10 @@ const editorHighlight = HighlightStyle.define([
   { tag: tags.variableName, color: 'var(--syntax-variable)' },
   { tag: [tags.typeName, tags.className, tags.namespace], color: 'var(--syntax-type)' },
   { tag: [tags.comment, tags.lineComment, tags.blockComment], color: 'var(--syntax-comment)' },
-  { tag: [tags.operator, tags.compareOperator, tags.logicOperator], color: 'var(--syntax-operator)' },
+  {
+    tag: [tags.operator, tags.compareOperator, tags.logicOperator],
+    color: 'var(--syntax-operator)',
+  },
   { tag: [tags.punctuation, tags.bracket, tags.separator], color: 'var(--syntax-punctuation)' },
   { tag: tags.propertyName, color: 'var(--syntax-fn)' },
   { tag: tags.definition(tags.variableName), color: 'var(--syntax-fn)' },

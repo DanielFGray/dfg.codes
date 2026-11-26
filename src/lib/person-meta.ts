@@ -1,12 +1,13 @@
 // Social card and Person schema for the pages that are about the person.
 // Canonical URLs use the name domain, which serves this app.
-import { AVATAR_URL } from "#src/data/about.js";
-import { articlePath } from "#src/lib/article-paths.js";
+import { AVATAR_URL } from '#src/data/about.js'
+import { articlePath } from '#src/lib/article-paths.js'
 
 const SITE = 'https://danielfgray.com'
 const SITE_NAME = 'Daniel F. Gray'
 // For an article whose front matter has no description.
-const DEFAULT_DESCRIPTION = 'Writing on software development, and a few posts on music, by Daniel F. Gray.'
+const DEFAULT_DESCRIPTION =
+  'Writing on software development, and a few posts on music, by Daniel F. Gray.'
 
 // A search engine attaches the Person schema to the page it finds. The `sameAs` list
 // ties the name domain to the other places the same person appears.

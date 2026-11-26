@@ -1,8 +1,8 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from '@playwright/test'
 
 // The index filter's tag rows live in a RAC grid labelled by the "filter by:" label.
 export const tagRow = (page: Page, tag: string) =>
-  page.getByRole("grid", { name: "filter by:" }).getByRole("row", { name: tag });
+  page.getByRole('grid', { name: 'filter by:' }).getByRole('row', { name: tag })
 
 // Pages are prerendered, and React attaches no event handlers to a server-rendered node
 // until it hydrates that node, so a press before then does nothing. React stores a
@@ -14,18 +14,16 @@ export async function waitForHydration(target: Locator) {
   await expect
     .poll(
       () =>
-        target
-          .first()
-          .evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps$"))),
+        target.first().evaluate(el => Object.keys(el).some(key => key.startsWith('__reactProps$'))),
       { timeout: 10_000 },
     )
-    .toBe(true);
+    .toBe(true)
 }
 
 export async function toggleTag(page: Page, tag: string) {
-  const row = tagRow(page, tag);
-  await waitForHydration(row);
-  const before = page.url();
-  await row.click();
-  await page.waitForURL((url) => url.toString() !== before);
+  const row = tagRow(page, tag)
+  await waitForHydration(row)
+  const before = page.url()
+  await row.click()
+  await page.waitForURL(url => url.toString() !== before)
 }

@@ -1,13 +1,13 @@
-import { personMeta } from "#src/lib/person-meta.js";
-import type { Route } from "./+types/index";
+import { personMeta } from '#src/lib/person-meta.js'
+import type { Route } from './+types/index'
 
 export const meta = (_args: Route.MetaArgs) =>
   personMeta({
-    title: "Daniel F. Gray",
-    description: "Software developer and music teacher based in Houston, Texas.",
-    path: "/",
-  });
+    title: 'Daniel F. Gray',
+    description: 'Software developer and music teacher based in Houston, Texas.',
+    path: '/',
+  })
 
 export default function Home() {
-  return null;
+  return null
 }

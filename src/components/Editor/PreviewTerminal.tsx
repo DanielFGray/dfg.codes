@@ -54,10 +54,7 @@ export function PreviewTerminal({ lines, measureRef }: PreviewTerminalProps) {
       // The handle sits on top of the terminal, so the separator follows the
       // pointer: moving up (deltaY negative) grows the terminal, unlike the
       // dfg.rocks sidebar whose resized pane sits before the handle.
-      const next = Math.max(
-        40,
-        Math.min(heightRef.current - e.deltaY, containerRect.height - 60),
-      )
+      const next = Math.max(40, Math.min(heightRef.current - e.deltaY, containerRect.height - 60))
       heightRef.current = next
       setHeight(next)
     },
@@ -100,8 +97,12 @@ export function PreviewTerminal({ lines, measureRef }: PreviewTerminalProps) {
           aria-valuemin={40}
           aria-valuemax={maxHeight}
           style={{
-            height: 5, cursor: 'row-resize', background: 'var(--editor-bg-subtle)',
-            borderTop: '1px solid var(--editor-border)', flexShrink: 0, touchAction: 'none',
+            height: 5,
+            cursor: 'row-resize',
+            background: 'var(--editor-bg-subtle)',
+            borderTop: '1px solid var(--editor-border)',
+            flexShrink: 0,
+            touchAction: 'none',
             outline: isFocusVisible ? '1px solid var(--editor-accent)' : 'none',
             outlineOffset: -1,
           }}
@@ -113,12 +114,19 @@ export function PreviewTerminal({ lines, measureRef }: PreviewTerminalProps) {
         aria-controls={terminalId}
         onPress={() => setOpen(o => !o)}
         style={({ isFocusVisible: focused }) => ({
-          display: 'flex', alignItems: 'center', width: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          width: '100%',
           background: 'var(--editor-bg-subtle)',
           border: 'none',
           borderTop: open ? 'none' : '1px solid var(--editor-border)',
-          padding: '0 8px', height: 24, cursor: 'pointer', userSelect: 'none', flexShrink: 0,
-          font: 'inherit', textAlign: 'left',
+          padding: '0 8px',
+          height: 24,
+          cursor: 'pointer',
+          userSelect: 'none',
+          flexShrink: 0,
+          font: 'inherit',
+          textAlign: 'left',
           outline: focused ? '1px solid var(--editor-accent)' : 'none',
           outlineOffset: -1,
         })}
@@ -134,18 +142,28 @@ export function PreviewTerminal({ lines, measureRef }: PreviewTerminalProps) {
           id={terminalId}
           ref={terminalRef}
           style={{
-            height: height, overflow: 'auto',
-            background: 'var(--editor-bg-subtle)', padding: '4px 12px',
+            height: height,
+            overflow: 'auto',
+            background: 'var(--editor-bg-subtle)',
+            padding: '4px 12px',
             fontFamily: '"Fira Code", "Cascadia Code", "JetBrains Mono", monospace',
-            fontSize: 12, lineHeight: 1.5, flexShrink: 0,
+            fontSize: 12,
+            lineHeight: 1.5,
+            flexShrink: 0,
           }}
         >
           {lines.map((line, i) => (
             <div
               key={i}
               style={{
-                color: line.type === 'stderr' ? 'var(--terminal-stderr)' : line.type === 'system' ? 'var(--terminal-system)' : 'var(--editor-text)',
-                whiteSpace: 'pre-wrap', wordBreak: 'break-all',
+                color:
+                  line.type === 'stderr'
+                    ? 'var(--terminal-stderr)'
+                    : line.type === 'system'
+                      ? 'var(--terminal-system)'
+                      : 'var(--editor-text)',
+                whiteSpace: 'pre-wrap',
+                wordBreak: 'break-all',
               }}
             >
               {line.text}

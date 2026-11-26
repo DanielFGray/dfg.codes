@@ -48,7 +48,8 @@ export function ErrorBoundary({ error }: { error: unknown }) {
     return <ErrorPage status={404} title="Not found" message="Nothing lives at this address." />
   }
   // The message and stack reach the page only in development.
-  const detail = import.meta.env.DEV && error instanceof Error ? (error.stack ?? error.message) : undefined
+  const detail =
+    import.meta.env.DEV && error instanceof Error ? (error.stack ?? error.message) : undefined
   return (
     <ErrorPage
       status={isRouteErrorResponse(error) ? error.status : 500}

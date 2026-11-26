@@ -3,7 +3,10 @@ import { readArticleMeta } from './article-meta'
 
 describe('readArticleMeta', () => {
   it('keeps a comma inside a quoted flow-sequence tag', () => {
-    const meta = readArticleMeta('a.mdx', `---\ntitle: A\ndate: '2020-01-02'\ntags: [one, "two, three"]\n---\n\nBody text.\n`)
+    const meta = readArticleMeta(
+      'a.mdx',
+      `---\ntitle: A\ndate: '2020-01-02'\ntags: [one, "two, three"]\n---\n\nBody text.\n`,
+    )
     expect(meta.tags).toEqual(['one', 'two, three'])
     expect(meta.slug).toBe('a')
   })
@@ -14,6 +17,8 @@ describe('readArticleMeta', () => {
   })
 
   it('names the file when a required field is missing', () => {
-    expect(() => readArticleMeta('bad.mdx', `---\ntitle: A\n---\nBody`)).toThrow(/src\/content\/bad\.mdx/)
+    expect(() => readArticleMeta('bad.mdx', `---\ntitle: A\n---\nBody`)).toThrow(
+      /src\/content\/bad\.mdx/,
+    )
   })
 })

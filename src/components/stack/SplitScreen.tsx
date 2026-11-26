@@ -1,13 +1,13 @@
-import { scrollOnClick } from "./scroll.js";
-import type { SectionRoute } from "./sections.js";
+import { scrollOnClick } from './scroll.js'
+import type { SectionRoute } from './sections.js'
 
 /** The opening screen: music on one half, code on the other. The name sits over the seam. */
 export function SplitScreen({
   ref,
   goTo,
 }: {
-  ref: React.Ref<HTMLElement>;
-  goTo: (route: SectionRoute) => void;
+  ref: React.Ref<HTMLElement>
+  goTo: (route: SectionRoute) => void
 }) {
   return (
     <section id="start" ref={ref} className="flex min-h-dvh flex-col md:flex-row">
@@ -31,11 +31,11 @@ export function SplitScreen({
         <a
           className="rounded bg-code-accent px-7 py-2.5 font-sans text-sm font-medium text-code-bg"
           href="/blog"
-          onClick={scrollOnClick(goTo, "/blog")}
+          onClick={scrollOnClick(goTo, '/blog')}
         >
           Read the blog
         </a>
       </div>
     </section>
-  );
+  )
 }

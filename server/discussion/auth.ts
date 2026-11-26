@@ -8,116 +8,116 @@ import {
   Option,
   Redacted,
   Schema,
-} from "effect";
-import { Digest, SecureRandom } from "effect/crypto";
-import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+} from 'effect'
+import { Digest, SecureRandom } from 'effect/crypto'
+import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http'
 
-import { AuthSession, AuthUser } from "../../src/services/discussion.js";
-import { InvalidRedirect, OAuthFailed } from "../../src/services/discussion-errors.js";
-import { query, withVisitorRole } from "../db.js";
-import { GitHubTokenPayload, GitHubUserPayload } from "./github-oauth-payload.js";
+import { AuthSession, AuthUser } from '../../src/services/discussion.js'
+import { InvalidRedirect, OAuthFailed } from '../../src/services/discussion-errors.js'
+import { query, withVisitorRole } from '../db.js'
+import { GitHubTokenPayload, GitHubUserPayload } from './github-oauth-payload.js'
 
 class GitHubOAuthState extends Schema.Class<GitHubOAuthState, { readonly brand: unique symbol }>(
-  "GitHubOAuthState",
+  'GitHubOAuthState',
 )({
   redirect: Schema.String,
   state: Schema.String,
 }) {}
 
 type GitHubUser = {
-  readonly avatar_url: string | null;
-  readonly id: string;
-  readonly login: string;
-};
+  readonly avatar_url: string | null
+  readonly id: string
+  readonly login: string
+}
 
 type ValidatedSession = {
-  readonly cookieId: string;
-  readonly session: AuthSession;
-};
+  readonly cookieId: string
+  readonly session: AuthSession
+}
 
-const sessionCookieName = "discussion_session";
-const oauthStateCookieName = "discussion_github_oauth";
-const sessionTtl = Duration.days(30);
-const oauthStateTtl = Duration.minutes(10);
+const sessionCookieName = 'discussion_session'
+const oauthStateCookieName = 'discussion_github_oauth'
+const sessionTtl = Duration.days(30)
+const oauthStateTtl = Duration.minutes(10)
 
 /** The Clock-backed instant `ttl` from now, as the platform `Date` that cookies and SQL take. */
 const deadline = (ttl: Duration.Duration) =>
-  DateTime.now.pipe(Effect.map((now) => DateTime.toDateUtc(DateTime.addDuration(now, ttl))));
+  DateTime.now.pipe(Effect.map(now => DateTime.toDateUtc(DateTime.addDuration(now, ttl))))
 
-const base64UrlEncode = (value: string) => Buffer.from(value, "utf8").toString("base64url");
+const base64UrlEncode = (value: string) => Buffer.from(value, 'utf8').toString('base64url')
 
-const base64UrlDecode = (value: string) => Buffer.from(value, "base64url").toString("utf8");
+const base64UrlDecode = (value: string) => Buffer.from(value, 'base64url').toString('utf8')
 
 const hashSecret = (value: string) =>
-  Digest.Digest.use((digest) =>
+  Digest.Digest.use(digest =>
     digest.digestHex(Digest.sha256, new TextEncoder().encode(value)),
-  ).pipe(Effect.provide(Digest.layerWebCrypto));
+  ).pipe(Effect.provide(Digest.layerWebCrypto))
 
 const randomHex = (bytes: number) =>
-  Buffer.from(SecureRandom.randomBytesUnsafe(bytes)).toString("hex");
+  Buffer.from(SecureRandom.randomBytesUnsafe(bytes)).toString('hex')
 
 const isSecureCookieOrigin = (rootUrl: string) => {
   try {
-    return new URL(rootUrl).protocol === "https:";
+    return new URL(rootUrl).protocol === 'https:'
   } catch {
-    return false;
+    return false
   }
-};
+}
 
 const normalizeRedirect = (value: string | null | undefined) => {
   if (!value) {
-    return "/";
+    return '/'
   }
 
-  if (!value.startsWith("/") || value.startsWith("//")) {
-    return;
+  if (!value.startsWith('/') || value.startsWith('//')) {
+    return
   }
 
-  return value;
-};
+  return value
+}
 
 export class GitHubConfiguration extends Context.Service<
   GitHubConfiguration,
   {
     readonly credentials: Option.Option<{
-      readonly clientId: string;
-      readonly clientSecret: Redacted.Redacted<string>;
-    }>;
-    readonly rootUrl: Option.Option<string>;
+      readonly clientId: string
+      readonly clientSecret: Redacted.Redacted<string>
+    }>
+    readonly rootUrl: Option.Option<string>
   }
->()("dfg.codes/auth/GitHubConfiguration", {
+>()('dfg.codes/auth/GitHubConfiguration', {
   make: Effect.gen(function* () {
     return {
       credentials: yield* Config.all({
-        clientId: Config.String("GITHUB_CLIENT_ID"),
-        clientSecret: Config.Redacted("GITHUB_CLIENT_SECRET"),
+        clientId: Config.String('GITHUB_CLIENT_ID'),
+        clientSecret: Config.Redacted('GITHUB_CLIENT_SECRET'),
       }).pipe(Config.option),
-      rootUrl: yield* Config.String("VITE_ROOT_URL").pipe(Config.option),
-    };
+      rootUrl: yield* Config.String('VITE_ROOT_URL').pipe(Config.option),
+    }
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make);
+  static readonly layer = Layer.effect(this, this.make)
 }
 
 const requireGitHubConfiguration = Effect.gen(function* () {
-  const { credentials } = yield* GitHubConfiguration;
+  const { credentials } = yield* GitHubConfiguration
   return yield* Effect.fromOption(
     credentials,
-    () => new OAuthFailed({ message: "GitHub OAuth is not configured" }),
+    () => new OAuthFailed({ message: 'GitHub OAuth is not configured' }),
   ).pipe(
     Effect.map(({ clientId, clientSecret }) => ({
       clientId,
       clientSecret: Redacted.value(clientSecret),
     })),
-  );
-});
+  )
+})
 
 /**
  * Answers `OAuthFailed` with `message`, which is fixed text. What went wrong is logged, not
  * sent: a GitHub or driver message can name tokens and internals.
  */
 const oauthFailed = (message: string) => (cause: unknown) =>
-  Effect.logWarning(message, cause).pipe(Effect.andThen(Effect.fail(new OAuthFailed({ message }))));
+  Effect.logWarning(message, cause).pipe(Effect.andThen(Effect.fail(new OAuthFailed({ message }))))
 
 const executeGitHubRequest = <E, R>(
   request: Effect.Effect<HttpClientRequest.HttpClientRequest, E, R>,
@@ -127,7 +127,7 @@ const executeGitHubRequest = <E, R>(
     Effect.flatMap(HttpClient.execute),
     Effect.catch(oauthFailed(failureMessage)),
     Effect.provide(FetchHttpClient.layer),
-  );
+  )
 
 const readGitHubPayload = <A>(
   response: HttpClientResponse.HttpClientResponse,
@@ -135,255 +135,255 @@ const readGitHubPayload = <A>(
   failureMessage: string,
 ) =>
   response.json.pipe(
-    Effect.flatMap((value) => Schema.decodeEffect(schema)(value)),
+    Effect.flatMap(value => Schema.decodeEffect(schema)(value)),
     Effect.catch(oauthFailed(failureMessage)),
-  );
+  )
 
-const OAuthStateJson = Schema.fromJsonString(GitHubOAuthState);
+const OAuthStateJson = Schema.fromJsonString(GitHubOAuthState)
 
 const encodeOAuthState = (state: GitHubOAuthState) =>
-  base64UrlEncode(Schema.encodeSync(OAuthStateJson)(state));
+  base64UrlEncode(Schema.encodeSync(OAuthStateJson)(state))
 
 /** A missing or undecodable cookie is `None`: the callback reports it as a failed OAuth state. */
 const decodeOAuthState = (cookieValue: string | undefined) =>
-  cookieValue === undefined || cookieValue === ""
+  cookieValue === undefined || cookieValue === ''
     ? Option.none<GitHubOAuthState>()
-    : Schema.decodeOption(OAuthStateJson)(base64UrlDecode(cookieValue));
+    : Schema.decodeOption(OAuthStateJson)(base64UrlDecode(cookieValue))
 
 const toAuthSession = (user: {
-  readonly avatar_url: string | null;
-  readonly user_id: string;
-  readonly username: string;
+  readonly avatar_url: string | null
+  readonly user_id: string
+  readonly username: string
 }): AuthSession =>
   new AuthSession({
     user: new AuthUser({
-      avatar_url: user.avatar_url ?? "",
+      avatar_url: user.avatar_url ?? '',
       user_id: user.user_id,
       username: user.username,
     }),
-  });
+  })
 
 const parseSessionToken = (token: string | undefined) => {
   if (!token) {
-    return;
+    return
   }
 
-  const [cookieId, secret, ...rest] = token.split(".");
+  const [cookieId, secret, ...rest] = token.split('.')
 
   if (!cookieId || !secret || rest.length > 0) {
-    return;
+    return
   }
 
-  return { cookieId, secret };
-};
+  return { cookieId, secret }
+}
 
 const normalizeGitHubUsername = (login: string) => {
   const sanitized = login
     .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
 
   if (sanitized.length >= 3) {
-    return sanitized.slice(0, 32);
+    return sanitized.slice(0, 32)
   }
 
-  return `github-${sanitized || "user"}`.slice(0, 32);
-};
+  return `github-${sanitized || 'user'}`.slice(0, 32)
+}
 
 /** Finds or creates the GitHub account's user and starts a session; returns the session token. */
 const signInGitHubUser = Effect.fnUntraced(function* (githubUser: GitHubUser) {
-  const cookieId = randomHex(24);
-  const secret = randomHex(32);
-  const secretHash = yield* hashSecret(secret);
-  const expiresAt = yield* deadline(sessionTtl);
-  const user = yield* callSessionUserFunction("auth.sign_in_github", [
+  const cookieId = randomHex(24)
+  const secret = randomHex(32)
+  const secretHash = yield* hashSecret(secret)
+  const expiresAt = yield* deadline(sessionTtl)
+  const user = yield* callSessionUserFunction('auth.sign_in_github', [
     githubUser.id,
     normalizeGitHubUsername(githubUser.login),
     githubUser.avatar_url,
     cookieId,
     secretHash,
     expiresAt,
-  ]);
+  ])
 
   if (Option.isNone(user)) {
-    return yield* new OAuthFailed({ message: "GitHub authentication did not create a user" });
+    return yield* new OAuthFailed({ message: 'GitHub authentication did not create a user' })
   }
 
-  return { session: toAuthSession(user.value), token: `${cookieId}.${secret}` };
-});
+  return { session: toAuthSession(user.value), token: `${cookieId}.${secret}` }
+})
 
 const SessionUser = Schema.Struct({
   avatar_url: Schema.NullOr(Schema.String),
   user_id: Schema.String,
   username: Schema.String,
-});
+})
 
-const SessionUserRow = Schema.Struct({ user: Schema.NullOr(SessionUser) });
+const SessionUserRow = Schema.Struct({ user: Schema.NullOr(SessionUser) })
 
 /**
  * Calls an auth function as the visitor role. The function returns the session's user as JSON,
  * or null when there is none. Only these functions may read or write the identity tables.
  */
 const callSessionUserFunction = (
-  name: "auth.sign_in_github" | "auth.find_session",
+  name: 'auth.sign_in_github' | 'auth.find_session',
   args: ReadonlyArray<string | Date | null>,
 ) =>
   withVisitorRole(
-    query.one(SessionUserRow, (db) =>
-      db.selectNoFrom((eb) =>
+    query.one(SessionUserRow, db =>
+      db.selectNoFrom(eb =>
         eb
           .fn<typeof SessionUser.Encoded | null>(
             name,
-            args.map((arg) => eb.val(arg)),
+            args.map(arg => eb.val(arg)),
           )
-          .as("user"),
+          .as('user'),
       ),
     ),
-  ).pipe(Effect.map(({ user }) => Option.fromNullOr(user)));
+  ).pipe(Effect.map(({ user }) => Option.fromNullOr(user)))
 
 const exchangeGitHubCode = Effect.fnUntraced(function* (rootUrl: string, code: string) {
-  const { clientId, clientSecret } = yield* requireGitHubConfiguration;
+  const { clientId, clientSecret } = yield* requireGitHubConfiguration
   const response = yield* executeGitHubRequest(
-    HttpClientRequest.post("https://github.com/login/oauth/access_token").pipe(
+    HttpClientRequest.post('https://github.com/login/oauth/access_token').pipe(
       HttpClientRequest.setHeaders({
-        Accept: "application/json",
-        "User-Agent": "dfg.codes",
+        Accept: 'application/json',
+        'User-Agent': 'dfg.codes',
       }),
       HttpClientRequest.bodyJson({
         client_id: clientId,
         client_secret: clientSecret,
         code,
-        redirect_uri: new URL("/api/auth/github/callback", rootUrl).toString(),
+        redirect_uri: new URL('/api/auth/github/callback', rootUrl).toString(),
       }),
     ),
-    "GitHub token exchange failed",
-  );
+    'GitHub token exchange failed',
+  )
 
   const payload = yield* readGitHubPayload(
     response,
     GitHubTokenPayload,
-    "GitHub token response was invalid",
-  );
+    'GitHub token response was invalid',
+  )
 
-  if (response.status < 200 || response.status >= 300 || typeof payload.access_token !== "string") {
+  if (response.status < 200 || response.status >= 300 || typeof payload.access_token !== 'string') {
     yield* Effect.logWarning(
-      "GitHub token exchange refused",
+      'GitHub token exchange refused',
       payload.error,
       payload.error_description,
-    );
-    return yield* new OAuthFailed({ message: "GitHub token exchange failed" });
+    )
+    return yield* new OAuthFailed({ message: 'GitHub token exchange failed' })
   }
 
-  return payload.access_token;
-});
+  return payload.access_token
+})
 
 const fetchGitHubUser = Effect.fnUntraced(function* (accessToken: string) {
   const response = yield* executeGitHubRequest(
     Effect.succeed(
-      HttpClientRequest.get("https://api.github.com/user").pipe(
+      HttpClientRequest.get('https://api.github.com/user').pipe(
         HttpClientRequest.setHeaders({
-          Accept: "application/vnd.github+json",
+          Accept: 'application/vnd.github+json',
           Authorization: `Bearer ${accessToken}`,
-          "User-Agent": "dfg.codes",
+          'User-Agent': 'dfg.codes',
         }),
       ),
     ),
-    "GitHub user lookup failed",
-  );
+    'GitHub user lookup failed',
+  )
 
   const payload = yield* readGitHubPayload(
     response,
     GitHubUserPayload,
-    "GitHub user payload was invalid",
-  );
+    'GitHub user payload was invalid',
+  )
 
   if (
     response.status < 200 ||
     response.status >= 300 ||
-    typeof payload.id !== "number" ||
-    typeof payload.login !== "string"
+    typeof payload.id !== 'number' ||
+    typeof payload.login !== 'string'
   ) {
-    yield* Effect.logWarning("GitHub user lookup refused", payload.message);
-    return yield* new OAuthFailed({ message: "GitHub user lookup failed" });
+    yield* Effect.logWarning('GitHub user lookup refused', payload.message)
+    return yield* new OAuthFailed({ message: 'GitHub user lookup failed' })
   }
 
   return {
-    avatar_url: typeof payload.avatar_url === "string" ? payload.avatar_url : null,
+    avatar_url: typeof payload.avatar_url === 'string' ? payload.avatar_url : null,
     id: String(payload.id),
     login: payload.login,
-  } satisfies GitHubUser;
-});
+  } satisfies GitHubUser
+})
 
 export const isGitHubAuthConfigured = Effect.gen(function* () {
-  const { credentials } = yield* GitHubConfiguration;
-  return Option.isSome(credentials);
-});
+  const { credentials } = yield* GitHubConfiguration
+  return Option.isSome(credentials)
+})
 
-export const getDiscussionSessionCookie = () => sessionCookieName;
+export const getDiscussionSessionCookie = () => sessionCookieName
 
 export const getDiscussionSessionCookieOptions = (rootUrl: string) =>
   deadline(sessionTtl).pipe(
-    Effect.map((expires) => ({
+    Effect.map(expires => ({
       expires,
       httpOnly: true,
-      path: "/",
-      sameSite: "lax" as const,
+      path: '/',
+      sameSite: 'lax' as const,
       secure: isSecureCookieOrigin(rootUrl),
     })),
-  );
+  )
 
-export const getGitHubOAuthStateCookie = () => oauthStateCookieName;
+export const getGitHubOAuthStateCookie = () => oauthStateCookieName
 
 export const getGitHubOAuthStateCookieOptions = (rootUrl: string) =>
   deadline(oauthStateTtl).pipe(
-    Effect.map((expires) => ({
+    Effect.map(expires => ({
       expires,
       httpOnly: true,
-      path: "/api/auth/github",
-      sameSite: "lax" as const,
+      path: '/api/auth/github',
+      sameSite: 'lax' as const,
       secure: isSecureCookieOrigin(rootUrl),
     })),
-  );
+  )
 
 export const createGitHubAuthorizationRequest = Effect.fnUntraced(function* (
   rootUrl: string,
   redirectTo: string | null | undefined,
 ) {
-  const { clientId } = yield* requireGitHubConfiguration;
-  const redirect = normalizeRedirect(redirectTo);
+  const { clientId } = yield* requireGitHubConfiguration
+  const redirect = normalizeRedirect(redirectTo)
 
   if (!redirect) {
     return yield* new InvalidRedirect({
-      message: "The OAuth redirect target must stay on this site",
-    });
+      message: 'The OAuth redirect target must stay on this site',
+    })
   }
 
-  const state = randomHex(16);
-  const url = new URL("https://github.com/login/oauth/authorize");
-  url.searchParams.set("client_id", clientId);
-  url.searchParams.set("redirect_uri", new URL("/api/auth/github/callback", rootUrl).toString());
-  url.searchParams.set("scope", "read:user");
-  url.searchParams.set("state", state);
+  const state = randomHex(16)
+  const url = new URL('https://github.com/login/oauth/authorize')
+  url.searchParams.set('client_id', clientId)
+  url.searchParams.set('redirect_uri', new URL('/api/auth/github/callback', rootUrl).toString())
+  url.searchParams.set('scope', 'read:user')
+  url.searchParams.set('state', state)
 
   return {
     stateCookieValue: encodeOAuthState(new GitHubOAuthState({ redirect, state })),
     url,
-  };
-});
+  }
+})
 
 export const createConfiguredGitHubAuthorizationUrl = Effect.fnUntraced(function* (
   redirectTo: string,
 ) {
-  const { rootUrl } = yield* GitHubConfiguration;
+  const { rootUrl } = yield* GitHubConfiguration
 
   if (Option.isNone(rootUrl)) {
-    return yield* new OAuthFailed({ message: "GitHub OAuth is not configured" });
+    return yield* new OAuthFailed({ message: 'GitHub OAuth is not configured' })
   }
 
   return yield* createGitHubAuthorizationRequest(rootUrl.value, redirectTo).pipe(
     Effect.map(({ url }) => url),
-  );
-});
+  )
+})
 
 export const completeGitHubAuthorization = Effect.fnUntraced(function* (
   rootUrl: string,
@@ -392,48 +392,48 @@ export const completeGitHubAuthorization = Effect.fnUntraced(function* (
   stateCookieValue: string | undefined,
 ) {
   if (!code || !state) {
-    return yield* new OAuthFailed({ message: "GitHub did not return a complete callback payload" });
+    return yield* new OAuthFailed({ message: 'GitHub did not return a complete callback payload' })
   }
 
-  const decodedState = decodeOAuthState(stateCookieValue);
+  const decodedState = decodeOAuthState(stateCookieValue)
 
   if (Option.isNone(decodedState) || decodedState.value.state !== state) {
-    return yield* new OAuthFailed({ message: "The GitHub OAuth state was missing or invalid" });
+    return yield* new OAuthFailed({ message: 'The GitHub OAuth state was missing or invalid' })
   }
 
-  const accessToken = yield* exchangeGitHubCode(rootUrl, code);
-  const githubUser = yield* fetchGitHubUser(accessToken);
-  const { session, token } = yield* signInGitHubUser(githubUser);
+  const accessToken = yield* exchangeGitHubCode(rootUrl, code)
+  const githubUser = yield* fetchGitHubUser(accessToken)
+  const { session, token } = yield* signInGitHubUser(githubUser)
 
   return {
     redirect: decodedState.value.redirect,
     session,
     token,
-  };
-});
+  }
+})
 
 export const validateDiscussionSessionToken = Effect.fnUntraced(function* (
   token: string | undefined,
 ) {
-  const parsed = parseSessionToken(token);
+  const parsed = parseSessionToken(token)
 
   if (!parsed) {
-    return Option.none<ValidatedSession>();
+    return Option.none<ValidatedSession>()
   }
 
-  const secretHash = yield* hashSecret(parsed.secret);
-  const user = yield* callSessionUserFunction("auth.find_session", [parsed.cookieId, secretHash]);
+  const secretHash = yield* hashSecret(parsed.secret)
+  const user = yield* callSessionUserFunction('auth.find_session', [parsed.cookieId, secretHash])
 
   return Option.map(user, (found): ValidatedSession => ({
     cookieId: parsed.cookieId,
     session: toAuthSession(found),
-  }));
-});
+  }))
+})
 
 export const deleteDiscussionSession = Effect.fnUntraced(function* (cookieId: string) {
   return yield* withVisitorRole(
-    query.exec((db) =>
-      db.selectNoFrom((eb) => eb.fn<unknown>("auth.sign_out", [eb.val(cookieId)]).as("signed_out")),
+    query.exec(db =>
+      db.selectNoFrom(eb => eb.fn<unknown>('auth.sign_out', [eb.val(cookieId)]).as('signed_out')),
     ),
-  );
-});
+  )
+})

@@ -33,9 +33,7 @@ export function getArticleMeta(slug: string): ArticleMeta | undefined {
  * Get a lazy loader for the MDX component of a given slug.
  * Returns a function suitable for React.lazy().
  */
-export function getArticleImporter(
-  slug: string,
-): (() => Promise<MdxModule>) | undefined {
+export function getArticleImporter(slug: string): (() => Promise<MdxModule>) | undefined {
   const filepath = `../content/${slug}.mdx`
   return mdxLoaders[filepath]
 }

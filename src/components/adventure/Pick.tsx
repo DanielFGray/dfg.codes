@@ -18,7 +18,9 @@ export function Pick({ dimension, label }: { dimension: string; label?: string }
 
   return (
     <div className="not-prose my-4 flex flex-wrap items-center gap-2">
-      {label && <span className="text-sm font-medium text-primary-600 dark:text-primary-400">{label}</span>}
+      {label && (
+        <span className="text-sm font-medium text-primary-600 dark:text-primary-400">{label}</span>
+      )}
       {options.map(opt => (
         <button
           key={opt}

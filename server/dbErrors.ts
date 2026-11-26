@@ -1,4 +1,4 @@
-import { DatabaseAnswers } from "@danielfgray/stompbox/http/server";
+import { DatabaseAnswers } from '@danielfgray/stompbox/http/server'
 
 // What a database refusal means to a client. The services map the codes they react to
 // (`onSqlState`); every other refusal reaches this table, whose standard answers carry
@@ -7,4 +7,4 @@ import { DatabaseAnswers } from "@danielfgray/stompbox/http/server";
 export const toHttpError = DatabaseAnswers.make({
   codes: {},
   constraints: {},
-});
+})

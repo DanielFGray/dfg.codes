@@ -1,9 +1,9 @@
-import { Schema as S } from "effect";
+import { Schema as S } from 'effect'
 
-export const Category = S.Literals(["apps", "dev-tools", "agent-tooling", "sites"] as const);
-export type Category = S.Schema.Type<typeof Category>;
+export const Category = S.Literals(['apps', 'dev-tools', 'agent-tooling', 'sites'] as const)
+export type Category = S.Schema.Type<typeof Category>
 
-export class Project extends S.Class<Project, { readonly brand: unique symbol }>("Project")({
+export class Project extends S.Class<Project, { readonly brand: unique symbol }>('Project')({
   name: S.String,
   description: S.NullOr(S.String),
   category: Category,
@@ -13,10 +13,10 @@ export class Project extends S.Class<Project, { readonly brand: unique symbol }>
   repoUrl: S.NullOr(S.String),
 }) {}
 
-export const ProjectList = S.Array(Project);
+export const ProjectList = S.Array(Project)
 
 /** The project as it crosses the loader boundary: the schema's encoded representation. */
-export type ProjectEncoded = (typeof Project)["Encoded"];
+export type ProjectEncoded = (typeof Project)['Encoded']
 
 /** A GitHub repository as fetched, before it is merged with the registry. */
 export const RepoInfo = S.Struct({
@@ -30,6 +30,6 @@ export const RepoInfo = S.Struct({
   fork: S.Boolean,
   archived: S.Boolean,
   pushed_at: S.NullOr(S.String),
-});
+})
 
-export type RepoInfo = S.Schema.Type<typeof RepoInfo>;
+export type RepoInfo = S.Schema.Type<typeof RepoInfo>

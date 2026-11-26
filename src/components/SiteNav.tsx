@@ -1,12 +1,12 @@
-import { Link, useLocation } from "react-router";
-import clsx from "clsx";
-import { toggleDarkMode } from "#src/lib/theme.js";
-import { MoonIcon, SunIcon } from "./SocialIcons.js";
-import { scrollOnClick } from "./stack/scroll.js";
-import { isCurrent, sections, type SectionRoute } from "./stack/sections.js";
+import { Link, useLocation } from 'react-router'
+import clsx from 'clsx'
+import { toggleDarkMode } from '#src/lib/theme.js'
+import { MoonIcon, SunIcon } from './SocialIcons.js'
+import { scrollOnClick } from './stack/scroll.js'
+import { isCurrent, sections, type SectionRoute } from './stack/sections.js'
 
 /** The stack page's in-page behaviour: which section is on screen, and how to scroll to one. */
-export type StackScroll = { current: SectionRoute; goTo: (route: SectionRoute) => void };
+export type StackScroll = { current: SectionRoute; goTo: (route: SectionRoute) => void }
 
 /**
  * The site nav, fixed top right on every page. On the stack (`stack` given) a link scrolls
@@ -14,24 +14,24 @@ export type StackScroll = { current: SectionRoute; goTo: (route: SectionRoute) =
  * section's route and the current one comes from the path.
  */
 export function SiteNav({ stack }: { stack?: StackScroll }) {
-  const { pathname } = useLocation();
+  const { pathname } = useLocation()
   return (
     <nav
       aria-label="Sections"
       className="fixed top-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded bg-stack-nav-bg px-3 py-1.5 text-[0.7rem] font-medium tracking-[0.14em] uppercase backdrop-blur sm:gap-4"
     >
-      {sections.map((s) => {
-        const active = stack ? s.route === stack.current : isCurrent(s, pathname);
+      {sections.map(s => {
+        const active = stack ? s.route === stack.current : isCurrent(s, pathname)
         const className = clsx(
-          "hover:text-stack-accent",
+          'hover:text-stack-accent',
           // The current item is in the accent.
-          active ? "text-stack-accent" : "text-stack-muted",
-        );
+          active ? 'text-stack-accent' : 'text-stack-muted',
+        )
         return stack ? (
           <a
             key={s.id}
             href={s.route}
-            aria-current={active ? "true" : undefined}
+            aria-current={active ? 'true' : undefined}
             onClick={scrollOnClick(stack.goTo, s.route)}
             className={className}
           >
@@ -41,16 +41,16 @@ export function SiteNav({ stack }: { stack?: StackScroll }) {
           <Link
             key={s.id}
             to={s.route}
-            aria-current={active ? "page" : undefined}
+            aria-current={active ? 'page' : undefined}
             className={className}
           >
             {s.label}
           </Link>
-        );
+        )
       })}
       <ThemeToggle />
     </nav>
-  );
+  )
 }
 
 function ThemeToggle() {
@@ -64,5 +64,5 @@ function ThemeToggle() {
       <SunIcon className="h-4 w-4 fill-none stroke-current dark:hidden" />
       <MoonIcon className="hidden h-4 w-4 fill-none stroke-current dark:block" />
     </button>
-  );
+  )
 }
