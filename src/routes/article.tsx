@@ -10,6 +10,7 @@ import { ArticleLayout } from '../components/ArticleLayout'
 import { Code } from '../components/Code'
 import { CH, InlineScrollycoding } from '../components/Scrollycoding'
 import { CodeWithTabs } from '../components/CodeWithTabs'
+import { Spotlight } from '../components/Spotlight'
 import { isValidElement, lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
 
 function slugify(text: string): string {
@@ -66,6 +67,7 @@ const mdxComponents: Record<string, any> = {
   CH,
   Scrollycoding: InlineScrollycoding,
   CodeWithTabs,
+  Spotlight,
   Editor: withSuspense(LazyEditor),
   Adventure: withSuspense(LazyAdventure),
   AdventureCode: withSuspense(LazyAdventureCode),
