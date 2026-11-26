@@ -21,7 +21,7 @@
     "test:unit": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --project unit",
     "test:api": "ops dev db test -- node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --project api",
     "test": "run-s lint typecheck test:unit test:api test:e2e",
-    "lint": "oxlint --type-aware",
+    "lint": "oxlint --type-aware && oxfmt --check .",
     "typecheck": "tsc --noEmit",
     "gm": "bun --env-file=.env -b graphile-migrate",
     "setup": "bun install && NOCONFIRM=1 run-s env:init db:ensure db:latest db:types",
@@ -34,7 +34,9 @@
     "db:watch": "bun run gm watch",
     "db:types": "bun --env-file=.env -b kysely-codegen --out-file ./generated/DB.ts",
     "db:init": "run-s db:up db:reset",
-    "prepare": "effect-tsgo patch --typescript --oxlint"
+    "prepare": "effect-tsgo patch --typescript --oxlint",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check ."
   },
   "dependencies": {
     "@catppuccin/palette": "^1.8.0",
@@ -91,7 +93,7 @@
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.3.0",
     "kysely-codegen": "^0.20.0",
-    "oxfmt": "^0.80.0",
+    "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
     "oxlint-tsgolint": "7.0.2008",
     "pg": "^8.21.0",

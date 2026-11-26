@@ -59,7 +59,7 @@
         "@types/react-dom": "^19.2.0",
         "@vitejs/plugin-react": "^6.3.0",
         "kysely-codegen": "^0.20.0",
-        "oxfmt": "^0.80.0",
+        "oxfmt": "0.80.0",
         "oxlint": "1.95.0",
         "oxlint-tsgolint": "7.0.2008",
         "pg": "^8.21.0",
