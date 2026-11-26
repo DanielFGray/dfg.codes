@@ -77,15 +77,15 @@ export default defineConfig({
 
 Now replace `src/main.ts` with a React entry point, and update the script tag in `index.html` to match:
 
-<CH.Code>
-```typescript src/main.tsx
+<CodeWithTabs>
+
+```typescript !!tabs src/main.tsx
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 
 createRoot(document.querySelector('#root')!).render(<App />)
 ```
----
-```html index.html focus=10
+```html !!tabs index.html
 <!doctype html>
 <html lang="en">
   <head>
@@ -95,11 +95,13 @@ createRoot(document.querySelector('#root')!).render(<App />)
   </head>
   <body>
     <div id="root"></div>
+    <!-- !focus -->
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
 ```
-</CH.Code>
+
+</CodeWithTabs>
 
 A small React example:
 
@@ -123,9 +125,11 @@ That's it — no Babel presets, no loader configuration, no resolve extensions. 
 
 Vite supports importing CSS files directly from your TypeScript:
 
-<CH.Code>
-```typescript src/App.tsx bg=2
+<CodeWithTabs>
+
+```typescript !!tabs src/App.tsx
 import { useState } from 'react'
+// !mark
 import './App.css'
 
 export function App() {
@@ -138,8 +142,7 @@ export function App() {
   )
 }
 ```
----
-```css src/App.css
+```css !!tabs src/App.css
 h3 {
   color: steelblue;
 }
@@ -150,24 +153,27 @@ input {
   border-radius: 4px;
 }
 ```
-</CH.Code>
+
+</CodeWithTabs>
 
 For component-scoped styles, Vite supports [CSS modules](https://vite.dev/guide/features#css-modules) out of the box — any file ending in `.module.css` is treated as a CSS module:
 
-<CH.Code>
-```css src/App.module.css
+<CodeWithTabs>
+
+```css !!tabs src/App.module.css
 .title {
   color: steelblue;
 }
 ```
----
-```typescript src/App.tsx bg=2,8
+```typescript !!tabs src/App.tsx
 import { useState } from 'react'
+// !mark
 import styles from './App.module.css'
 
 export function App() {
   const [name, setName] = useState('world')
   return (
+    // !mark(2:2)
     <>
       <h3 className={styles.title}>Hello {name}!</h3>
       <input value={name} onChange={(e) => setName(e.currentTarget.value)} />
@@ -175,7 +181,8 @@ export function App() {
   )
 }
 ```
-</CH.Code>
+
+</CodeWithTabs>
 
 ## Transforming CSS
 
@@ -183,12 +190,12 @@ Just like Babel once did transformations over JavaScript, [PostCSS](https://post
 
 Vite has built-in support for PostCSS. Just add a config file and Vite applies it automatically:
 
-<CH.Code>
-```sh terminal
+<CodeWithTabs>
+
+```sh !!tabs terminal
 npm i -D postcss-preset-env cssnano
 ```
----
-```javascript postcss.config.js
+```javascript !!tabs postcss.config.js
 module.exports = {
   plugins: {
     'postcss-preset-env': { stage: 0 },
@@ -196,7 +203,8 @@ module.exports = {
   },
 }
 ```
-</CH.Code>
+
+</CodeWithTabs>
 
 [`postcss-preset-env`](https://preset-env.cssdb.org/) lets you use future CSS features today by automatically adding vendor prefixes and polyfills based on your [browserslist](https://github.com/browserslist/browserslist) definition. [cssnano](https://cssnano.github.io/cssnano/) minifies your CSS in production.
 
@@ -289,17 +297,18 @@ npx oxfmt src --write
 
 You can also bring the power of linting to your CSS using [stylelint](https://stylelint.io/):
 
-<CH.Code>
-```sh terminal
+<CodeWithTabs>
+
+```sh !!tabs terminal
 npm i -D stylelint stylelint-config-standard
 ```
----
-```javascript stylelint.config.js
+```javascript !!tabs stylelint.config.js
 module.exports = {
   extends: 'stylelint-config-standard',
 }
 ```
-</CH.Code>
+
+</CodeWithTabs>
 
 ## Task running
 
