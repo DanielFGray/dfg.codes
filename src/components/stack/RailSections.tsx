@@ -187,9 +187,16 @@ export function Blog({
   );
 }
 
+/** What names a rail row: a content section's id, or an explicit numeral and title. */
+type RailLabel = { id: SectionId } | { id: string; numeral: string; title: string };
+
 /** One rail row. At least a screen tall, so a section's top can always reach the screen's top. */
-function RailSection({ id, children }: { id: SectionId; children: React.ReactNode }) {
-  const title = sections.find((s) => s.id === id)!.label;
+export function RailSection({ children, ...label }: RailLabel & { children: React.ReactNode }) {
+  const { id } = label;
+  const [numeral, title] =
+    "numeral" in label
+      ? [label.numeral, label.title]
+      : [sectionNumeral(label.id), sections.find((s) => s.id === label.id)!.label];
   return (
     <section
       id={id}
@@ -198,7 +205,7 @@ function RailSection({ id, children }: { id: SectionId; children: React.ReactNod
     >
       <div className="pt-16 md:sticky md:top-0 md:h-dvh md:py-24">
         <p aria-hidden="true" className="font-mono text-7xl font-light text-stack-numeral">
-          {sectionNumeral(id)}
+          {numeral}
         </p>
         <h2
           id={`${id}-title`}

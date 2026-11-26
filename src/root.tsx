@@ -1,4 +1,5 @@
-import { Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router'
+import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router'
+import { ErrorPage } from '#src/components/ErrorPage.js'
 import type { LinksFunction } from 'react-router'
 import { useLayoutEffect } from 'react'
 import { noFlashScript, syncDarkMode } from '#src/lib/theme.js'
@@ -33,4 +34,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function Root() {
   return <Outlet />
+}
+
+/** Any uncaught route error, and an unknown URL (a 404 response), in the rail look. */
+export function ErrorBoundary({ error }: { error: unknown }) {
+  if (isRouteErrorResponse(error) && error.status === 404) {
+    return <ErrorPage status={404} title="Not found" message="Nothing lives at this address." />
+  }
+  // The message and stack reach the page only in development.
+  const detail = import.meta.env.DEV && error instanceof Error ? (error.stack ?? error.message) : undefined
+  return (
+    <ErrorPage
+      status={isRouteErrorResponse(error) ? error.status : 500}
+      title="Error"
+      message="Something went wrong on this page."
+      detail={detail}
+    />
+  )
 }
