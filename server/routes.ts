@@ -3,6 +3,7 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { getCrossOriginHeaders } from "./cross-origin.js";
 import { ApiLive } from "./discussion/api.js";
+import { PageViewsLive } from "./page-views.js";
 
 export function getRequestPathname(url: string): string {
   return decodeURIComponent(new URL(url, "http://localhost").pathname);
@@ -31,6 +32,6 @@ export const DiscussionNotFoundLive = HttpRouter.add(
  * cross-origin headers on both. `server/dev.ts` serves it alone, and the API tests serve it
  * in process, so both see the same routes.
  */
-export const DiscussionApiLive = Layer.mergeAll(ApiLive, DiscussionNotFoundLive).pipe(
+export const DiscussionApiLive = Layer.mergeAll(ApiLive, PageViewsLive, DiscussionNotFoundLive).pipe(
   Layer.provide(CrossOriginHeadersLive),
 );

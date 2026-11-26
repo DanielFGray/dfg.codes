@@ -3,6 +3,7 @@ import { ErrorPage } from '#src/components/ErrorPage.js'
 import type { LinksFunction } from 'react-router'
 import { useLayoutEffect } from 'react'
 import { noFlashScript, syncDarkMode } from '#src/lib/theme.js'
+import { PageViews } from '#src/components/PageViews.js'
 import stylesheet from './index.css?url'
 
 export const links: LinksFunction = () => [{ rel: 'stylesheet', href: stylesheet }]
@@ -33,7 +34,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function Root() {
-  return <Outlet />
+  return (
+    <>
+      <PageViews />
+      <Outlet />
+    </>
+  )
 }
 
 /** Any uncaught route error, and an unknown URL (a 404 response), in the rail look. */

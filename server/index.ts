@@ -9,10 +9,11 @@ import {
   HttpServerRequest,
   HttpServerResponse,
 } from "effect/http";
-import { ApiLive, DiscussionServicesLive } from "./discussion/api.js";
+import { DiscussionServicesLive } from "./discussion/api.js";
 import { DatabaseLive } from "./db.js";
 import { GitHubConfiguration } from "./discussion/auth.js";
-import { CrossOriginHeadersLive, DiscussionNotFoundLive, getRequestPathname } from "./routes.js";
+import { CrossOriginHeadersLive, DiscussionApiLive, getRequestPathname } from "./routes.js";
+import { OtlpLive } from "./tracing.js";
 
 type RuntimePaths = {
   clientBuildDirectory: string;
@@ -136,9 +137,8 @@ const ReactAppLive = HttpRouter.add(
   }),
 );
 
-const app = Layer.mergeAll(ApiLive, DiscussionNotFoundLive, ReactAppLive).pipe(
-  Layer.provide(CrossOriginHeadersLive),
-);
+// The API routes come from DiscussionApiLive, the same router dev.ts and the API tests serve.
+const app = Layer.mergeAll(DiscussionApiLive, ReactAppLive).pipe(Layer.provide(CrossOriginHeadersLive));
 
 const runtimePathsLayer = RuntimePathsLive.pipe(Layer.provide(NodePath.layer));
 const reactRouterRequestHandlerLayer = ReactRouterRequestHandlerLive.pipe(
@@ -166,6 +166,7 @@ const serverLayer = HttpRouter.serve(app).pipe(
   Layer.provide(DiscussionServicesLive),
   Layer.provide(DatabaseLive),
   Layer.provide(GitHubConfiguration.layer),
+  Layer.provideMerge(OtlpLive),
 );
 
 NodeRuntime.runMain(Layer.launch(serverLayer).pipe(Effect.provide(runtimeLayer)));
