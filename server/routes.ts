@@ -16,7 +16,7 @@ export const CrossOriginHeadersLive = HttpRouter.middleware(
       const pathname = getRequestPathname(request.url);
 
       return HttpServerResponse.setHeaders(response, getCrossOriginHeaders(pathname));
-    }),
+    }).pipe(Effect.withSpan("routes.crossOriginHeaders")),
   { global: true },
 );
 

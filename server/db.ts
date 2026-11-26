@@ -65,7 +65,7 @@ export const withVisitorRole = <A, E, R>(
       ),
     );
     return yield* client.withTransaction(Effect.andThen(applySettings, effect));
-  }).pipe(toDatabaseError);
+  }).pipe(Effect.withSpan("db.withVisitorRole"), toDatabaseError);
 
 /**
  * The database the API's own pool is connected to. The API tests read it to refuse a run
