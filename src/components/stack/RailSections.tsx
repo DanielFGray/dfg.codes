@@ -23,13 +23,16 @@ export function About() {
   return (
     <RailSection id="about">
       <div className="flex flex-col gap-10 lg:flex-row">
-        <img
-          src={`${AVATAR_URL}?s=384`}
-          alt="Daniel F. Gray"
-          width={192}
-          height={192}
-          className="w-48 self-start rounded grayscale"
-        />
+        {/* The frame clips the image, so the hover zoom stays inside the rounded square. */}
+        <div className="w-48 shrink-0 self-start overflow-hidden rounded">
+          <img
+            src={`${AVATAR_URL}?s=384`}
+            alt="Daniel F. Gray"
+            width={192}
+            height={192}
+            className="w-full grayscale transition-[scale,filter] duration-250 ease-out hover:scale-115 hover:grayscale-0 motion-reduce:transition-none"
+          />
+        </div>
         <div className="space-y-10">
           <div className="max-w-prose space-y-4 text-lg leading-relaxed">
             {bio.map((paragraph) => (
