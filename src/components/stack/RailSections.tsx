@@ -1,12 +1,15 @@
 // The four content sections of the home stack, in the "index rail" look: a numeral and
 // title in a rail on the left (stacked above the content on a phone), content on the right.
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { AVATAR_URL, bio, EMAIL } from "#src/data/about.js";
 import { categories } from "#src/data/projects.js";
 import { uses } from "#src/data/uses.js";
+import { filterByTags, selectedTagsFrom } from "#src/lib/article-filter.js";
+import { articlePath } from "#src/lib/article-paths.js";
 import type { ArticleMeta } from "#src/lib/articles.js";
 import type { Project } from "#src/services/projects.js";
 import { socials } from "#src/components/SocialIcons.js";
+import { TagFilter } from "./TagFilter.js";
 import { sectionNumeral, sections, type SectionId } from "./sections.js";
 
 const GITHUB_PROFILE = "https://github.com/danielfgray";
@@ -160,36 +163,26 @@ export function Blog({
   articles: readonly ArticleMeta[];
   tags: readonly string[];
 }) {
+  const [searchParams] = useSearchParams();
+  const selectedTags = selectedTagsFrom(searchParams);
+  const { articles: shown, intersectingTags } = filterByTags(articles, selectedTags);
   return (
     <RailSection id="blog">
+      <TagFilter allTags={tags} selectedTags={selectedTags} intersectingTags={intersectingTags} />
       <ul className={`divide-y border-y ${divider} divide-stack-line`}>
-        {articles.map((article) => (
+        {shown.map((article) => (
           <li key={article.slug} className="grid gap-1 py-4 sm:grid-cols-[8rem_1fr_auto] sm:gap-6">
             <time dateTime={article.date} className={`text-sm ${faint}`}>
               {article.date.slice(0, 10)}
             </time>
-            <Link to={`/articles/${article.slug}`} className={link}>
+            <Link to={articlePath(article.slug)} className={link}>
               {article.title}
             </Link>
             <span className={`text-xs ${faint}`}>{article.tags?.slice(0, 2).join(" ")}</span>
           </li>
         ))}
       </ul>
-      <ul className="mt-8 flex flex-wrap gap-x-4 gap-y-1">
-        {tags.map((tag) => (
-          <li key={tag}>
-            <Link
-              to={`/articles?tag=${encodeURIComponent(tag)}`}
-              className="font-mono text-xs text-stack-muted hover:text-stack-accent"
-            >
-              #{tag}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <Link to="/articles" className="mt-8 inline-block font-mono text-sm text-stack-accent">
-        all articles →
-      </Link>
+      {shown.length === 0 && <p className={`py-4 text-sm ${faint}`}>No article carries every one of those tags.</p>}
     </RailSection>
   );
 }

@@ -6,7 +6,7 @@ export const navlinks: ReadonlyArray<{ href: string; label: string; covers?: rea
   { href: '/', label: 'Home' },
   { href: '/about', label: 'About' },
   { href: '/projects', label: 'Projects' },
-  { href: '/blog', label: 'Blog', covers: ['/articles'] },
+  { href: '/blog', label: 'Blog', covers: ['/blog'] },
   { href: '/uses', label: 'Uses' },
 ]
 

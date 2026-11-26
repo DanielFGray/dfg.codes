@@ -7,15 +7,15 @@ import { tagRow, toggleTag } from "./helpers";
 // tags that would match no article are disabled (covered in article-tag-markup.spec.ts).
 
 test("selecting and clearing tags updates ?tag= and the filtered list", async ({ page }) => {
-  await page.goto("/articles");
-  const cards = page.locator("main article");
+  await page.goto("/blog");
+  const cards = page.locator("#blog ul.divide-y > li");
   const unfiltered = await cards.count();
 
   // One tag narrows the list and is marked selected. aria-selected only appears in
   // the commit that also applies the filter, so reading the card count after it is
   // stable.
   await toggleTag(page, "vim");
-  await expect(page).toHaveURL(/\/articles\?tag=vim$/);
+  await expect(page).toHaveURL(/\/blog\?tag=vim$/);
   await expect(tagRow(page, "vim")).toHaveAttribute("aria-selected", "true");
   const withVim = await cards.count();
   expect(withVim).toBeLessThan(unfiltered);
@@ -30,12 +30,12 @@ test("selecting and clearing tags updates ?tag= and the filtered list", async ({
   await toggleTag(page, "unfinished");
   await expect(cards).toHaveCount(withVim);
   await toggleTag(page, "vim");
-  await expect(page).toHaveURL(/\/articles$/);
+  await expect(page).toHaveURL(/\/blog$/);
   await expect(cards).toHaveCount(unfiltered);
 });
 
 test("a tag toggles selection from the keyboard", async ({ page }) => {
-  await page.goto("/articles");
+  await page.goto("/blog");
   const row = tagRow(page, "vim");
 
   // The first press can fall in the hydration window; retry until the URL answers.
@@ -51,17 +51,17 @@ test("a tag toggles selection from the keyboard", async ({ page }) => {
       break;
     }
   }
-  await expect(page).toHaveURL(/\/articles\?tag=vim$/);
+  await expect(page).toHaveURL(/\/blog\?tag=vim$/);
   await expect(row).toHaveAttribute("aria-selected", "true");
 
   await page.keyboard.press("Space");
-  await expect(page).toHaveURL(/\/articles$/);
+  await expect(page).toHaveURL(/\/blog$/);
   await expect(row).not.toHaveAttribute("aria-selected", "true");
 });
 
 test("an empty intersection leaves the filter usable", async ({ page }) => {
-  await page.goto("/articles?tag=vim&tag=nonexistent-tag-xyz");
-  const cards = page.locator("main article");
+  await page.goto("/blog?tag=vim&tag=nonexistent-tag-xyz");
+  const cards = page.locator("#blog ul.divide-y > li");
 
   // The selection matches no article: nothing may be disabled, or the user could
   // not undo the very selection that emptied the list.

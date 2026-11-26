@@ -39,7 +39,7 @@ test("a comment's icon buttons carry accessible names", async ({ page }) => {
     }),
   );
 
-  await page.goto("/articles/vim-guide");
+  await page.goto("/blog/vim-guide");
 
   // Only the visitor's own comment can be deleted.
   const deleteButtons = page.getByRole("button", { name: /delete/i });

@@ -5,6 +5,7 @@ import {
   type ArticleMeta,
   type ArticleComponent,
 } from '../lib/articles'
+import { articleMeta } from '../lib/person-meta'
 import { ArticleLayout } from '../components/ArticleLayout'
 import { Code } from '../components/Code'
 import { CH, InlineScrollycoding } from '../components/Scrollycoding'
@@ -117,6 +118,11 @@ export async function clientLoader({ params, serverLoader }: any) {
 }
 // Load MDX chunk before hydration so the client matches pre-rendered HTML
 clientLoader.hydrate = true as const
+
+export function meta({ data }: { data?: { meta: ArticleMeta } }) {
+  if (!data) return [{ title: 'Not Found - Daniel F. Gray' }]
+  return articleMeta(data.meta)
+}
 
 export default function ArticlePage({ loaderData }: { loaderData: { meta: ArticleMeta } }) {
   const { meta } = loaderData

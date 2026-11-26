@@ -2,17 +2,15 @@ import { expect, test } from "@playwright/test";
 
 import { toggleTag } from "./helpers";
 
-// A tag pill on a card, the home preview or an article header is a link inside a list
+// A tag pill in an article header is a link inside a list
 // item. A <li> may not wrap an <a>, and a <ul> may hold nothing but <li>s, so the
 // "tagged:" labels sit beside the list. (The index filter is a selection grid, not a
 // link list; its behavior is covered in article-tag-filter.spec.ts.)
-for (const path of ["/", "/articles", "/articles/vim-guide"]) {
+for (const path of ["/blog/vim-guide"]) {
   test(`${path} tag lists hold only list items`, async ({ page }) => {
     await page.goto(path);
 
     const tagLists = page.locator('ul:has(a[href*="tag="])');
-    // On /articles the mobile card tag lists are display-hidden, so at least one
-    // matching list must be visible rather than the first one in the document.
     await expect(tagLists.filter({ visible: true }).first()).toBeVisible();
 
     const strayChildren = await tagLists.evaluateAll((lists) =>
@@ -73,8 +71,8 @@ async function measureTagRow(
 // The filter's pills follow the "filter by:" label on one wrapping row, like the link
 // lists do: the tag grid is display:contents so its rows join the label's flex row
 // instead of sitting in it as one flex item that would drop to a full-width row.
-test("/articles puts the first tag on the label's row", async ({ page }) => {
-  await page.goto("/articles");
+test("/blog puts the first tag on the label's row", async ({ page }) => {
+  await page.goto("/blog");
 
   const measured = await measureTagRow(page, "filter by:", '[role="grid"] [role="row"]');
   expect(measured, "label and first tag boxes").not.toBeNull();
@@ -85,7 +83,7 @@ test("/articles puts the first tag on the label's row", async ({ page }) => {
 // first tag on its row, and the list still wraps onto a later row.
 test("an article's first tag shares the 'tagged:' row when the tags wrap", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto("/articles/postgres-auth");
+  await page.goto("/blog/postgres-auth");
 
   const measured = await measureTagRow(page, "tagged:", 'ul a[href*="tag="]');
   expect(measured, "label and tag boxes").not.toBeNull();
@@ -100,7 +98,7 @@ test("an article's first tag shares the 'tagged:' row when the tags wrap", async
 // nothing.
 test("a dimmed tag is disabled and skipped by keyboard navigation", async ({ page }) => {
   test.setTimeout(60_000);
-  await page.goto("/articles?tag=vim");
+  await page.goto("/blog?tag=vim");
 
   const disabled = page.locator('[role="row"][aria-disabled="true"]');
   await expect(disabled.first()).toBeVisible();
@@ -115,7 +113,7 @@ test("a dimmed tag is disabled and skipped by keyboard navigation", async ({ pag
       if (attempt === 4) throw error;
     }
   }
-  await expect(page).toHaveURL(/\/articles\?tag=vim$/);
+  await expect(page).toHaveURL(/\/blog\?tag=vim$/);
 
   // The tags the vim filter leaves enabled.
   const enabledTexts = await page.evaluate(() =>

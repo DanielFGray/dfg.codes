@@ -109,7 +109,8 @@ function useStackScroll(start: SectionRoute) {
     if (route === currentRef.current) return;
     currentRef.current = route;
     setCurrent(route);
-    window.history.replaceState(window.history.state, "", route);
+    // The query string stays: it holds the Blog filter (?tag=), which the page still shows.
+    window.history.replaceState(window.history.state, "", route + window.location.search);
   };
 
   const goTo = (route: SectionRoute) => {

@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 // page and prove the keyboard paths: the toggle is a button with a disclosure
 // state, and the resize handle is a focusable separator that both the pointer
 // and the arrow keys move.
-const ARTICLE = "/articles/why-react";
+const ARTICLE = "/blog/why-react";
 
 async function openPreview(page: Page) {
   await page.goto(ARTICLE);
