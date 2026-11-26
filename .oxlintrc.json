@@ -1,4 +1,34 @@
 {
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["public/coi-serviceworker.js"]
+  "$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
+  "extends": ["./node_modules/@effect/tsgo/oxlint-presets/recommended.json"],
+  "plugins": ["effecttsgo", "typescript", "unicorn", "oxc", "import", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
+  },
+  "rules": {
+    // Tests build their assertions inside Effect.gen generators passed to
+    // it.effect, so every expect() sits in a callback the rule cannot see
+    // into. It fires on all of them and finds no real defects.
+    "vitest/no-standalone-expect": "off",
+    // Effect's public API is built on _tag, _op and friends.
+    "eslint/no-underscore-dangle": "off",
+    // Side-effect imports are valid for CSS and polyfills.
+    "import/no-unassigned-import": "off",
+    // DbHandle maps DatabaseError inside the handle; no Effect type assertion remains.
+    "effecttsgo/unsafe-effect-type-assertion": "error",
+    // KyselyDB is request-scoped CurrentDb; yield it per method, not at make.
+    "effecttsgo/leaking-requirements": "off",
+    // Every Effect.provide in this repo is at a main or it.live entry point.
+    "effecttsgo/strict-effect-provide": "off",
+    // Allowlist lives in tsconfig allowedUnstableApis; this oxlint rule has no
+    // package allowlist, and the app is built on the SQL and platform packages.
+    "effecttsgo/unstable-api-usage": "off"
+  },
+  "env": {
+    "builtin": true,
+    "node": true
+  },
+  "ignorePatterns": ["public/coi-serviceworker.js", "generated/"]
 }

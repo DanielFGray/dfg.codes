@@ -119,9 +119,9 @@ export async function clientLoader({ params, serverLoader }: any) {
 // Load MDX chunk before hydration so the client matches pre-rendered HTML
 clientLoader.hydrate = true as const
 
-export function meta({ data }: { data?: { meta: ArticleMeta } }) {
-  if (!data) return [{ title: 'Not Found - Daniel F. Gray' }]
-  return articleMeta(data.meta)
+export function meta({ loaderData }: { loaderData?: { meta: ArticleMeta } }) {
+  if (!loaderData) return [{ title: 'Not Found - Daniel F. Gray' }]
+  return articleMeta(loaderData.meta)
 }
 
 export default function ArticlePage({ loaderData }: { loaderData: { meta: ArticleMeta } }) {

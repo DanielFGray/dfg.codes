@@ -30,3 +30,18 @@ which way to go: prove the pattern in this app and then port it to the
 template, or design it in effect-web-template first. Either way, file the
 effect-web-template task, and add a `tasks blocks` edge from the task that
 comes first to the one that follows.
+
+## Learning more about Effect
+
+This repository uses the Effect Typescript library.
+
+Before writing any Effect code, first read `node_modules/effect/AGENTS.md`
+**completely**, and follow the links in the file when required.
+
+If you need to learn more about particular Effect apis and concepts that the
+guide doesn't cover, search through the source code in `node_modules/effect/src`.
+
+Verification: `bun run typecheck` (tsc patched with Effect diagnostics,
+TS377xxx), `bun run lint` (oxlint --type-aware, effecttsgo/* rules),
+`bun run prepare` (re-patches tsc and oxlint; runs on every install).
+
