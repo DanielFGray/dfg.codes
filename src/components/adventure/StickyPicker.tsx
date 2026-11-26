@@ -19,6 +19,7 @@ export function StickyPicker() {
               {options.map(opt => (
                 <button
                   key={opt}
+                  aria-pressed={choices[dim] === opt}
                   onClick={() => setChoice(dim, opt)}
                   className={`rounded-full px-2 py-0.5 text-xs font-medium transition-colors ${
                     choices[dim] === opt

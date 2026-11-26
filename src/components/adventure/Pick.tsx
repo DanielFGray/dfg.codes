@@ -22,6 +22,7 @@ export function Pick({ dimension, label }: { dimension: string; label?: string }
       {options.map(opt => (
         <button
           key={opt}
+          aria-pressed={current === opt}
           onClick={() => setChoice(dimension, opt)}
           className={`rounded-full px-3 py-1 text-sm font-medium transition-colors ${
             current === opt
