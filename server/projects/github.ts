@@ -91,7 +91,7 @@ const GraphqlReposResponse = Schema.Struct({
           Schema.Struct({
             name: Schema.String,
             description: Schema.NullOr(Schema.String),
-            stargazerCount: Schema.Number,
+            stargazerCount: Schema.Finite,
             primaryLanguage: Schema.NullOr(Schema.Struct({ name: Schema.String })),
             repositoryTopics: Schema.Struct({
               nodes: Schema.Array(Schema.Struct({ topic: Schema.Struct({ name: Schema.String }) })),

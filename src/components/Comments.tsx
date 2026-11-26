@@ -193,7 +193,7 @@ export function Comment({
   user: { avatar_url: string; username: string; user_id: string }
   date: Date
   sessionUserId: null | string
-  setReplyId(a: number): void
+  setReplyId: (a: number) => void
   deleteComment: { isPending: boolean; isSuccess: boolean; mutate(id: number): void }
 }): React.JSX.Element {
   return (

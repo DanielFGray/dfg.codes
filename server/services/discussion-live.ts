@@ -38,10 +38,7 @@ import {
 const signedInRequired = () => new Unauthorized({ message: "A signed-in session is required" });
 
 const requireSession = (context: RequestContextValue): Effect.Effect<AuthSession, Unauthorized> =>
-  Option.match(context.session, {
-    onSome: Effect.succeed,
-    onNone: () => Effect.fail(signedInRequired()),
-  });
+  Effect.fromOption(context.session, signedInRequired);
 
 /**
  * Runs `effect` as the visitor on the request's connection pool. The `SqlClient` is taken
@@ -59,16 +56,16 @@ const CommentStatsRow = Schema.Struct({ comments_stats: CommentStats.fields.coun
 const TopPostsRow = Schema.Struct({ top_posts: TopPostsList });
 const LikesRow = (name: "get_likes" | "like_post") => Schema.Struct({ [name]: Likes });
 const CreatedCommentRow = Schema.Struct({
-  comment_id: Schema.Number,
+  comment_id: Schema.Finite,
   body: Schema.String,
   created_at: Schema.Date,
 });
 const CommentOwnerRow = Schema.Struct({
-  comment_id: Schema.Number,
+  comment_id: Schema.Finite,
   user_id: Schema.String,
   deleted_at: Schema.NullOr(Schema.Date),
 });
-const DeletedCommentRow = Schema.Struct({ comment_id: Schema.Number });
+const DeletedCommentRow = Schema.Struct({ comment_id: Schema.Finite });
 
 export const AuthServiceLive = Layer.effect(
   AuthService,
@@ -76,15 +73,14 @@ export const AuthServiceLive = Layer.effect(
     const context = yield* DiscussionRequestContext;
     const client = yield* SqlClient;
     return {
-      getSession: () => Effect.succeed(context.session),
-      requireSession: () => requireSession(context),
+      getSession: Effect.succeed(context.session),
+      requireSession: requireSession(context),
       createGitHubAuthorizationUrl: createConfiguredGitHubAuthorizationUrl,
-      signOut: () =>
-        Option.match(context.sessionCookieId, {
-          onSome: (cookieId) =>
-            deleteDiscussionSession(cookieId).pipe(Effect.provideService(SqlClient, client)),
-          onNone: () => Effect.void,
-        }),
+      signOut: Option.match(context.sessionCookieId, {
+        onSome: (cookieId) =>
+          deleteDiscussionSession(cookieId).pipe(Effect.provideService(SqlClient, client)),
+        onNone: () => Effect.void,
+      }),
     };
   }),
 );
@@ -94,7 +90,7 @@ export const RequestIdentityServiceLive = Layer.effect(
   Effect.map(
     DiscussionRequestContext,
     (context): RequestIdentityServiceShape => ({
-      getActorId: () => requireSession(context).pipe(Effect.map(({ user }) => user.user_id)),
+      getActorId: requireSession(context).pipe(Effect.map(({ user }) => user.user_id)),
     }),
   ),
 );
@@ -117,25 +113,23 @@ export const CommentsServiceLive = Layer.effect(
           ),
         ).pipe(Effect.map((row) => row.threaded_comments)),
 
-      getCommentStats: () =>
-        authed(
-          query.one(CommentStatsRow, (db) =>
-            db.selectNoFrom((eb) =>
-              eb
-                .fn<typeof CommentStats.fields.countsBySlug.Encoded>("comments_stats", [])
-                .as("comments_stats"),
-            ),
+      getCommentStats: authed(
+        query.one(CommentStatsRow, (db) =>
+          db.selectNoFrom((eb) =>
+            eb
+              .fn<typeof CommentStats.fields.countsBySlug.Encoded>("comments_stats", [])
+              .as("comments_stats"),
           ),
-        ).pipe(Effect.map((row) => new CommentStats({ countsBySlug: row.comments_stats }))),
+        ),
+      ).pipe(Effect.map((row) => new CommentStats({ countsBySlug: row.comments_stats }))),
 
-      getTopPosts: () =>
-        authed(
-          query.one(TopPostsRow, (db) =>
-            db.selectNoFrom((eb) =>
-              eb.fn<typeof TopPostsList.Encoded>("top_posts", []).as("top_posts"),
-            ),
+      getTopPosts: authed(
+        query.one(TopPostsRow, (db) =>
+          db.selectNoFrom((eb) =>
+            eb.fn<typeof TopPostsList.Encoded>("top_posts", []).as("top_posts"),
           ),
-        ).pipe(Effect.map((row) => row.top_posts)),
+        ),
+      ).pipe(Effect.map((row) => row.top_posts)),
 
       createComment: (input: CreateCommentInput) =>
         Effect.flatMap(requireSession(context), (session) =>

@@ -126,7 +126,7 @@ const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, "discussion", (
     .handle("getSession", () =>
       Effect.service(AuthService).pipe(
         Effect.flatMap((auth) =>
-          auth.getSession().pipe(
+          auth.getSession.pipe(
             Effect.map(
               (session) =>
                 new DiscussionSessionResponse({
@@ -140,7 +140,7 @@ const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, "discussion", (
     )
 
     .handle("getCommentStats", () =>
-      Effect.flatMap(Effect.service(CommentsService), (comments) => comments.getCommentStats()),
+      Effect.flatMap(Effect.service(CommentsService), (comments) => comments.getCommentStats),
     )
 
     .handle("getThreadedComments", ({ query }) =>
@@ -164,7 +164,7 @@ const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, "discussion", (
     )
 
     .handle("getTopPosts", () =>
-      Effect.flatMap(Effect.service(CommentsService), (comments) => comments.getTopPosts()),
+      Effect.flatMap(Effect.service(CommentsService), (comments) => comments.getTopPosts),
     )
 
     .handle("getLikes", ({ query }) =>
@@ -180,7 +180,7 @@ const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, "discussion", (
         Effect.service(AuthService).pipe(
           Effect.flatMap((auth) =>
             auth
-              .signOut()
+              .signOut
               .pipe(
                 Effect.flatMap(() =>
                   HttpServerResponse.expireCookie(

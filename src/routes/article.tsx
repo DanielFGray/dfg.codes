@@ -8,7 +8,7 @@ import {
 import { articleMeta } from '../lib/person-meta'
 import { ArticleLayout } from '../components/ArticleLayout'
 import { Code } from '../components/Code'
-import { CH, InlineScrollycoding } from '../components/Scrollycoding'
+import { InlineScrollycoding } from '../components/Scrollycoding'
 import { CodeWithTabs } from '../components/CodeWithTabs'
 import { Spotlight } from '../components/Spotlight'
 import { isValidElement, lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
@@ -64,7 +64,6 @@ function withSuspense(Component: ComponentType<any>) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const mdxComponents: Record<string, any> = {
   Code,
-  CH,
   Scrollycoding: InlineScrollycoding,
   CodeWithTabs,
   Spotlight,
@@ -123,9 +122,9 @@ export async function clientLoader({ params, serverLoader }: any) {
 // Load MDX chunk before hydration so the client matches pre-rendered HTML
 clientLoader.hydrate = true as const
 
-export function meta({ data }: { data?: { meta: ArticleMeta } }) {
-  if (!data) return [{ title: 'Not Found - Daniel F. Gray' }]
-  return articleMeta(data.meta)
+export function meta({ loaderData }: { loaderData?: { meta: ArticleMeta } }) {
+  if (!loaderData) return [{ title: 'Not Found - Daniel F. Gray' }]
+  return articleMeta(loaderData.meta)
 }
 
 export default function ArticlePage({ loaderData }: { loaderData: { meta: ArticleMeta } }) {

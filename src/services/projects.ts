@@ -7,7 +7,7 @@ export class Project extends S.Class<Project>("Project")({
   name: S.String,
   description: S.NullOr(S.String),
   category: Category,
-  stars: S.NullOr(S.Number),
+  stars: S.NullOr(S.Finite),
   language: S.NullOr(S.String),
   liveUrl: S.NullOr(S.String),
   repoUrl: S.NullOr(S.String),
@@ -25,7 +25,7 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
 export const RepoInfo = S.Struct({
   name: S.String,
   description: S.NullOr(S.String),
-  stargazers_count: S.Number,
+  stargazers_count: S.Finite,
   language: S.NullOr(S.String),
   topics: S.Array(S.String),
   html_url: S.String,
@@ -44,5 +44,5 @@ export interface ProjectsCacheShape {
 }
 
 export class ProjectsCache extends Context.Service<ProjectsCache, ProjectsCacheShape>()(
-  "dfg/ProjectsCache",
+  "dfg.codes/projects/ProjectsCache",
 ) {}

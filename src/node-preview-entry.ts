@@ -78,7 +78,8 @@ async function warmup() {
       });
 
       const install = await instance.spawn("npm", ["install"]);
-      install.output.pipeTo(new WritableStream({ write() {} }));
+      // Warmup output is discarded and never shown, so a failed pipe has no reporting path.
+      void install.output.pipeTo(new WritableStream({ write() {} }));
       await install.exit;
 
       relay({ type: "wc-warmed" });
@@ -339,13 +340,15 @@ async function run(
       setStatus("Installing dependencies...");
       addLine("$ npm install", "system");
       const install = await instance.spawn("npm", ["install"]);
-      install.output.pipeTo(
-        new WritableStream({
-          write(data) {
-            addLine(data);
-          },
-        }),
-      );
+      install.output
+        .pipeTo(
+          new WritableStream({
+            write(data) {
+              addLine(data);
+            },
+          }),
+        )
+        .catch((err: unknown) => addLine(`Output error: ${String(err)}`, "stderr"));
 
       const exitCode = await install.exit;
       if (exitCode !== 0) {
@@ -365,13 +368,16 @@ async function run(
       addLine(scaffolding.startLabel, "system");
       serverProcess = await instance.spawn(scaffolding.startCmd[0], scaffolding.startCmd.slice(1));
 
-      serverProcess.output.pipeTo(
-        new WritableStream({
-          write(data) {
-            addLine(data);
-          },
-        }),
-      );
+      // Not awaited: the dev server runs until stopped, so the pipe outlives this run.
+      serverProcess.output
+        .pipeTo(
+          new WritableStream({
+            write(data) {
+              addLine(data);
+            },
+          }),
+        )
+        .catch((err: unknown) => addLine(`Output error: ${String(err)}`, "stderr"));
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       addLine(`Error: ${msg}`, "stderr");
@@ -382,10 +388,12 @@ async function run(
 
 // Listen for messages from parent
 window.addEventListener("message", (event: MessageEvent) => {
+  // run() reports its own failures through addLine and setStatus, so its promise is not awaited.
   if (event.data?.type === "mount") {
-    run(event.data.files, event.data.template, event.data.dependencies);
+    void run(event.data.files, event.data.template, event.data.dependencies);
   } else if (event.data?.type === "warmup") {
-    warmup();
+    // warmup() is silent by design; a failure leaves no install cached and the next run installs.
+    void warmup();
   }
 });
 

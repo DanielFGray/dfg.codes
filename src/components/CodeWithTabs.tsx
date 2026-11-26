@@ -1,11 +1,11 @@
 import { Block, CodeBlock, parseProps } from 'codehike/blocks'
-import { Pre, highlight, type RawCode, type HighlightedCode } from 'codehike/code'
+import { Pre, type RawCode } from 'codehike/code'
 import { Tabs, TabList, Tab, TabPanel } from 'react-aria-components'
 import { z } from 'zod/v4'
-import { useState, useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { focus } from './focus'
 import { mark } from './mark'
-import { bg } from './bg'
+import { PlainCode, useHighlighted } from './useHighlighted'
 
 const Schema = Block.extend({ tabs: z.array(CodeBlock) })
 
@@ -16,17 +16,9 @@ export function CodeWithTabs(props: any) {
 }
 
 function CodeTabsClient({ tabs }: { tabs: RawCode[] }) {
-  const [highlighted, setHighlighted] = useState<HighlightedCode[] | null>(null)
+  const highlighting = useHighlighted(tabs)
 
-  useEffect(() => {
-    let cancelled = false
-    Promise.all(tabs.map(tab => highlight(tab, 'github-dark'))).then(result => {
-      if (!cancelled) setHighlighted(result)
-    })
-    return () => { cancelled = true }
-  }, [tabs])
-
-  if (!highlighted) {
+  if (highlighting.status === 'loading') {
     return (
       <div
         style={{
@@ -44,6 +36,7 @@ function CodeTabsClient({ tabs }: { tabs: RawCode[] }) {
     )
   }
 
+  const codes = highlighting.status === 'ready' ? highlighting.codes : null
   const firstId = tabs[0]?.meta || '0'
 
   return (
@@ -84,11 +77,11 @@ function CodeTabsClient({ tabs }: { tabs: RawCode[] }) {
           id={tab.meta}
           style={{ background: 'var(--editor-bg)', outline: 'none' }}
         >
-          <Pre
-            code={highlighted[i]}
-            handlers={[focus, mark, bg]}
-            className="overflow-auto p-4"
-          />
+          {codes ? (
+            <Pre code={codes[i]} handlers={[focus, mark]} className="overflow-auto p-4" />
+          ) : (
+            <PlainCode code={tab} className="overflow-auto p-4" />
+          )}
         </TabPanel>
       ))}
     </Tabs>

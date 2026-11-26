@@ -1,5 +1,7 @@
 import { type Plugin } from 'vite'
+// @effect-diagnostics-next-line nodeBuiltinImport:off -- a Vite plugin's resolveId/load hooks run synchronously, outside any Effect runtime
 import * as fs from 'fs'
+// @effect-diagnostics-next-line nodeBuiltinImport:off -- a Vite plugin's resolveId/load hooks run synchronously, outside any Effect runtime
 import * as path from 'path'
 import readingTime from 'reading-time'
 

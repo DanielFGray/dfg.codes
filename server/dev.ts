@@ -1,4 +1,5 @@
 import { NodeHttpPlatform, NodeHttpServer, NodeRuntime } from "@effect/platform-node";
+// @effect-diagnostics-next-line nodeBuiltinImport:off -- NodeHttpServer.layerConfig takes a node:http server factory
 import { createServer } from "node:http";
 import { Config, Effect, Layer, Logger } from "effect";
 import { HttpRouter } from "effect/http";
