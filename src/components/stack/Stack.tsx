@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import type { ArticleMeta } from "#src/lib/articles.js";
 import type { Project } from "#src/services/projects.js";
 import { SplitScreen } from "./SplitScreen.js";
 import { About, Blog, Projects, Uses } from "./RailSections.js";
 import { nameOpacity, scrollOnClick, sectionAtLine } from "./scroll.js";
-import { sections, type SectionRoute } from "./sections.js";
+import { sections, type SectionId, type SectionRoute } from "./sections.js";
 
 export type StackData = {
   articles: readonly ArticleMeta[];
@@ -18,7 +18,7 @@ export type StackData = {
 const SETTLE_MS = 120;
 
 /**
- * The home page: a split screen, then About, Projects, Uses and Blog. Every section route
+ * The home page: a split screen, then the content sections in `sections` order. Every section route
  * renders this same page; `start` only says which section the page opens at. The document
  * scrolls, and the address bar follows it (see `useStackScroll`).
  */
@@ -27,16 +27,19 @@ export function Stack({ start, data }: { start: SectionRoute; data: StackData })
   const nameRef = useRef<HTMLDivElement>(null);
   const { current, goTo } = useStackScroll(start);
   useFadingName(splitRef, nameRef);
+  const content: Record<Exclude<SectionId, "start">, React.ReactNode> = {
+    about: <About />,
+    projects: <Projects projects={data.projects} />,
+    blog: <Blog articles={data.articles} tags={data.tags} />,
+    uses: <Uses />,
+  };
 
   return (
     // self-start: the root layout's body is a flex row of viewport height, which would
     // otherwise stretch this box (and its background) to one screen.
     <div className="w-full self-start bg-stack-bg text-stack-text">
       <SplitScreen ref={splitRef} goTo={goTo} />
-      <About />
-      <Projects projects={data.projects} />
-      <Uses />
-      <Blog articles={data.articles} tags={data.tags} />
+      {sections.map(({ id }) => id !== "start" && <Fragment key={id}>{content[id]}</Fragment>)}
       <FadingName ref={nameRef} />
       <SectionNav current={current} goTo={goTo} />
     </div>

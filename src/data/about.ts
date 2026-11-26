@@ -1,6 +1,14 @@
 /** The one place the contact address is written. */
 export const EMAIL = "dfg@danielfgray.com";
 
+/**
+ * The Gravatar portrait. Gravatar keys an image by the SHA-256 of the account's address,
+ * which is the personal inbox, not EMAIL (EMAIL only forwards to it). Append `?s=<pixels>`
+ * for a size.
+ */
+export const AVATAR_URL =
+  "https://gravatar.com/avatar/8b20da57d636dfc024ad2232a0aa341858a6a471f20d7fc4fe309d2c61c06d9e";
+
 export const bio = [
   "I was born in the late 80s in the UK, my parents both worked aircraft industry, and in the mid-90s their jobs brought us to the US.",
   "I started learning web development towards the late ‘90s, writing HTML in Windows Notepad. I remember building my first web pages about my favorite Pokémon.",

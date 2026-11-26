@@ -6,8 +6,8 @@ export const navlinks: ReadonlyArray<{ href: string; label: string; covers?: rea
   { href: '/', label: 'Home' },
   { href: '/about', label: 'About' },
   { href: '/projects', label: 'Projects' },
-  { href: '/uses', label: 'Uses' },
   { href: '/blog', label: 'Blog', covers: ['/articles'] },
+  { href: '/uses', label: 'Uses' },
 ]
 
 /** Whether `pathname` is the link's own page or one of the pages it covers. */

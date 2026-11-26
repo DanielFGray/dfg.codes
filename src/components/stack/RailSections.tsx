@@ -1,12 +1,13 @@
 // The four content sections of the home stack, in the "index rail" look: a numeral and
 // title in a rail on the left (stacked above the content on a phone), content on the right.
 import { Link } from "react-router";
-import { bio, EMAIL } from "#src/data/about.js";
+import { AVATAR_URL, bio, EMAIL } from "#src/data/about.js";
 import { categories } from "#src/data/projects.js";
 import { uses } from "#src/data/uses.js";
 import type { ArticleMeta } from "#src/lib/articles.js";
 import type { Project } from "#src/services/projects.js";
 import { socials } from "#src/components/SocialIcons.js";
+import { sectionNumeral, sections, type SectionId } from "./sections.js";
 
 const GITHUB_PROFILE = "https://github.com/danielfgray";
 
@@ -20,11 +21,13 @@ const divider = "border-stack-line";
 
 export function About() {
   return (
-    <RailSection id="about" numeral="01" title="About">
+    <RailSection id="about">
       <div className="flex flex-col gap-10 lg:flex-row">
         <img
-          src="/portrait.jpg"
+          src={`${AVATAR_URL}?s=384`}
           alt="Daniel F. Gray"
+          width={192}
+          height={192}
           className="w-48 self-start rounded grayscale"
         />
         <div className="space-y-10">
@@ -57,7 +60,7 @@ export function About() {
 
 export function Projects({ projects }: { projects: readonly Project[] | null }) {
   return (
-    <RailSection id="projects" numeral="02" title="Projects">
+    <RailSection id="projects">
       {projects === null ? (
         <p className="text-stack-muted">
           The project list is unavailable right now. The code is on{" "}
@@ -119,7 +122,7 @@ function ProjectRow({ project }: { project: Project }) {
 
 export function Uses() {
   return (
-    <RailSection id="uses" numeral="03" title="Uses">
+    <RailSection id="uses">
       <div className="space-y-12">
         {uses.map((group) => (
           <div key={group.title}>
@@ -155,7 +158,7 @@ export function Blog({
   tags: readonly string[];
 }) {
   return (
-    <RailSection id="blog" numeral="04" title="Blog">
+    <RailSection id="blog">
       <ul className={`divide-y border-y ${divider} divide-stack-line`}>
         {articles.map((article) => (
           <li key={article.slug} className="grid gap-1 py-4 sm:grid-cols-[8rem_1fr_auto] sm:gap-6">
@@ -189,17 +192,8 @@ export function Blog({
 }
 
 /** One rail row. At least a screen tall, so a section's top can always reach the screen's top. */
-function RailSection({
-  id,
-  numeral,
-  title,
-  children,
-}: {
-  id: string;
-  numeral: string;
-  title: string;
-  children: React.ReactNode;
-}) {
+function RailSection({ id, children }: { id: SectionId; children: React.ReactNode }) {
+  const title = sections.find((s) => s.id === id)!.label;
   return (
     <section
       id={id}
@@ -208,7 +202,7 @@ function RailSection({
     >
       <div className="pt-16 md:sticky md:top-0 md:h-dvh md:py-24">
         <p aria-hidden="true" className="font-mono text-7xl font-light text-stack-numeral">
-          {numeral}
+          {sectionNumeral(id)}
         </p>
         <h2
           id={`${id}-title`}

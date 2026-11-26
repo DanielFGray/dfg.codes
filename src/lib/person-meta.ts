@@ -1,5 +1,7 @@
 // Social card and Person schema for the pages that are about the person.
 // Canonical URLs use the name domain, which serves this app.
+import { AVATAR_URL } from "#src/data/about.js";
+
 const SITE = 'https://danielfgray.com'
 const SITE_NAME = 'Daniel F. Gray'
 
@@ -10,7 +12,7 @@ export const personSchema = {
   '@type': 'Person',
   name: 'Daniel F. Gray',
   url: `${SITE}/`,
-  image: `${SITE}/portrait.jpg`,
+  image: `${AVATAR_URL}?s=480`,
   jobTitle: 'Software developer and music teacher',
   knowsAbout: ['Music', 'Web development', 'PostgreSQL', 'TypeScript'],
   sameAs: [
