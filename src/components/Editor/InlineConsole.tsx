@@ -23,7 +23,6 @@ const lineBackground = {
 
 export function InlineConsole({ code, autorun, horizontal }: InlineConsoleProps) {
   const [lines, setLines] = useState<ConsoleLine[]>([]);
-  const [hasRun, setHasRun] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const frameLoadedRef = useRef(false);
@@ -34,6 +33,9 @@ export function InlineConsole({ code, autorun, horizontal }: InlineConsoleProps)
     code: "",
     lines: [],
   });
+  // The code the last run executed, so a re-run is scheduled only for a code change
+  // after the first run — never for the run itself.
+  const lastRunCodeRef = useRef<string | null>(null);
 
   const postRun = useCallback(() => {
     const request: RunRequest = { type: "run", run: runRef.current.id, code: runRef.current.code };
@@ -43,7 +45,7 @@ export function InlineConsole({ code, autorun, horizontal }: InlineConsoleProps)
 
   const execute = useCallback(() => {
     runRef.current = { id: runRef.current.id + 1, code, lines: [] };
-    setHasRun(true);
+    lastRunCodeRef.current = code;
     // Before the iframe has loaded, onLoad sends the latest run.
     if (frameLoadedRef.current) postRun();
   }, [code, postRun]);
@@ -83,15 +85,16 @@ export function InlineConsole({ code, autorun, horizontal }: InlineConsoleProps)
     if (autorun) execute();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Re-run on code changes (debounced) after first run
+  // Re-run on a code change after the first run (debounced). A run must not schedule
+  // another run: only code that differs from what the last run executed does.
   useEffect(() => {
-    if (!hasRun) return;
+    if (lastRunCodeRef.current === null || lastRunCodeRef.current === code) return;
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(execute, 400);
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [code, execute, hasRun]);
+  }, [code, execute]);
 
   return (
     <div

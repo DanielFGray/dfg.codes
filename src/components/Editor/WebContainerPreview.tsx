@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useId, useRef, useState, useCallback } from 'react'
 import { mergeProps, useFocusRing, useMove, useSeparator } from 'react-aria'
 import { Button } from 'react-aria-components'
 import type { NormalizedFiles } from './types'
@@ -60,17 +60,16 @@ if (typeof window !== 'undefined') {
 
 // ── Takeover coordination ──
 const TAKEOVER_EVENT = 'wc-preview-takeover'
-let nextId = 0
 
 interface EditorEntry {
   el: React.RefObject<HTMLDivElement | null>
   run: React.RefObject<() => void>
   isRunning: React.RefObject<boolean>
 }
-const editors = new Map<number, EditorEntry>()
+const editors = new Map<string, EditorEntry>()
 
 function runMostVisible() {
-  let bestId = -1
+  let bestId: string | null = null
   let bestRatio = 0
   for (const [id, entry] of editors) {
     if (entry.isRunning.current) continue
@@ -85,7 +84,7 @@ function runMostVisible() {
       bestId = id
     }
   }
-  if (bestId >= 0 && bestRatio >= 0.2) {
+  if (bestId !== null && bestRatio >= 0.2) {
     editors.get(bestId)?.run.current?.()
   }
 }
@@ -109,12 +108,16 @@ export function WebContainerPreview({
   const terminalRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
-  const runningRef = useRef(false)
+  const id = useId()
+  const terminalId = `wc-preview-terminal-${id}`
+
+  // Refs the module-level `editors` map and event listeners read. They are published
+  // after commit in the effects below, so render itself stays pure.
   const filesRef = useRef(files)
-  filesRef.current = files
-  const idRef = useRef(++nextId)
-  const myId = idRef.current
-  const terminalId = `wc-preview-terminal-${myId}`
+  const runningRef = useRef(false)
+  const handleRunRef = useRef<() => void>(() => {})
+  const unloadRef = useRef<() => void>(() => {})
+  const terminalHeightRef = useRef(terminalHeight)
 
   const sendFiles = useCallback(() => {
     const plain: Record<string, string> = {}
@@ -124,30 +127,42 @@ export function WebContainerPreview({
     postToIframe({ type: 'mount', files: plain, template, dependencies })
   }, [template, dependencies])
 
-  runningRef.current = running
-
-  const handleRunRef = useRef(() => {})
-  handleRunRef.current = () => {
-    window.dispatchEvent(new CustomEvent(TAKEOVER_EVENT, { detail: myId }))
-    setStatus('Booting...')
-    setLines([])
-    setPreviewUrl(null)
-    setRunning(true)
-    sendFiles()
-  }
-
-  const unloadRef = useRef(() => {})
-  unloadRef.current = () => {
-    setRunning(false)
-    setStatus('')
-    setLines([])
-    setPreviewUrl(null)
-  }
+  useEffect(() => {
+    filesRef.current = files
+  }, [files])
 
   useEffect(() => {
-    editors.set(myId, { el: rootRef, run: handleRunRef, isRunning: runningRef })
-    return () => { editors.delete(myId) }
-  }, [myId])
+    runningRef.current = running
+  }, [running])
+
+  useEffect(() => {
+    terminalHeightRef.current = terminalHeight
+  }, [terminalHeight])
+
+  // Publish the run/unload handlers after commit. The module's `runMostVisible` and
+  // the takeover listener call them, so they must read the latest props through these
+  // refs rather than close over a single render.
+  useEffect(() => {
+    handleRunRef.current = () => {
+      window.dispatchEvent(new CustomEvent(TAKEOVER_EVENT, { detail: id }))
+      setStatus('Booting...')
+      setLines([])
+      setPreviewUrl(null)
+      setRunning(true)
+      sendFiles()
+    }
+    unloadRef.current = () => {
+      setRunning(false)
+      setStatus('')
+      setLines([])
+      setPreviewUrl(null)
+    }
+  }, [id, sendFiles])
+
+  useEffect(() => {
+    editors.set(id, { el: rootRef, run: handleRunRef, isRunning: runningRef })
+    return () => { editors.delete(id) }
+  }, [id])
 
   useEffect(() => {
     if (!running) return
@@ -176,9 +191,6 @@ export function WebContainerPreview({
       terminalRef.current.scrollTop = terminalRef.current.scrollHeight
     }
   }, [lines])
-
-  const terminalHeightRef = useRef(terminalHeight)
-  terminalHeightRef.current = terminalHeight
 
   // The handle between the preview and the terminal: pointer drags and arrow
   // keys both go through useMove's onMove (keyboard moves arrive as deltas of
@@ -236,34 +248,40 @@ export function WebContainerPreview({
 
   useEffect(() => {
     function onTakeover(e: Event) {
-      if ((e as CustomEvent).detail !== myId && runningRef.current) {
+      if ((e as CustomEvent).detail !== id && runningRef.current) {
         unloadRef.current()
       }
     }
     window.addEventListener(TAKEOVER_EVENT, onTakeover)
     return () => window.removeEventListener(TAKEOVER_EVENT, onTakeover)
-  }, [myId])
+  }, [id])
 
   useEffect(() => {
     const el = rootRef.current
     if (!el) return
+    const timers: ReturnType<typeof setTimeout>[] = []
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.intersectionRatio >= 0.5 && !runningRef.current) {
-          setTimeout(() => {
+          timers.push(setTimeout(() => {
             if (!runningRef.current) runMostVisible()
-          }, 300)
+          }, 300))
         }
         if (entry.intersectionRatio < 0.1 && runningRef.current) {
           unloadRef.current()
-          setTimeout(runMostVisible, 50)
+          timers.push(setTimeout(runMostVisible, 50))
         }
       },
       { threshold: [0.1, 0.5] },
     )
     observer.observe(el)
-    return () => observer.disconnect()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    return () => {
+      observer.disconnect()
+      // Cancel any run scheduled by the observer; otherwise a deferred run fires
+      // after this preview unmounts or a re-run supersedes it.
+      for (const timer of timers) clearTimeout(timer)
+    }
+  }, [])
 
   return (
     <div
