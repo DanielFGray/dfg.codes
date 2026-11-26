@@ -7,7 +7,7 @@ import { uses } from "#src/data/uses.js";
 import { filterByTags, selectedTagsFrom } from "#src/lib/article-filter.js";
 import { articlePath } from "#src/lib/article-paths.js";
 import type { ArticleMeta } from "#src/lib/articles.js";
-import type { Project } from "#src/services/projects.js";
+import type { ProjectEncoded } from "#src/services/projects.js";
 import { socials } from "#src/components/SocialIcons.js";
 import { TagFilter } from "./TagFilter.js";
 import { sectionNumeral, sections, type SectionId } from "./sections.js";
@@ -64,7 +64,7 @@ export function About() {
   );
 }
 
-export function Projects({ projects }: { projects: readonly Project[] | null }) {
+export function Projects({ projects }: { projects: readonly ProjectEncoded[] | null }) {
   return (
     <RailSection {...sectionLabel("projects")}>
       {projects === null ? (
@@ -97,7 +97,7 @@ export function Projects({ projects }: { projects: readonly Project[] | null }) 
   );
 }
 
-function ProjectRow({ project }: { project: Project }) {
+function ProjectRow({ project }: { project: ProjectEncoded }) {
   const href = project.liveUrl ?? project.repoUrl;
   const meta = [project.language, project.stars != null ? `${project.stars}★` : null]
     .filter(Boolean)

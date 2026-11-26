@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { ArticleMeta } from "#src/lib/articles.js";
-import type { Project } from "#src/services/projects.js";
+import type { ProjectEncoded } from "#src/services/projects.js";
 import { SplitScreen } from "./SplitScreen.js";
 import { About, Blog, Projects, Uses } from "./RailSections.js";
 import { SiteNav } from "#src/components/SiteNav.js";
@@ -11,7 +11,7 @@ export type StackData = {
   articles: readonly ArticleMeta[];
   tags: readonly string[];
   /** Null when GitHub could not answer and there is no list to show. */
-  projects: readonly Project[] | null;
+  projects: readonly ProjectEncoded[] | null;
 };
 
 /** How long the scroll must be still before the URL follows it. */

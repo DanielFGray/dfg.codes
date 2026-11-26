@@ -3,7 +3,7 @@ import { Context, Effect, Schema as S } from "effect";
 export const Category = S.Literals(["apps", "dev-tools", "agent-tooling", "sites"] as const);
 export type Category = S.Schema.Type<typeof Category>;
 
-export class Project extends S.Class<Project>("Project")({
+export class Project extends S.Class<Project, { readonly brand: unique symbol }>("Project")({
   name: S.String,
   description: S.NullOr(S.String),
   category: Category,
@@ -14,6 +14,9 @@ export class Project extends S.Class<Project>("Project")({
 }) {}
 
 export const ProjectList = S.Array(Project);
+
+/** The project as it crosses the loader boundary: the schema's encoded representation. */
+export type ProjectEncoded = typeof Project["Encoded"];
 
 /** GitHub could not answer the projects list. The cache retries after 30 seconds. */
 export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: unique symbol }>()(
