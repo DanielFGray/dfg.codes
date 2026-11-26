@@ -34,27 +34,37 @@ export class AuthSession extends S.Class<AuthSession, { readonly brand: unique s
   user: AuthUser,
 }) {}
 
-export type Comment = {
-  readonly comment_id: number;
-  readonly user: AuthUser;
-  readonly body: string;
-  readonly created_at: string;
+/**
+ * The decoded comment tree the API hands to clients: `user` is the branded
+ * `AuthUser`. Leaf field types derive from the schemas, so this cannot drift
+ * from them.
+ */
+export interface Comment {
+  readonly comment_id: S.Schema.Type<typeof S.Finite>;
+  readonly user: S.Schema.Type<typeof AuthUser>;
+  readonly body: S.Schema.Type<typeof S.String>;
+  readonly created_at: S.Schema.Type<typeof S.String>;
   readonly children: ReadonlyArray<Comment>;
-};
+}
 
-// TypeScript needs the narrow cast on the suspended self-reference to break the initialization cycle.
-export const Comment = S.Struct({
+/** The wire form of a comment: `user` is plain data, not the branded class. */
+export interface CommentEncoded {
+  readonly comment_id: S.Codec.Encoded<typeof S.Finite>;
+  readonly user: S.Codec.Encoded<typeof AuthUser>;
+  readonly body: S.Codec.Encoded<typeof S.String>;
+  readonly created_at: S.Codec.Encoded<typeof S.String>;
+  readonly children: ReadonlyArray<CommentEncoded>;
+}
+
+// The self-reference is constrained at the suspension, decoded and encoded, so
+// the struct's type follows from its fields without a cast.
+export const Comment: S.Codec<Comment, CommentEncoded> = S.Struct({
   comment_id: S.Finite,
   user: AuthUser,
   body: S.String,
   created_at: S.String,
-  children: S.Array(S.suspend(() => Comment as S.Schema<Comment>)),
-}).annotate({ identifier: "dfg/discussion/Comment" }) as unknown as S.Codec<
-  Comment,
-  Comment,
-  never,
-  never
->;
+  children: S.Array(S.suspend((): S.Codec<Comment, CommentEncoded> => Comment)),
+}).annotate({ identifier: "dfg/discussion/Comment" });
 
 export class CommentStats extends S.Class<CommentStats, { readonly brand: unique symbol }>(
   "CommentStats",
