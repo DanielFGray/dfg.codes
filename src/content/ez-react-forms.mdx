@@ -81,9 +81,10 @@ This returns a `FormData` object, not a plain ol JavaScript object.
 
 If you have files to upload with your form, then this is ideal. You can pass the `FormData` object to your `fetch` request and be on your way:
 
-```javascript bg=3
+```javascript
 <form onSubmit={ev => {
   ev.preventDefault()
+  // !mark
   const body = new FormData(ev.currentTarget)
   fetch('/update-profile', { method: 'post', body })
 }}>
@@ -93,9 +94,10 @@ Again, your form inputs **must** have a `name` attribute in order to be picked u
 
 If we don't have files to upload and we want to send a `application/json` request, we can do the following:
 
-```javascript bg=3
+```javascript
 <form onSubmit={ev => {
   ev.preventDefault()
+  // !mark
   const body = Object.fromEntries(new FormData(ev.currentTarget))
   fetch('/new-post', { method: 'post', body: JSON.stringify(body) })
 }}>
@@ -103,9 +105,10 @@ If we don't have files to upload and we want to send a `application/json` reques
 
 Or if we want to send a `application/x-www-form-urlencoding` request, we can use create a `URLSearchParams` object:
 
-```javascript bg=3
+```javascript
 <form onSubmit={ev => {
   ev.preventDefault()
+  // !mark
   const body = new URLSearchParams(new FormData(ev.currentTarget))
   fetch('/search', { method: 'get', body })
 }}>
@@ -113,10 +116,11 @@ Or if we want to send a `application/x-www-form-urlencoding` request, we can use
 
 Here's full working examples of both so you can compare:
 
-<CH.Spotlight className="horizontal" rows={40}>
-with FormData api
+<Spotlight>
 
-```javascript
+## !!steps with FormData api
+
+```javascript !
 export function ExampleForm() {
   return (
     <form
@@ -149,11 +153,9 @@ export function ExampleForm() {
 }
 ```
 
----
+## !!steps with controlled inputs
 
-with controlled inputs
-
-```javascript
+```javascript !
 export function ExampleForm() {
   const [username, setUsername] = React.useState('')
   const [password, setPassword] = React.useState('')
@@ -196,9 +198,9 @@ export function ExampleForm() {
 }
 ```
 
----
+## !!steps as diff
 
-```diff
+```diff !
  export function ExampleForm() {
 -  const [username, setUsername] = React.useState('')
 -  const [password, setPassword] = React.useState('')
@@ -239,9 +241,7 @@ export function ExampleForm() {
  }
 ```
 
-as diff
-
-</CH.Spotlight>
+</Spotlight>
 
 ## Reset state
 
@@ -249,10 +249,12 @@ Sometimes you need to reset the form after submission. What do you do when you d
 
 `useRef`!
 
-```javascript bg=2,4:6,11
+```javascript
 export function ExampleForm() {
+  // !mark
   const formRef = useRef(null)
   return (
+    // !mark(1:3)
     <form
       ref={formRef}
       onSubmit={ev => {
@@ -260,6 +262,7 @@ export function ExampleForm() {
         const body = Object.fromEntries(new FormData(ev.currentTarget))
         fetch('/new-post', { method: 'post', body: JSON.stringify(body) }).then(res => {
           if (res.ok) {
+            // !mark
             formRef.current?.reset()
           }
         })
