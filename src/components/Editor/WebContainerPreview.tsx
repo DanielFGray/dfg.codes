@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, useCallback } from 'react'
-import { mergeProps, useFocusRing, useMove, useSeparator } from 'react-aria'
-import { Button } from 'react-aria-components'
 import type { NormalizedFiles } from './types'
+import { PreviewTerminal, type TerminalLine } from './PreviewTerminal'
 
 interface WebContainerPreviewProps {
   files: NormalizedFiles
@@ -89,11 +88,6 @@ function runMostVisible() {
   }
 }
 
-interface TerminalLine {
-  text: string
-  type: string
-}
-
 export function WebContainerPreview({
   files,
   template = 'node',
@@ -103,13 +97,9 @@ export function WebContainerPreview({
   const [status, setStatus] = useState('')
   const [lines, setLines] = useState<TerminalLine[]>([])
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const [terminalOpen, setTerminalOpen] = useState(true)
-  const [terminalHeight, setTerminalHeight] = useState(120)
-  const terminalRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const id = useId()
-  const terminalId = `wc-preview-terminal-${id}`
 
   // Refs the module-level `editors` map and event listeners read. They are published
   // after commit in the effects below, so render itself stays pure.
@@ -117,7 +107,6 @@ export function WebContainerPreview({
   const runningRef = useRef(false)
   const handleRunRef = useRef<() => void>(() => {})
   const unloadRef = useRef<() => void>(() => {})
-  const terminalHeightRef = useRef(terminalHeight)
 
   const sendFiles = useCallback(() => {
     const plain: Record<string, string> = {}
@@ -134,10 +123,6 @@ export function WebContainerPreview({
   useEffect(() => {
     runningRef.current = running
   }, [running])
-
-  useEffect(() => {
-    terminalHeightRef.current = terminalHeight
-  }, [terminalHeight])
 
   // Publish the run/unload handlers after commit. The module's `runMostVisible` and
   // the takeover listener call them, so they must read the latest props through these
@@ -184,62 +169,6 @@ export function WebContainerPreview({
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [running])
-
-  useEffect(() => {
-    if (terminalRef.current) {
-      terminalRef.current.scrollTop = terminalRef.current.scrollHeight
-    }
-  }, [lines])
-
-  // The handle between the preview and the terminal: pointer drags and arrow
-  // keys both go through useMove's onMove (keyboard moves arrive as deltas of
-  // ±1 per keypress, with key repeat producing a stream of them).
-  const { moveProps } = useMove({
-    onMoveStart() {
-      document.body.style.cursor = 'row-resize'
-      document.body.style.userSelect = 'none'
-    },
-    onMove(e) {
-      const containerRect = containerRef.current?.getBoundingClientRect()
-      if (!containerRect) return
-      // The handle sits on top of the terminal, so the separator follows the
-      // pointer: moving up (deltaY negative) grows the terminal, unlike the
-      // dfg.rocks sidebar whose resized pane sits before the handle.
-      const next = Math.max(
-        40,
-        Math.min(terminalHeightRef.current - e.deltaY, containerRect.height - 60),
-      )
-      terminalHeightRef.current = next
-      setTerminalHeight(next)
-    },
-    onMoveEnd() {
-      document.body.style.cursor = ''
-      document.body.style.userSelect = ''
-    },
-  })
-  const { separatorProps } = useSeparator({ orientation: 'horizontal' })
-  const { focusProps, isFocusVisible } = useFocusRing()
-
-  // ARIA defaults an absent aria-valuemax to 100, which the terminal height
-  // can exceed, so the separator reports the same max the resize clamp uses.
-  // The max is layout-dependent; the observer keeps it true across drags and
-  // window resizes.
-  const [maxHeight, setMaxHeight] = useState(terminalHeight)
-  useEffect(() => {
-    const container = containerRef.current
-    if (!running || !container) return
-    const update = () => {
-      const max = container.getBoundingClientRect().height - 60
-      setMaxHeight(max)
-      // A window shrink can leave the terminal taller than the new max; the
-      // range must stay true without waiting for a drag to re-clamp it.
-      setTerminalHeight(prev => Math.max(40, Math.min(prev, max)))
-    }
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(container)
-    return () => observer.disconnect()
   }, [running])
 
   function handleRun() {
@@ -330,68 +259,7 @@ export function WebContainerPreview({
             )}
           </div>
 
-          {terminalOpen && (
-            <div
-              {...mergeProps(moveProps, separatorProps, focusProps)}
-              tabIndex={0}
-              aria-label="Resize terminal"
-              aria-valuenow={terminalHeight}
-              aria-valuemin={40}
-              aria-valuemax={maxHeight}
-              style={{
-                height: 5, cursor: 'row-resize', background: 'var(--editor-bg-subtle)',
-                borderTop: '1px solid var(--editor-border)', flexShrink: 0, touchAction: 'none',
-                outline: isFocusVisible ? '1px solid var(--editor-accent)' : 'none',
-                outlineOffset: -1,
-              }}
-            />
-          )}
-
-          <Button
-            aria-expanded={terminalOpen}
-            aria-controls={terminalId}
-            onPress={() => setTerminalOpen(o => !o)}
-            style={({ isFocusVisible: focused }) => ({
-              display: 'flex', alignItems: 'center', width: '100%',
-              background: 'var(--editor-bg-subtle)',
-              border: 'none',
-              borderTop: terminalOpen ? 'none' : '1px solid var(--editor-border)',
-              padding: '0 8px', height: 24, cursor: 'pointer', userSelect: 'none', flexShrink: 0,
-              font: 'inherit', textAlign: 'left',
-              outline: focused ? '1px solid var(--editor-accent)' : 'none',
-              outlineOffset: -1,
-            })}
-          >
-            <span style={{ color: 'var(--editor-text-muted)', fontSize: 10, marginRight: 4 }}>
-              {terminalOpen ? '\u25BC' : '\u25B6'}
-            </span>
-            <span style={{ color: 'var(--editor-text-muted)', fontSize: 11 }}>Terminal</span>
-          </Button>
-
-          {terminalOpen && (
-            <div
-              id={terminalId}
-              ref={terminalRef}
-              style={{
-                height: terminalHeight, overflow: 'auto',
-                background: 'var(--editor-bg-subtle)', padding: '4px 12px',
-                fontFamily: '"Fira Code", "Cascadia Code", "JetBrains Mono", monospace',
-                fontSize: 12, lineHeight: 1.5, flexShrink: 0,
-              }}
-            >
-              {lines.map((line, i) => (
-                <div
-                  key={i}
-                  style={{
-                    color: line.type === 'stderr' ? 'var(--terminal-stderr)' : line.type === 'system' ? 'var(--terminal-system)' : 'var(--editor-text)',
-                    whiteSpace: 'pre-wrap', wordBreak: 'break-all',
-                  }}
-                >
-                  {line.text}
-                </div>
-              ))}
-            </div>
-          )}
+          <PreviewTerminal lines={lines} measureRef={containerRef} />
         </>
       )}
     </div>
