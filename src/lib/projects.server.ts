@@ -1,12 +1,12 @@
 import { Effect, ManagedRuntime, Schema } from "effect";
 
 import { mergeProjects } from "../../server/projects/merge.js";
-import { ProjectsCacheLive } from "../../server/projects/cache.js";
-import { ProjectList, type ProjectEncoded, ProjectsCache } from "#src/services/projects.js";
+import { ProjectsCache } from "../../server/projects/cache.js";
+import { ProjectList, type ProjectEncoded } from "#src/services/projects.js";
 
 // One runtime for the page server process, so the GitHub cache is created once and
 // shared by every request.
-const runtime = ManagedRuntime.make(ProjectsCacheLive);
+const runtime = ManagedRuntime.make(ProjectsCache.layer);
 
 /**
  * The project list: the registry merged with the cached GitHub data, encoded to the
