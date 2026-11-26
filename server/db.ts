@@ -6,7 +6,7 @@ import { SqlClient } from "effect/sql/SqlClient";
 import { sql } from "kysely";
 
 import type { DB } from "../generated/DB.js";
-import type { RequestContextValue } from "./discussion/request-context.js";
+import { DiscussionRequestContext, type RequestContextValue } from "./discussion/request-context.js";
 
 /**
  * The API's own pool, as the `SqlClient`. The login does not inherit the visitor role's
@@ -33,16 +33,21 @@ const requestSessionId = (context: RequestContextValue) =>
     onSome: (sessionCookieId) => sessionCookieId,
   });
 
-/** Runs `effect` as the visitor role, with the request's headers, address and session for RLS. */
-export const withAuthContext = <A, E, R>(
-  context: RequestContextValue,
-  effect: Effect.Effect<A, E, R>,
-) =>
-  withVisitorRole(effect, {
-    "dfgcodes.headers": requestHeadersJson(context),
-    "dfgcodes.ip_address": requestIpAddress(context),
-    "dfgcodes.session_id": requestSessionId(context),
-  });
+/**
+ * Runs `effect` as the visitor role, with the request's headers, address and session for RLS.
+ * It reads the request from `DiscussionRequestContext` and takes the pool from `client`, so a
+ * service built once on the shared pool still queries as each request's visitor.
+ */
+export const withAuthContext =
+  (client: SqlClient) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.flatMap(DiscussionRequestContext, (context) =>
+      withVisitorRole(effect, {
+        "dfgcodes.headers": requestHeadersJson(context),
+        "dfgcodes.ip_address": requestIpAddress(context),
+        "dfgcodes.session_id": requestSessionId(context),
+      }),
+    ).pipe(Effect.provideService(SqlClient, client));
 
 /**
  * Runs `effect` in one transaction that switches to the visitor role and sets `settings` until

@@ -4,10 +4,9 @@ import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 import { SqlClient } from "effect/sql/SqlClient";
 
-import { AuthService, CommentsService, PostLikesService } from "../../src/services/discussion.js";
 import {
   DiscussionApi,
-  DiscussionServicesMiddleware,
+  DiscussionRequestContextMiddleware,
   DiscussionSessionResponse,
   DiscussionSuccess,
   FailureBoundary,
@@ -21,11 +20,12 @@ import {
   getGitHubOAuthStateCookie,
   getGitHubOAuthStateCookieOptions,
   isGitHubAuthConfigured,
-  GitHubConfiguration,
   validateDiscussionSessionToken,
 } from "./auth.js";
-import { DiscussionRequestContextLayer, makeDiscussionRequestContext } from "./request-context.js";
-import { DiscussionServicesLive } from "../services/discussion-live.js";
+import { DiscussionRequestContext, makeDiscussionRequestContext } from "./request-context.js";
+import { Auth } from "../services/auth.js";
+import { Comments } from "../services/comments.js";
+import { PostLikes } from "../services/postLikes.js";
 
 const getRequestOrigin = (request: HttpServerRequest.HttpServerRequest) => {
   const host = request.headers["x-forwarded-host"] ?? request.headers.host ?? "localhost";
@@ -36,41 +36,27 @@ const getRequestOrigin = (request: HttpServerRequest.HttpServerRequest) => {
 const getRequestUrl = (request: HttpServerRequest.HttpServerRequest) =>
   new URL(request.url, getRequestOrigin(request));
 
-const makeDiscussionServicesLayer = (
-  request: HttpServerRequest.HttpServerRequest,
-  client: SqlClient,
-  configuration: GitHubConfiguration["Service"],
-) =>
-  validateDiscussionSessionToken(request.cookies[getDiscussionSessionCookie()]).pipe(
-    Effect.provideService(SqlClient, client),
-    Effect.map((resolvedSession) =>
-      DiscussionServicesLive.pipe(
-        Layer.provide(Layer.succeed(SqlClient, client)),
-        Layer.provide(
-          DiscussionRequestContextLayer(
-            makeDiscussionRequestContext(
-              request.headers,
-              Option.map(resolvedSession, ({ session }) => session),
-              Option.map(resolvedSession, ({ cookieId }) => cookieId),
-            ),
-          ),
-        ),
-        Layer.provide(Layer.succeed(GitHubConfiguration, configuration)),
-      ),
-    ),
-  );
-
-const DiscussionServicesMiddlewareLive = Layer.effect(
-  DiscussionServicesMiddleware,
+const DiscussionRequestContextMiddlewareLive = Layer.effect(
+  DiscussionRequestContextMiddleware,
   Effect.gen(function* () {
     const client = yield* Effect.service(SqlClient);
-    const configuration = yield* GitHubConfiguration;
 
     return (httpApp) =>
       Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
-        Effect.flatMap(
-          makeDiscussionServicesLayer(request, client, configuration),
-          (discussionLayer) => httpApp.pipe(Effect.provide(discussionLayer)),
+        httpApp.pipe(
+          Effect.provideServiceEffect(
+            DiscussionRequestContext,
+            validateDiscussionSessionToken(request.cookies[getDiscussionSessionCookie()]).pipe(
+              Effect.provideService(SqlClient, client),
+              Effect.map((resolvedSession) =>
+                makeDiscussionRequestContext(
+                  request.headers,
+                  Option.map(resolvedSession, ({ session }) => session),
+                  Option.map(resolvedSession, ({ cookieId }) => cookieId),
+                ),
+              ),
+            ),
+          ),
         ),
       );
   }),
@@ -140,7 +126,7 @@ const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, "discussion", (
   handlers
     .handle("getSession", () =>
       Effect.gen(function* () {
-        const auth = yield* Effect.service(AuthService);
+        const auth = yield* Effect.service(Auth);
         const authAvailable = yield* isGitHubAuthConfigured;
         const session = yield* auth.getSession;
 
@@ -152,23 +138,23 @@ const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, "discussion", (
     )
 
     .handle("getCommentStats", () =>
-      Effect.flatMap(Effect.service(CommentsService), (comments) => comments.getCommentStats),
+      Effect.flatMap(Effect.service(Comments), (comments) => comments.getCommentStats),
     )
 
     .handle("getThreadedComments", ({ query }) =>
-      Effect.flatMap(Effect.service(CommentsService), (comments) =>
+      Effect.flatMap(Effect.service(Comments), (comments) =>
         comments.getThreadedComments(query.slug),
       ),
     )
 
     .handle("createComment", ({ payload }) =>
-      Effect.flatMap(Effect.service(CommentsService), (comments) =>
+      Effect.flatMap(Effect.service(Comments), (comments) =>
         comments.createComment(payload),
       ),
     )
 
     .handle("deleteComment", ({ params }) =>
-      Effect.flatMap(Effect.service(CommentsService), (comments) =>
+      Effect.flatMap(Effect.service(Comments), (comments) =>
         comments
           .deleteComment(params.commentId)
           .pipe(Effect.as(new DiscussionSuccess({ success: true }))),
@@ -176,20 +162,20 @@ const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, "discussion", (
     )
 
     .handle("getTopPosts", () =>
-      Effect.flatMap(Effect.service(CommentsService), (comments) => comments.getTopPosts),
+      Effect.flatMap(Effect.service(Comments), (comments) => comments.getTopPosts),
     )
 
     .handle("getLikes", ({ query }) =>
-      Effect.flatMap(Effect.service(PostLikesService), (likes) => likes.getLikes(query.slug)),
+      Effect.flatMap(Effect.service(PostLikes), (likes) => likes.getLikes(query.slug)),
     )
 
     .handle("sendLike", ({ payload }) =>
-      Effect.flatMap(Effect.service(PostLikesService), (likes) => likes.sendLike(payload)),
+      Effect.flatMap(Effect.service(PostLikes), (likes) => likes.sendLike(payload)),
     )
 
     .handle("signOut", () =>
       Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
-        Effect.service(AuthService).pipe(
+        Effect.service(Auth).pipe(
           Effect.flatMap((auth) =>
             auth.signOut.pipe(
               Effect.flatMap(() => getDiscussionSessionCookieOptions(getRequestOrigin(request))),
@@ -208,10 +194,17 @@ const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, "discussion", (
     ),
 );
 
-/** The discussion API. It needs a `SqlClient`: the entry points provide `DatabaseLive`. */
+/**
+ * The discussion services the route handlers read. The entry points provide this layer, and
+ * the `SqlClient` and `GitHubConfiguration` under it, to the served router. One build makes
+ * each layer once, so every service shares one pool.
+ */
+export const DiscussionServicesLive = Layer.mergeAll(Auth.layer, Comments.layer, PostLikes.layer);
+
+/** The discussion API. It requires `DiscussionServicesLive`: `serve` provides it. */
 export const ApiLive = HttpApiBuilder.layer(DiscussionApi).pipe(
   Layer.provide(DiscussionRoutesLive),
   Layer.provide(OAuthRoutesLive),
-  Layer.provide(DiscussionServicesMiddlewareLive),
+  Layer.provide(DiscussionRequestContextMiddlewareLive),
   Layer.provide(FailureBoundaryLayer.make(FailureBoundary, toHttpError)),
 );

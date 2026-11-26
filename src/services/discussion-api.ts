@@ -8,18 +8,16 @@ import {
 } from "effect/http-api";
 import { Schema } from "effect";
 
+import type { DiscussionRequestContext } from "../../server/discussion/request-context.js";
+
 import {
   ArticleSlug,
   AuthSession,
-  AuthService,
   Comment,
   CommentList,
   CommentStats,
-  CommentsService,
   CreateCommentInput,
   Likes,
-  PostLikesService,
-  RequestIdentityService,
   SendLikeInput,
   TopPostsList,
 } from "./discussion.js";
@@ -67,12 +65,11 @@ export class FailureBoundary extends HttpApiMiddleware.Service<FailureBoundary>(
   },
 ) {}
 
-export class DiscussionServicesMiddleware extends HttpApiMiddleware.Service<
-  DiscussionServicesMiddleware,
-  {
-    provides: AuthService | CommentsService | PostLikesService | RequestIdentityService;
-  }
->()("DiscussionServicesMiddleware", {
+/** Resolves the visitor's session once per request and provides it as `DiscussionRequestContext`. */
+export class DiscussionRequestContextMiddleware extends HttpApiMiddleware.Service<
+  DiscussionRequestContextMiddleware,
+  { provides: DiscussionRequestContext }
+>()("DiscussionRequestContextMiddleware", {
   error: boundaryErrors,
 }) {}
 
@@ -88,7 +85,7 @@ const DeleteCommentParams = Schema.Struct({
   commentId: Schema.FiniteFromString,
 });
 
-// FailureBoundary comes after DiscussionServicesMiddleware, so it also answers a failure
+// FailureBoundary comes after DiscussionRequestContextMiddleware, so it also answers a failure
 // of the session lookup that middleware makes.
 export const DiscussionGroup = HttpApiGroup.make("discussion", { topLevel: true })
   .add(HttpApiEndpoint.get("getSession", "/session", { success: DiscussionSessionResponse }))
@@ -115,7 +112,7 @@ export const DiscussionGroup = HttpApiGroup.make("discussion", { topLevel: true 
   .add(HttpApiEndpoint.get("getLikes", "/likes", { query: SlugUrlParams, success: Likes }))
   .add(HttpApiEndpoint.post("sendLike", "/likes", { payload: SendLikeInput, success: Likes }))
   .add(HttpApiEndpoint.post("signOut", "/auth/signout", { success: DiscussionSuccess }))
-  .middleware(DiscussionServicesMiddleware)
+  .middleware(DiscussionRequestContextMiddleware)
   .middleware(FailureBoundary)
   .prefix("/api");
 

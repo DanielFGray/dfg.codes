@@ -6,6 +6,7 @@ import { Effect, Layer, Ref } from "effect";
 import { Cookies, FetchHttpClient, HttpClient, HttpRouter, HttpServer } from "effect/http";
 
 import { connectedDatabaseName, DatabaseLive } from "../db.js";
+import { DiscussionServicesLive } from "../discussion/api.js";
 import { DiscussionApiLive } from "../routes.js";
 import { assertTestDatabaseName } from "./testDatabase.js";
 
@@ -25,7 +26,7 @@ const TestServer = HttpServer.layerTestClient.pipe(
 const Served = HttpRouter.serve(DiscussionApiLive, {
   disableLogger: true,
   disableListenLog: true,
-}).pipe(Layer.provideMerge(TestServer));
+}).pipe(Layer.provide(DiscussionServicesLive), Layer.provideMerge(TestServer));
 
 /**
  * Fails the suite unless the API's own pool is connected to a `_test` database. The
