@@ -5,7 +5,6 @@ import mdx from "@mdx-js/rollup";
 import { remarkCodeHike, recmaCodeHike } from "codehike/mdx";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
-import { remarkReadingTime } from "./src/plugins/remark-reading-time";
 import { remarkStrayBangFence } from "./src/plugins/remark-stray-bang-fence";
 import { articleMeta } from "./src/plugins/article-meta";
 import { applyCrossOriginHeaders } from "./server/cross-origin";
@@ -106,7 +105,6 @@ export default defineConfig(({ mode }) => {
         remarkPlugins: [
           remarkFrontmatter,
           remarkMdxFrontmatter,
-          remarkReadingTime,
           // Before Code Hike, which rewrites the fences this plugin reads.
           remarkStrayBangFence,
           [remarkCodeHike, chConfig],

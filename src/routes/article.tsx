@@ -110,7 +110,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   if (movedToCourse.has(slug)) {
     throw redirect(COURSE_URL, 301)
   }
-  const meta = await getArticleMeta(slug)
+  const meta = getArticleMeta(slug)
   if (!meta) {
     throw new Response('Not Found', { status: 404 })
   }

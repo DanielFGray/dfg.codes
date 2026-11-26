@@ -3,96 +3,15 @@ import { type Plugin } from 'vite'
 import * as fs from 'fs'
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- a Vite plugin's resolveId/load hooks run synchronously, outside any Effect runtime
 import * as path from 'path'
+import { Schema } from 'effect'
 import readingTime from 'reading-time'
+import { parse as parseYaml } from 'yaml'
+import { Frontmatter, type ArticleMeta } from '../lib/article-meta'
 
 const VIRTUAL_ID = 'virtual:article-meta'
 const RESOLVED_ID = '\0' + VIRTUAL_ID
 
-interface ArticleMetaEntry {
-  slug: string
-  title: string
-  date: string
-  description?: string
-  tags?: string[]
-  category?: string
-  readingTime: number
-  wordCount: number
-}
-
-/** Parse YAML frontmatter from raw MDX text */
-function parseFrontmatter(raw: string): Record<string, string | string[]> {
-  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/)
-  if (!match) return {}
-
-  const result: Record<string, string | string[]> = {}
-  const lines = match[1].split('\n')
-  let currentKey = ''
-
-  for (const line of lines) {
-    // Block array item: "  - value"
-    const itemMatch = line.match(/^\s+-\s+(.+)/)
-    if (itemMatch && currentKey) {
-      const arr = result[currentKey]
-      if (Array.isArray(arr)) arr.push(itemMatch[1].trim())
-      continue
-    }
-
-    // Key-value pair
-    const kvMatch = line.match(/^(\w+):\s*(.*)/)
-    if (!kvMatch) continue
-    const [, key, rawValue] = kvMatch
-    currentKey = key
-
-    // Flow array: [a, b, c]
-    const arrMatch = rawValue.match(/^\[(.*)\]$/)
-    if (arrMatch) {
-      result[key] = arrMatch[1].split(',').map(s => s.trim())
-      continue
-    }
-
-    // Block array (value is empty, items follow)
-    if (rawValue === '') {
-      result[key] = []
-      continue
-    }
-
-    // Scalar — strip surrounding quotes and unescape YAML doubled quotes
-    result[key] = rawValue.replace(/^['"]|['"]$/g, '').replace(/''/g, "'")
-  }
-
-  return result
-}
-
-function buildArticleMeta(contentDir: string): ArticleMetaEntry[] {
-  if (!fs.existsSync(contentDir)) return []
-
-  const files = fs.readdirSync(contentDir).filter(f => f.endsWith('.mdx'))
-
-  return files.map(file => {
-    const raw = fs.readFileSync(path.join(contentDir, file), 'utf-8')
-    const fm = parseFrontmatter(raw)
-
-    // Strip frontmatter + imports + code blocks + tags for reading time
-    const body = raw
-      .replace(/^---[\s\S]*?---/, '')
-      .replace(/^import\s.+$/gm, '')
-      .replace(/```[\s\S]*?```/g, '')
-      .replace(/<[^>]+>/g, '')
-    const stats = readingTime(body)
-
-    return {
-      slug: file.replace('.mdx', ''),
-      title: (fm.title as string) || file.replace('.mdx', ''),
-      date: (fm.date as string) || '',
-      description: fm.description as string | undefined,
-      tags: Array.isArray(fm.tags) ? fm.tags : undefined,
-      category: fm.category as string | undefined,
-      readingTime: Math.ceil(stats.minutes),
-      wordCount: stats.words,
-    }
-  })
-}
-
+/** Serves `virtual:article-meta`: one validated `ArticleMeta` record per MDX file in src/content. */
 export function articleMeta(): Plugin {
   const contentDir = path.join(process.cwd(), 'src/content')
 
@@ -107,4 +26,45 @@ export function articleMeta(): Plugin {
       return `export default ${JSON.stringify(meta)}`
     },
   }
+}
+
+const decodeFrontmatter = Schema.decodeUnknownSync(Frontmatter)
+
+function buildArticleMeta(contentDir: string): ArticleMeta[] {
+  if (!fs.existsSync(contentDir)) return []
+
+  return fs
+    .readdirSync(contentDir)
+    .filter(f => f.endsWith('.mdx'))
+    .map(file => readArticleMeta(file, fs.readFileSync(path.join(contentDir, file), 'utf-8')))
+}
+
+/** Builds one article's record from its file name and raw MDX text; throws naming the file when the frontmatter breaks the contract. */
+export function readArticleMeta(file: string, raw: string): ArticleMeta {
+  try {
+    const { data, body } = splitFrontmatter(raw)
+    const stats = readingTime(stripMarkup(body))
+    return Object.assign(decodeFrontmatter(data), {
+      slug: file.replace(/\.mdx$/, ''),
+      readingTime: Math.ceil(stats.minutes),
+      wordCount: stats.words,
+    })
+  } catch (cause) {
+    // lib ES2020 has no ErrorOptions, so attach the cause by hand.
+    throw Object.assign(new Error(`Invalid frontmatter in src/content/${file}: ${String(cause)}`), { cause })
+  }
+}
+
+function splitFrontmatter(raw: string): { data: unknown; body: string } {
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/)
+  if (!match) return { data: {}, body: raw }
+  return { data: parseYaml(match[1]), body: raw.slice(match[0].length) }
+}
+
+/** Drops what a reader does not read: imports, fenced code and JSX tags. */
+function stripMarkup(body: string): string {
+  return body
+    .replace(/^import\s.+$/gm, '')
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/<[^>]+>/g, '')
 }

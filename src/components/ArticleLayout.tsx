@@ -6,10 +6,7 @@ import { CommentSection } from '#src/components/Comments.js'
 import { TagLink } from './Articles'
 
 interface Props {
-  meta: ArticleMeta & {
-    readingTime?: number
-    wordCount?: number
-  }
+  meta: ArticleMeta
   children: React.ReactNode
 }
 

@@ -6,10 +6,8 @@ import { loadProjects } from "#src/lib/projects.server.js";
  * lists across every section route.
  */
 export async function stackLoader() {
-  const [articles, projects] = await Promise.all([
-    getArticles(),
-    loadProjects(),
-  ]);
+  const articles = getArticles();
+  const projects = await loadProjects();
   return {
     articles,
     tags: tagList(articles),
