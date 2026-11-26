@@ -1,5 +1,3 @@
-import { FetchHttpClient } from "effect/http";
-import { HttpApiClient } from "effect/http-api";
 import {
   QueryClient,
   QueryClientProvider,
@@ -9,13 +7,8 @@ import {
 } from "@tanstack/react-query";
 import { Effect } from "effect";
 import { useRef } from "react";
-import { DiscussionApi } from "#src/services/discussion-api.js";
-import {
-  CreateCommentInput,
-  SendLikeInput,
-  type Comment,
-  type Likes,
-} from "#src/services/discussion.js";
+import { canQueryDiscussionApi, client } from "#src/lib/discussion-client.js";
+import { CreateCommentInput, type Comment } from "#src/services/discussion.js";
 
 export type { Comment };
 
@@ -34,14 +27,6 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
   ).current;
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }
-
-const canQueryDiscussionApi = typeof window !== "undefined";
-
-const client = Effect.runSync(
-  HttpApiClient.make(DiscussionApi, {
-    baseUrl: canQueryDiscussionApi ? window.location.origin : undefined,
-  }).pipe(Effect.provide(FetchHttpClient.layer)),
-);
 
 export const getGitHubAuthorizationHref = (redirectTo: string) =>
   `/api/auth/github?redirect=${encodeURIComponent(redirectTo)}`;
@@ -139,26 +124,5 @@ export function useGetLikes(slug: string) {
     queryKey: ["discussion", "likes", slug],
     enabled: canQueryDiscussionApi,
     queryFn: () => Effect.runPromise(client.getLikes({ query: { slug } })),
-  });
-}
-
-export function useSendLike(
-  slug: string,
-  { onSuccess }: { onSuccess?: (likes: Likes) => void } = {},
-) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationKey: ["discussion", "like-post", slug],
-    mutationFn: (clicks: number) =>
-      Effect.runPromise(
-        client.sendLike({
-          payload: new SendLikeInput({ post: slug, requested_votes: clicks }),
-        }),
-      ),
-    onSuccess(data) {
-      queryClient.setQueryData<Likes>(["discussion", "likes", slug], data);
-      onSuccess?.(data);
-    },
   });
 }
