@@ -23,20 +23,21 @@ npm i postgres zod express express-session morgan npm-run-all
 export PORT=3000
 ```
 
-```json package.json mark=3:4
+```jsonc ! package.json
 {
   "scripts": {
+    // !mark(1:2)
     "dev": "run-p dev:server",
     "dev:server": "node --watch --watch-preserve-output server/index.mjs",
   }
 }
 ```
+<Scrollycoding>
 
-<CH.Scrollycoding className="wide-code" rows={35}>
+## !!steps First import and initialize express
 
-first import and initialize express
-
-```js server/index.mjs focus=1:7
+```js ! server/index.mjs
+// !focus(1:7)
 import express from 'express'
 
 const { PORT } = process.env
@@ -46,28 +47,26 @@ const app = express()
 app.listen(PORT, () => console.log(`server running at http://localhost:${PORT}`))
 ```
 
----
+## !!steps Add our logging middleware first
 
-add our logging middleware first
-
-```js server/index.mjs focus=2,8
+```js ! server/index.mjs
 import express from 'express'
+// !focus
 import morgan from 'morgan'
 
 const { NODE_ENV, PORT } = process.env
 
 const app = express()
 
+// !focus
 app.use(morgan(NODE_ENV === 'production' ? 'combined' : 'dev'))
 
 app.listen(PORT, () => console.log(`server running at http://localhost:${PORT}`))
 ```
 
----
+## !!steps In order to handle parsing the body of an http request we need to add some middleware
 
-in order to handle parsing the body of an http request we need to add some middleware
-
-```js server/index.mjs focus=8:9
+```js ! server/index.mjs
 import express from 'express'
 import morgan from 'morgan'
 
@@ -75,18 +74,18 @@ const { NODE_ENV, PORT } = process.env
 
 const app = express()
 app.use(morgan(NODE_ENV === 'production' ? 'combined' : 'dev'))
+// !focus(1:2)
 app.use(express.json({ strict: true }))
 app.use(express.urlencoded({ extended: false }))
 
 app.listen(PORT, () => console.log(`server running at http://localhost:${PORT}`))
 ```
 
----
+## !!steps And also configure the `express-session` middleware
 
-and also configure the `express-session` middleware
-
-```js server/index.mjs focus=2,12:31
+```js ! server/index.mjs
 import express from 'express'
+// !focus
 import session from 'express-session'
 import morgan from 'morgan'
 
@@ -97,6 +96,7 @@ const app = express()
 app.use(morgan(NODE_ENV === 'production' ? 'combined' : 'dev'))
 app.use(express.json({ strict: true }))
 app.use(express.urlencoded({ extended: false }))
+// !focus(1:20)
 app.use(
   session({
     // Force the session id cookie to be set on every response, and reset the expiration countdown.
@@ -123,13 +123,11 @@ app.use(
 app.listen(PORT, () => console.log(`server running at http://localhost:${PORT}`))
 ```
 
----
-
-we can add some routes that update an in-memory list of "posts"
+## !!steps We can add some routes that update an in-memory list of "posts"
 
 this usually isn't a great idea but we'll fix it later
 
-```js server/index.mjs focus=27:37
+```js ! server/index.mjs
 import express from 'express'
 import session from 'express-session'
 import morgan from 'morgan'
@@ -156,6 +154,7 @@ app.use(
   }),
 )
 
+// !focus(1:11)
 const posts = []
 
 app.get('/posts', (req, res) => {
@@ -171,11 +170,9 @@ app.post('/posts', (req, res) => {
 app.listen(PORT, () => console.log(`server running at http://localhost:${PORT}`))
 ```
 
----
+## !!steps And finally, store the user name in a session
 
-and finally, store the user name in a session
-
-```js server/index.mjs focus=34:43 bg=36,41:43
+```js ! server/index.mjs
 import express from 'express'
 import session from 'express-session'
 import morgan from 'morgan'
@@ -209,13 +206,16 @@ app.get('/posts', (req, res) => {
   res.json(posts)
 })
 
+// !focus(1:10)
 app.post('/posts', (req, res) => {
   const { name, body } = req.body
+  // !mark
   req.session.user = { name }
   posts.push({ name, body })
   res.json(posts)
 })
 
+// !mark(1:3)
 app.get('/currentUser', (req, res) => {
   res.json(req.session.user)
 })
@@ -223,7 +223,7 @@ app.get('/currentUser', (req, res) => {
 app.listen(PORT, () => console.log(`server running at http://localhost:${PORT}`))
 ```
 
-</CH.Scrollycoding>
+</Scrollycoding>
 
 we can test our server by running `npm run dev:server` and sending some requests to it, here for example using `curl`:
 
@@ -253,8 +253,9 @@ There are many ways to run Postgres, one of the easiest ways to manage Postgres 
 npm i -D inquirer @dotenvx/dotenvx
 ````
 
-<CH.Code showExpandButton>
-```yaml docker-compose.yml
+<CodeWithTabs>
+
+```yaml !!tabs docker-compose.yml
 version: "3.8"
 
 services:
@@ -270,7 +271,7 @@ services:
       - 5432:5432
 ````
 
-```sh .env
+```sh !!tabs .env
 NODE_ENV=development
 PORT=3000
 ROOT_DATABASE_USER=postgres
@@ -285,7 +286,7 @@ DATABASE_URL=postgres://appname:secret@localhost:5432/appname
 ROOT_DATABASE_URL=postgres://postgres:postgres@localhost:5432/template1
 ````
 
-```js scripts/db-setup.mjs
+```js !!tabs scripts/db-setup.mjs
 // @ts-check
 import postgres from 'postgres'
 import inquirer from 'inquirer'
@@ -374,11 +375,14 @@ async function main() {
 main()
 ```
 
-</CH.Code>
 
-```json package.json bg=3:8 focus=3:8
+</CodeWithTabs>
+
+```jsonc ! package.json
 {
   "scripts": {
+    // !focus(1:6)
+    // !mark(1:6)
     "setup": "run-s db:up db:setup",
     "db:up": "docker-compose up -d db",
     "db:setup": "node -r dotenv/config scripts/db-setup.mjs",
@@ -388,7 +392,6 @@ main()
   }
 }
 ```
-
 ---
 
 now that we have a running Postgres cluster first we need to create some tables
@@ -447,14 +450,17 @@ create table app_public.posts (
 
 now that we have a `posts` table we can update our application code and store our posts in it
 
-```js server/index.mjs focus=4,6,8,29:38
+```js ! server/index.mjs
 import express from 'express'
 import session from 'express-session'
 import morgan from 'morgan'
+// !focus
 import postgres from 'postgres'
 
+// !focus
 const { DATABASE_URL, NODE_ENV, PORT } = process.env
 
+// !focus
 const sql = postgres(DATABASE_URL)
 
 const app = express()
@@ -476,6 +482,7 @@ app.use(
       secure: 'auto',
     },
   }),
+// !focus(1:10)
 )
 
 app.get('/posts', async (req, res) => {
@@ -495,14 +502,14 @@ app.get('/currentUser', (req, res) => {
 
 app.listen(PORT, () => console.log(`server running at http://localhost:${PORT}`))
 ```
-
 the [Postgres](https://github.com/porsager/postgres) adapter we're using provides a [tagged template](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals#tagged_templates) to run our SQL queries.
 it's important to note the syntax for calling tagged template functions doesn't use parentheses, which allows the tagged function to send the query separately from the user input and avoid SQL injection.
 
-<CH.Scrollycoding className="wide-code" rows={35}>
-persist our sessions in postgres
+<Scrollycoding>
 
-```js server/index.mjs focus=16:17,31
+## !!steps Persist our sessions in postgres
+
+```js ! server/index.mjs
 import express from 'express'
 import session from 'express-session'
 import morgan from 'morgan'
@@ -518,6 +525,7 @@ app.use(morgan(NODE_ENV === 'production' ? 'combined' : 'dev'))
 app.use(express.json({ strict: true }))
 app.use(express.urlencoded({ extended: false }))
 
+// !focus(1:2)
 class PgSessionStore extends session.Store {
 }
 
@@ -533,6 +541,7 @@ app.use(
       sameSite: 'lax',
       secure: 'auto',
     },
+    // !focus
     store: new PgSessionStore(),
   }),
 )
@@ -555,11 +564,9 @@ app.get('/currentUser', (req, res) => {
 app.listen(PORT, () => console.log(`server running at http://localhost:${PORT}`))
 ```
 
----
+## !!steps Our store needs a method to `set` sessions
 
-our store needs a method to `set` sessions
-
-```js server/index.mjs focus=17:26
+```js ! server/index.mjs
 import express from 'express'
 import session from 'express-session'
 import morgan from 'morgan'
@@ -576,6 +583,7 @@ app.use(express.json({ strict: true }))
 app.use(express.urlencoded({ extended: false }))
 
 class PgSessionStore extends session.Store {
+  // !focus(1:10)
   set(sid, session, callback) {
     if (!session.user) return callback()
     sql`
@@ -622,11 +630,9 @@ app.get('/currentUser', (req, res) => {
 app.listen(PORT, () => console.log(`server running at http://localhost:${PORT}`))
 ```
 
----
+## !!steps And a method to retrieve sessions
 
-and a method to retrieve sessions
-
-```js server/index.mjs focus=28:36
+```js ! server/index.mjs
 import express from 'express'
 import session from 'express-session'
 import morgan from 'morgan'
@@ -654,6 +660,7 @@ class PgSessionStore extends session.Store {
     `.then(() => callback(), callback)
   }
 
+  // !focus(1:9)
   get(sid, callback) {
     sql`
       select sid, user_id, expires
@@ -699,13 +706,11 @@ app.get('/currentUser', (req, res) => {
 app.listen(PORT, () => console.log(`server running at http://localhost:${PORT}`))
 ```
 
----
-
-a method to update the session expiration
+## !!steps A method to update the session expiration
 
 and a method to delete sessions
 
-```js server/index.mjs focus=38:52
+```js ! server/index.mjs
 import express from 'express'
 import session from 'express-session'
 import morgan from 'morgan'
@@ -743,6 +748,7 @@ class PgSessionStore extends session.Store {
     }, callback)
   }
 
+  // !focus(1:15)
   touch(sid, session, callback) {
     sql`
       update sessions
@@ -794,7 +800,7 @@ app.get('/currentUser', (req, res) => {
 app.listen(PORT, () => console.log(`server running at http://localhost:${PORT}`))
 ```
 
-</CH.Scrollycoding>
+</Scrollycoding>
 
 <Callout>
     typically most apps would use an existing library like [connect-pg-simple](https://github.com/voxpelli/node-connect-pg-simple),
@@ -804,8 +810,9 @@ app.listen(PORT, () => console.log(`server running at http://localhost:${PORT}`)
 
 this is suddenly a lot of different code in one file, so let's break it up into some smaller files
 
-<CH.Code showExpandButton>
-```js server.mjs
+<CodeWithTabs>
+
+```js !!tabs server.mjs
 import express from 'express'
 import session from 'express-session'
 import morgan from 'morgan'
@@ -840,7 +847,7 @@ app.listen(PORT, () => console.log(`server running at http://localhost:${PORT}`)
 
 ````
 
-```js PgSessionStore.mjs
+```js !!tabs PgSessionStore.mjs
 import session from 'express-session'
 import { sql } from './db'
 
@@ -884,7 +891,7 @@ export class PgSessionStore extends session.Store {
 }
 ````
 
-```js posts.mjs
+```js !!tabs posts.mjs
 import { Router } from 'express'
 
 const router = Router()
@@ -903,13 +910,14 @@ router.post('/posts', async (req, res) => {
 export default router
 ```
 
-```js db.mjs
+```js !!tabs db.mjs
 import postgres from 'postgres'
 
 export const sql = postgres(process.env.DATABASE_URL)
 ```
 
-</CH.Code>
+
+</CodeWithTabs>
 
 ## actually adding the auth routes
 
@@ -917,11 +925,11 @@ export const sql = postgres(process.env.DATABASE_URL)
 npm i argon2
 ```
 
-<CH.Scrollycoding className="wide-code" rows={40}>
+<Scrollycoding>
 
-create router and add some simple validations
+## !!steps Create router and add some simple validations
 
-```js auth.mjs
+```js ! auth.mjs
 import { Router } from 'express'
 import argon from 'argon2'
 import { sql } from './db'
@@ -952,11 +960,58 @@ router.get('/currentUser', (req, res) => {
 export default router
 ```
 
----
+## !!steps Add the `/register` route
 
-add the `/register` route
+```js ! auth.mjs
+import { Router } from 'express'
+import argon from 'argon2'
+import { sql } from './db'
 
-```js auth.mjs focus=28:41
+const argonOpts = {
+  type: argon.argon2id,
+  hashLength: 40,
+}
+
+const validate = {
+  username(value) {
+    if (typeof value !== 'string') return 'username must be a string'
+    // TODO: check for forbidden words
+  },
+  password(value) {
+    if (typeof value !== 'string') return 'password must be a string'
+    if (value.length < 8) return 'password must be at least 8 characters'
+    // TODO: check against zxcvbn
+  },
+}
+
+const router = Router()
+
+router.get('/currentUser', (req, res) => {
+  res.json({ data: { currentUser: req.session.user || null } })
+})
+
+// !focus(1:14)
+router.post('/register', (req, res) => {
+  if (req.session.user) return res.redirect('/')
+  const { username, password, confirmPassword } = req.body
+
+  req.session.regenerate(async () => {
+    const [user] = await sql`
+      insert into app_public.users (username, password_hash)
+      values (${username}, ${await argon.hash(password, argonOpts)})
+      returning *
+    `
+    req.session.user = user
+    res.json({ data: { currentUser: user } })
+  })
+})
+
+export default router
+```
+
+## !!steps Add some basic field validations
+
+```js ! auth.mjs
 import { Router } from 'express'
 import argon from 'argon2'
 import { sql } from './db'
@@ -988,6 +1043,22 @@ router.post('/register', (req, res) => {
   if (req.session.user) return res.redirect('/')
   const { username, password, confirmPassword } = req.body
 
+  // !focus(1:14)
+  const fieldErrors = {}
+  if (!username) fieldErrors.username = 'missing username'
+  const validUsername = validate.username(username)
+  if (validUsername) fieldErrors.username = validUsername
+
+  if (!password) fieldErrors.password = 'missing password'
+  if (!confirmPassword) fieldErrors.confirmPassword = 'please re-type your password'
+  if (password !== confirmPassword) fieldErrors.confirmPassword = 'passwords dont match'
+  const validPassword = validate.password(password)
+  if (validPassword) fieldErrors.password = validPassword
+
+  if (Object.keys(fieldErrors).some(Boolean)) {
+    return res.status(422).json({ error: { fieldErrors } })
+  }
+
   req.session.regenerate(async () => {
     const [user] = await sql`
       insert into app_public.users (username, password_hash)
@@ -1002,13 +1073,12 @@ router.post('/register', (req, res) => {
 export default router
 ```
 
----
+## !!steps Some error handling on conflicting usernames
 
-add some basic field validations
-
-```js auth.mjs focus=32:45
+```js ! auth.mjs
 import { Router } from 'express'
 import argon from 'argon2'
+import { PostgresError } from 'postgres'
 import { sql } from './db'
 
 const argonOpts = {
@@ -1054,24 +1124,37 @@ router.post('/register', (req, res) => {
   }
 
   req.session.regenerate(async () => {
-    const [user] = await sql`
-      insert into app_public.users (username, password_hash)
-      values (${username}, ${await argon.hash(password, argonOpts)})
-      returning *
-    `
-    req.session.user = user
-    res.json({ data: { currentUser: user } })
+    // !focus(1:21)
+    try {
+      const [user] = await sql`
+        insert into app_public.users (username, password_hash)
+        values (${username}, ${await argon.hash(password, argonOpts)})
+        returning *
+      `
+      req.session.user = user
+      res.json({ data: { currentUser: user } })
+    } catch (e) {
+      if (
+        e instanceof PostgresError &&
+        e.code === '23505' &&
+        e.constraint_name === 'users_username_key'
+      ) {
+        return res.status(422).json({
+          error: { fieldErrors: { username: 'username already taken' } },
+        })
+      }
+      console.error(e)
+      res.status(500).json({ error: 'there was an error processing your request' })
+    }
   })
 })
 
 export default router
 ```
 
----
+## !!steps Now we can start on the login route
 
-some error handling on conflicting usernames
-
-```js auth.mjs focus=49:69
+```js ! auth.mjs
 import { Router } from 'express'
 import argon from 'argon2'
 import { PostgresError } from 'postgres'
@@ -1144,86 +1227,7 @@ router.post('/register', (req, res) => {
   })
 })
 
-export default router
-```
-
----
-
-now we can start on the login route
-
-```js auth.mjs focus=73:103
-import { Router } from 'express'
-import argon from 'argon2'
-import { PostgresError } from 'postgres'
-import { sql } from './db'
-
-const argonOpts = {
-  type: argon.argon2id,
-  hashLength: 40,
-}
-
-const validate = {
-  username(value) {
-    if (typeof value !== 'string') return 'username must be a string'
-    // TODO: check for forbidden words
-  },
-  password(value) {
-    if (typeof value !== 'string') return 'password must be a string'
-    if (value.length < 8) return 'password must be at least 8 characters'
-    // TODO: check against zxcvbn
-  },
-}
-
-const router = Router()
-
-router.get('/currentUser', (req, res) => {
-  res.json({ data: { currentUser: req.session.user || null } })
-})
-
-router.post('/register', (req, res) => {
-  if (req.session.user) return res.redirect('/')
-  const { username, password, confirmPassword } = req.body
-
-  const fieldErrors = {}
-  if (!username) fieldErrors.username = 'missing username'
-  const validUsername = validate.username(username)
-  if (validUsername) fieldErrors.username = validUsername
-
-  if (!password) fieldErrors.password = 'missing password'
-  if (!confirmPassword) fieldErrors.confirmPassword = 'please re-type your password'
-  if (password !== confirmPassword) fieldErrors.confirmPassword = 'passwords dont match'
-  const validPassword = validate.password(password)
-  if (validPassword) fieldErrors.password = validPassword
-
-  if (Object.keys(fieldErrors).some(Boolean)) {
-    return res.status(422).json({ error: { fieldErrors } })
-  }
-
-  req.session.regenerate(async () => {
-    try {
-      const [user] = await sql`
-        insert into app_public.users (username, password_hash)
-        values (${username}, ${await argon.hash(password, argonOpts)})
-        returning *
-      `
-      req.session.user = user
-      res.json({ data: { currentUser: user } })
-    } catch (e) {
-      if (
-        e instanceof PostgresError &&
-        e.code === '23505' &&
-        e.constraint_name === 'users_username_key'
-      ) {
-        return res.status(422).json({
-          error: { fieldErrors: { username: 'username already taken' } },
-        })
-      }
-      console.error(e)
-      res.status(500).json({ error: 'there was an error processing your request' })
-    }
-  })
-})
-
+// !focus(1:31)
 router.post('/login', (req, res) => {
   if (req.session.user) return res.redirect('/')
   const { username, password } = req.body
@@ -1259,13 +1263,11 @@ router.post('/login', (req, res) => {
 export default router
 ```
 
----
-
-and again with some basic validations
+## !!steps And again with some basic validations
 
 plz use [`zod`](https://zod.dev)
 
-```js auth.mjs focus=77:82
+```js ! auth.mjs
 import { Router } from 'express'
 import argon from 'argon2'
 import { PostgresError } from 'postgres'
@@ -1342,6 +1344,7 @@ router.post('/login', (req, res) => {
   if (req.session.user) return res.redirect('/')
   const { username, password } = req.body
 
+  // !focus(1:6)
   const fieldErrors = {}
   if (!username) fieldErrors.username = 'missing username'
   if (!password) fieldErrors.password = 'missing password'
@@ -1380,11 +1383,9 @@ router.post('/login', (req, res) => {
 export default router
 ```
 
----
+## !!steps The last piece is the logout route
 
-the last piece is the logout route
-
-```js auth.mjs focus=111:120
+```js ! auth.mjs
 import { Router } from 'express'
 import argon from 'argon2'
 import { PostgresError } from 'postgres'
@@ -1495,6 +1496,7 @@ router.post('/login', (req, res) => {
   })
 })
 
+// !focus(1:10)
 router.post('/logout', (req, res, next) => {
   req.session.user = null
   req.session.save(err => {
@@ -1509,16 +1511,15 @@ router.post('/logout', (req, res, next) => {
 export default router
 ```
 
----
+## !!steps Don't forget to add the new auth router to the express instance
 
-don't forget to add the new auth router to the express instance
-
-```js server.mjs focus=6,33
+```js ! server.mjs
 import express from 'express'
 import session from 'express-session'
 import morgan from 'morgan'
 import { PgSessionStore } from './PgSessionStore'
 import posts from './posts'
+// !focus
 import auth from './auth'
 
 const { NODE_ENV, PORT } = process.env
@@ -1546,12 +1547,13 @@ app.use(
 )
 
 app.use(posts)
+// !focus
 app.use(auth)
 
 app.listen(PORT, () => console.log(`server running at http://localhost:${PORT}`))
 ```
 
-</CH.Scrollycoding>
+</Scrollycoding>
 
 ## authorization
 
@@ -1559,8 +1561,9 @@ so far a user can register, login, logout, and make post, but there are no restr
 
 in order to leverage Postgres Row-Level-Security we need a `visitor` role with limited permissions, and an `authenticator` role that we can log-in to
 
-<CH.Code showExpandButton rows={15}>
-```js scripts/db-setup.mjs focus=86:95
+<CodeWithTabs>
+
+```js !!tabs scripts/db-setup.mjs
 // @ts-check
 import postgres from 'postgres'
 import inquirer from 'inquirer'
@@ -1646,6 +1649,7 @@ async function main() {
       grant all privileges on database ${DATABASE_NAME}
       to ${DATABASE_OWNER}`
     console.log(`GRANT ${DATABASE_OWNER}`)
+// !focus(1:10)
 
     await sql.unsafe`
       create role ${DATABASE_AUTHENTICATOR} with login
@@ -1667,8 +1671,7 @@ async function main() {
 main()
 
 ````
-
-```js scripts/generate-dotenv.mjs focus=168:171
+```js !!tabs scripts/generate-dotenv.mjs
 // @ts-check
 import path from 'node:path'
 import fs from 'node:fs/promises'
@@ -1795,16 +1798,15 @@ async function main() {
 main()
 
 ````
-
-```js db.mjs bg=5
+```js !!tabs db.mjs
 import postgres from 'postgres'
 
 export const sql = postgres(process.env.DATABASE_URL)
 
+// !mark
 export const authenticator = postgres(process.env.AUTH_DATABASE_URL)
 ```
-
-</CH.Code>
+</CodeWithTabs>
 
 <Callout>
 the rest of this article is still missing explanations and context, but the code is complete and should work as expected
@@ -1812,9 +1814,11 @@ the rest of this article is still missing explanations and context, but the code
 check back later for more details!
 </Callout>
 
-<CH.Scrollycoding className="wide-code">
+<Scrollycoding>
 
-```sql migrations/0010-setup-schemas.sql
+## !!steps Step 1
+
+```sql ! migrations/0010-setup-schemas.sql
 drop schema if exists app_public cascade;
 drop schema if exists app_private cascade;
 
@@ -1847,15 +1851,16 @@ end;
 $$ language plpgsql volatile set search_path to pg_catalog, public, pg_temp;
 ```
 
----
+## !!steps Step 2
 
-```sql migrations/0020-sessions.sql focus=7:14
+```sql ! migrations/0020-sessions.sql
 create table app_private.sessions (
   sid text primary key,
   user_id uuid not null,
   expires timestamptz not null default now() + interval '14 days'
 );
 
+-- !focus(1:8)
 create function app_public.current_session_id() returns text as $$
   select nullif(pg_catalog.current_setting('my.session_id', true), '');
 $$ language sql stable;
@@ -1866,13 +1871,14 @@ create function app_public.current_user_id() returns uuid as $$
 $$ language sql stable security definer set search_path to pg_catalog, public, pg_temp;
 ```
 
----
+## !!steps Step 3
 
-```sql migrations/0030-users.sql focus=5,14:17
+```sql ! migrations/0030-users.sql
 create table app_public.users (
   user_id uuid primary key default gen_random_uuid(),
   username citext not null,
   bio text,
+  -- !focus
   -- removed the password_hash column
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -1882,6 +1888,7 @@ alter table app_private.sessions
   add constraint sessions_user_id_fkey foreign key (user_id) references app_public.users;
 
 create unique index users_username_idx on app_public.users (username);
+-- !focus(1:4)
 
 create table app_private.user_secrets (
   user_id uuid primary key references app_public.users on delete cascade,
@@ -1889,23 +1896,26 @@ create table app_private.user_secrets (
 );
 ```
 
----
+## !!steps Step 4
 
-```sql migrations/0040-posts.sql mark=1,4,6
+```sql ! migrations/0040-posts.sql
+-- !mark
 create type app_public.post_visibility as enum ('public', 'private');
 create table app_public.posts (
   id uuid primary key default gen_random_uuid(),
+  -- !mark
   user_id uuid not null references app_public.users on delete cascade,
   body text not null,
+  -- !mark
   visibility app_public.post_visibility not null default 'public',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 ```
 
----
+## !!steps Step 5
 
-```js withAuthContext.mjs
+```js ! withAuthContext.mjs
 import { authenticator as sql } from "./db"
 
 const role = process.env.DATABASE_VISITOR
@@ -1923,15 +1933,17 @@ export function withAuthContext(req, cb) {
 }
 ```
 
----
+## !!steps Step 6
 
-```js posts.mjs focus=2,7:9,14:19
+```js ! posts.mjs
 import { Router } from 'express'
+// !focus
 import { withAuthContext } from './withAuthContext'
 
 const router = Router()
 
 router.get('/posts', (req, res) => {
+  // !focus(1:3)
   withAuthContext(req, async sql => {
     res.json(await sql`select * from posts order by created_at desc`)
   })
@@ -1939,6 +1951,7 @@ router.get('/posts', (req, res) => {
 
 router.post('/posts', (req, res) => {
   const { body, visibility } = req.body
+  // !focus(1:6)
   withAuthContext(req, async sql => {
     await sql`
       insert into posts (body, visibility)
@@ -1950,9 +1963,9 @@ router.post('/posts', (req, res) => {
 export default router
 ```
 
----
+## !!steps Step 7
 
-```sql migrations/0030-users.sql focus=14:42
+```sql ! migrations/0030-users.sql
 create type app_public.user_role as enum ('user', 'admin');
 
 create table app_public.users (
@@ -1966,6 +1979,7 @@ create table app_public.users (
 
 alter table app_private.sessions
   add constraint sessions_user_id_fkey foreign key (user_id) references app_public.users;
+-- !focus(1:29)
 
 create unique index users_username_idx on app_public.users (username);
 
@@ -2000,12 +2014,13 @@ create table app_private.user_secrets (
 alter table app_private.user_secrets enable row level security;
 ```
 
----
+## !!steps Step 8
 
-```sql migrations/0040-posts.sql mark=4[25:60],11:36
+```sql ! migrations/0040-posts.sql
 create type app_public.post_visibility as enum ('public', 'private');
 create table app_public.posts (
   id uuid primary key default gen_random_uuid(),
+  -- !mark[25:60]
   user_id uuid not null default app_public.current_user_id() references app_public.users on delete cascade,
   body text not null,
   visibility app_public.post_visibility not null default 'public',
@@ -2013,6 +2028,7 @@ create table app_public.posts (
   updated_at timestamptz not null default now()
 );
 
+-- !mark(1:26)
 alter table app_public.posts enable row level security;
 
 create policy select_own_and_public on app_public.posts
@@ -2041,7 +2057,7 @@ grant
   on app_public.posts to :DATABASE_VISITOR;
 ```
 
-</CH.Scrollycoding>
+</Scrollycoding>
 
 <Callout>
   [PostGraphile](https://postgraphile.org) is a huge inspiration for this post and some of the ideas
