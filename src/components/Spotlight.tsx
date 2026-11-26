@@ -1,17 +1,18 @@
 import { z } from 'zod/v4'
 import { Selectable, SelectionProvider, useSelectedIndex } from 'codehike/utils/selection'
 import { Block, CodeBlock, parseProps } from 'codehike/blocks'
-import { HighlightedCode, Pre, RawCode, highlight } from 'codehike/code'
+import { HighlightedCode, Pre, RawCode } from 'codehike/code'
 import { tokenTransitions } from '#src/components/token-transitions.js'
 import { focus } from '#src/components/focus.js'
 import { mark } from '#src/components/mark.js'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { PlainCode, useHighlighted } from '#src/components/useHighlighted.js'
+import { useMemo, type ReactNode } from 'react'
 
 const Schema = Block.extend({
   steps: z.array(Block.extend({ code: CodeBlock })),
 })
 
-type Step<Code> = { title: string; children: ReactNode; code: Code }
+type Step = { title: string; children: ReactNode; code: RawCode }
 
 /**
  * A row of step buttons with the selected step's code below.
@@ -20,20 +21,11 @@ type Step<Code> = { title: string; children: ReactNode; code: Code }
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function Spotlight(props: any) {
-  const { steps } = useMemo(() => parseProps(props, Schema) as { steps: Step<RawCode>[] }, [props])
-  const [highlighted, setHighlighted] = useState<Step<HighlightedCode>[] | null>(null)
+  const { steps } = useMemo(() => parseProps(props, Schema) as { steps: Step[] }, [props])
+  const raw = useMemo(() => steps.map(step => step.code), [steps])
+  const highlighting = useHighlighted(raw)
 
-  useEffect(() => {
-    let cancelled = false
-    Promise.all(steps.map((step) => highlight(step.code, 'github-from-css'))).then((codes) => {
-      if (!cancelled) setHighlighted(steps.map((step, i) => ({ ...step, code: codes[i] })))
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [steps])
-
-  if (!highlighted) {
+  if (highlighting.status === 'loading') {
     return (
       <div className="flex h-96 items-center justify-center">
         <div className="text-lg text-gray-500">Loading code...</div>
@@ -41,10 +33,12 @@ export function Spotlight(props: any) {
     )
   }
 
+  const codes = highlighting.status === 'ready' ? highlighting.codes : null
+
   return (
     <SelectionProvider className="full-bleed not-prose flex flex-col gap-4 px-4 sm:px-8">
       <div className="flex flex-wrap gap-2">
-        {highlighted.map((step, i) => (
+        {steps.map((step, i) => (
           <Selectable
             key={i}
             index={i}
@@ -58,21 +52,26 @@ export function Spotlight(props: any) {
           </Selectable>
         ))}
       </div>
-      <SpotlightCode steps={highlighted} />
+      <SpotlightCode raw={raw} codes={codes} />
     </SelectionProvider>
   )
 }
 
-function SpotlightCode({ steps }: { steps: Step<HighlightedCode>[] }) {
+/** The selected step's code; `codes` is null when highlighting failed. */
+function SpotlightCode({ raw, codes }: { raw: RawCode[]; codes: HighlightedCode[] | null }) {
   const [selectedIndex] = useSelectedIndex()
-  const code = (steps[selectedIndex] ?? steps[0]).code
+  const className = 'my-0 overflow-auto rounded-none p-4'
   return (
     <div className="overflow-hidden rounded-lg border border-primary-200 bg-[var(--ch-16)] shadow-md dark:border-primary-700/30">
-      <Pre
-        code={code}
-        handlers={[tokenTransitions, focus, mark]}
-        className="my-0 overflow-auto rounded-none p-4"
-      />
+      {codes ? (
+        <Pre
+          code={codes[selectedIndex] ?? codes[0]}
+          handlers={[tokenTransitions, focus, mark]}
+          className={className}
+        />
+      ) : (
+        <PlainCode code={raw[selectedIndex] ?? raw[0]} className={className} />
+      )}
     </div>
   )
 }

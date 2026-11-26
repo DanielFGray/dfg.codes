@@ -6,6 +6,7 @@ import { remarkCodeHike, recmaCodeHike } from "codehike/mdx";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time";
+import { remarkStrayBangFence } from "./src/plugins/remark-stray-bang-fence";
 import { articleMeta } from "./src/plugins/article-meta";
 import { applyCrossOriginHeaders } from "./server/cross-origin";
 import path from "path";
@@ -106,6 +107,8 @@ export default defineConfig(({ mode }) => {
           remarkFrontmatter,
           remarkMdxFrontmatter,
           remarkReadingTime,
+          // Before Code Hike, which rewrites the fences this plugin reads.
+          remarkStrayBangFence,
           [remarkCodeHike, chConfig],
         ],
         recmaPlugins: [[recmaCodeHike, chConfig]],

@@ -6,8 +6,7 @@ import { useLayoutEffect, useRef } from 'react'
  * Dims unfocused lines and ensures focused lines are visible when scrolling
  *
  * Usage in MDX:
- * ```js focus=2
- * // or with comment annotation:
+ * ```js
  * // !focus(1:3)
  * ```
  */
