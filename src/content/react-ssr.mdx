@@ -83,8 +83,9 @@ app.listen(port, () => {
 
 Combined with the configuration from my [babel-webpack](./babel-webpack) guide (copied below for completeness), you should have a way to generate static files from your client code, and now a way to serve them over http.
 
-<CH.Code>
-```javascript webpack.config.js
+<CodeWithTabs>
+
+```javascript !!tabs webpack.config.js
 const path = require('path')
 const MiniCssExtractPlugin = require('mini-css-extract-plugin')
 
@@ -118,15 +119,15 @@ module.exports = {
 
 ````
 
----
 
-```javascript babel.config.js
+```javascript !!tabs babel.config.js
 module.exports = {
   presets: ['@babel/preset-env', '@babel/preset-react'],
 }
 ````
 
-</CH.Code>
+
+</CodeWithTabs>
 
 Don't forget to install the build dependencies:
 
@@ -138,9 +139,10 @@ npm i -D webpack{,-cli} @babel/{core,preset-env,preset-react} {babel,css}-loader
 
 Now, let's add the React rendering logic:
 
-```javascript src/index.js focus=3:6,12:27
+```javascript src/index.js
 import path from 'path'
 import express from 'express'
+// !focus(1:4)
 import React from 'react'
 import ReactDOMServer from 'react-dom/server'
 import { StaticRouter as Router } from 'react-router-dom'
@@ -150,6 +152,7 @@ const port = process.env.PORT
 const app = express()
 
 app.use(express.static(path.resolve(__dirname, '../public')))
+// !focus(1:16)
 app.use((req, res) => {
   const routerCtx = {}
   const appHtml = ReactDOMServer.renderToString(
@@ -187,16 +190,18 @@ PORT=8000 npx babel-node -x .js,.jsx ./src/index.js
 
 Currently our response isn't including any script or style tags. The best way I know how to solve this, is to ask webpack for [the list of assets it created](https://webpack.js.org/concepts/manifest/), which the [`webpackManifestPlugin`](https://github.com/danethurber/webpack-manifest-plugin) can help us with:
 
-<CH.Code>
-```bash terminal
+<CodeWithTabs>
+
+```bash !!tabs terminal
 npm i -D webpack-manifest-plugin
 ```
----
-```javascript webpack.config.js focus=1,5:18
+```javascript !!tabs webpack.config.js
+// !focus
 const ManifestPlugin = require('webpack-manifest-plugin')
 
 module.exports = {
   plugins: [
+    // !focus(1:14)
     new ManifestPlugin({
       writeToFileEmit: true,
       seed: () => ({ assets: { scripts: [], styles: [] } }),
@@ -215,17 +220,19 @@ module.exports = {
 }
 
 ````
-</CH.Code>
+
+</CodeWithTabs>
 
 Now we have a file containing the list of assets webpack generated, we can use this to specify our css and js dependencies in our html response:
 
-```javascript src/index.js bg=7,23:27,30:32
+```javascript src/index.js
 import path from 'path'
 import express from 'express'
 import React from 'react'
 import ReactDOMServer from 'react-dom/server'
 import { StaticRouter as Router } from 'react-router-dom'
 import App from './client/App.jsx'
+// !mark
 import { assets } from '../public/manifest.json'
 
 const port = process.env.PORT
@@ -241,6 +248,8 @@ app.use((req, res) => {
     </Router>
   )
   const html = ReactDOMServer.renderToStaticMarkup(
+    // !mark(2:6)
+    // !mark(9:11)
     <html>
       <head>
         {assets.styles.map(p => (
@@ -274,7 +283,7 @@ In order for React to attach event handlers to the existing DOM nodes, we have a
 
 We can add some integration with react-router and send status codes and redirects at the server level:
 
-```javascript src/index.js bg=8:9
+```javascript src/index.js
 app.use((req, res) => {
   const routerCtx = {}
   const appHtml = ReactDOMServer.renderToString(
@@ -282,6 +291,7 @@ app.use((req, res) => {
       <App />
     </Router>
   )
+  // !mark(1:2)
   if (routerCtx.statusCode) res.status(routerCtx.statusCode)
   if (routerCtx.url) return res.redirect(routerCtx.url)
 
@@ -306,7 +316,7 @@ app.use((req, res) => {
 
 And now in our app we can add a `statusCode` if necessary:
 
-```javascript src/client/App.js bg=13:14
+```javascript src/client/App.js
 import React from 'react'
 import { Route, useParams } from 'react-router-dom'
 
@@ -319,6 +329,7 @@ function HelloName() {
   return <h3>Hello {name}</h3>
 }
 
+// !mark(1:2)
 function NotFound({ staticContext }) {
   if (staticContext) staticContext.statusCode = 404
   return <h1>404 not found</h1>
@@ -346,16 +357,19 @@ npm i react-helmet-async
 
 First in our client setup we have to add the `HelmetProvider`:
 
-```javascript src/client/index.js bg=4,10,14
+```javascript src/client/index.js
 import React from 'react'
 import ReactDOM from 'react-dom'
 import { BrowserRouter as Router } from 'react-router-dom'
+// !mark
 import { HelmetProvider } from 'react-helmet-async'
 
 import App from './App'
 
 function Init() {
   return (
+    // !mark
+    // !mark(5:5)
     <HelmetProvider>
       <Router>
         <App />
@@ -368,13 +382,17 @@ ReactDOM.hydrate(<Init />, document.querySelector('#root'))
 
 and then again in the server:
 
-```javascript src/index.js bg=1,5,7,11,16,20:22
+```javascript src/index.js
+// !mark
 import { HelmetProvider } from 'react-helmet-async'
 
 app.use((req, res) => {
   const routerCtx = {}
+  // !mark
   const helmetCtx = {}
   const appHtml = ReactDOMServer.renderToString(
+    // !mark
+    // !mark(5:5)
     <HelmetProvider context={helmetCtx}>
       <Router location={req.url} context={routerCtx}>
         <App />
@@ -384,8 +402,10 @@ app.use((req, res) => {
   if (routerCtx.statusCode) res.status(routerCtx.statusCode)
   if (routerCtx.url) return res.redirect(routerCtx.url)
 
+  // !mark
   const { helmet } = helmetCtx
   const html = ReactDOMServer.renderToStaticMarkup(
+    // !mark(3:5)
     <html>
       <head>
         {helmet.title.toComponent()}
@@ -409,9 +429,10 @@ app.use((req, res) => {
 
 Now we can update our app to have some common metadata on each page, and use different titles for each route:
 
-```javascript src/client/App.js bg=3,13:15,29:31
+```javascript src/client/App.js
 import React from 'react'
 import { Route, useParams } from 'react-router-dom'
+// !mark
 import { Helmet } from 'react-helmet-async'
 
 function Hello() {
@@ -421,6 +442,7 @@ function Hello() {
 function HelloName() {
   const { name } = useParams()
   return (
+    // !mark(2:4)
     <>
       <Helmet>
         <title>Hello {name}!</title>
@@ -437,6 +459,7 @@ function NotFound({ staticContext }) {
 
 export default function App() {
   return (
+    // !mark(2:4)
     <>
       <Helmet defaultTitle="appname" titleTemplate="appname | %s">
         <meta name="example" content="whatever" />
