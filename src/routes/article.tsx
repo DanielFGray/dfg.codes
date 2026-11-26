@@ -9,6 +9,7 @@ import { articleMeta } from '../lib/person-meta'
 import { ArticleLayout } from '../components/ArticleLayout'
 import { Code } from '../components/Code'
 import { CH, InlineScrollycoding } from '../components/Scrollycoding'
+import { CodeWithTabs } from '../components/CodeWithTabs'
 import { isValidElement, lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
 
 function slugify(text: string): string {
@@ -64,6 +65,7 @@ const mdxComponents: Record<string, any> = {
   Code,
   CH,
   Scrollycoding: InlineScrollycoding,
+  CodeWithTabs,
   Editor: withSuspense(LazyEditor),
   Adventure: withSuspense(LazyAdventure),
   AdventureCode: withSuspense(LazyAdventureCode),
