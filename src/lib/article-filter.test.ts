@@ -28,7 +28,7 @@ describe('filterByTags', () => {
   })
 
   it('lists only the tags the filtered articles carry', () => {
-    expect(filterByTags(articles, ['fp']).intersectingTags.sort()).toEqual(['fp', 'ts', 'vim'])
+    expect(filterByTags(articles, ['fp']).intersectingTags.toSorted()).toEqual(['fp', 'ts', 'vim'])
   })
 
   it('returns nothing, and no intersecting tags, when the selection matches no article', () => {

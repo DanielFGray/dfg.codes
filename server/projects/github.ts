@@ -112,7 +112,7 @@ export class GitHub extends Context.Service<
 
       return repos
         .filter(repo => !repo.fork && !repo.archived)
-        .sort((a, b) => b.stargazers_count - a.stargazers_count)
+        .toSorted((a, b) => b.stargazers_count - a.stargazers_count)
     }).pipe(Effect.withSpan('GitHub.fetchRepos'))
 
     const fetchReposGraphql = Effect.gen(function* () {

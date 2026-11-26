@@ -112,7 +112,7 @@ export default function BackendHosting() {
   const column = columns.find(id => id === sortDescriptor.column) ?? 'name'
   const sortedPlans = useMemo(
     () =>
-      [...backendPlans].sort((a, b) =>
+      backendPlans.toSorted((a, b) =>
         comparePlans(a, b, column, sortDescriptor.direction ?? 'ascending'),
       ),
     [column, sortDescriptor.direction],

@@ -25,13 +25,13 @@ const listed = [hobby, vultr]
 test('ascending price sorts $2.5 before $10', () => {
   expect(comparePlans(vultr, hobby, 'price', 'ascending')).toBeLessThan(0)
   expect(
-    [...listed].sort((a, b) => comparePlans(a, b, 'price', 'ascending')).map(plan => plan.price),
+    listed.toSorted((a, b) => comparePlans(a, b, 'price', 'ascending')).map(plan => plan.price),
   ).toEqual(['$2.5', '$10'])
 })
 
 test('descending price reverses the numeric order', () => {
   expect(comparePlans(hobby, vultr, 'price', 'descending')).toBeLessThan(0)
   expect(
-    [...listed].sort((a, b) => comparePlans(a, b, 'price', 'descending')).map(plan => plan.price),
+    listed.toSorted((a, b) => comparePlans(a, b, 'price', 'descending')).map(plan => plan.price),
   ).toEqual(['$10', '$2.5'])
 })
