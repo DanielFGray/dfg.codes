@@ -139,7 +139,7 @@ export function InlineConsole({ code, autorun, horizontal }: InlineConsoleProps)
             fontSize: 11,
             fontFamily: "system-ui, sans-serif",
             background: "var(--editor-accent)",
-            color: "#fff",
+            color: "var(--color-on-accent)",
             border: "none",
             borderRadius: 3,
             cursor: "pointer",

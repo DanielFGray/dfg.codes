@@ -25,7 +25,7 @@ export function Pick({ dimension, label }: { dimension: string; label?: string }
           onClick={() => setChoice(dimension, opt)}
           className={`rounded-full px-3 py-1 text-sm font-medium transition-colors ${
             current === opt
-              ? 'bg-blue-600 text-white shadow-sm'
+              ? 'bg-accent text-on-accent shadow-sm'
               : 'bg-primary-100 text-primary-700 hover:bg-primary-200 dark:bg-primary-800 dark:text-primary-300 dark:hover:bg-primary-700'
           }`}
         >
