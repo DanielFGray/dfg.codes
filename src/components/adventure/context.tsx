@@ -1,4 +1,5 @@
-import { createContext, useContext, useCallback, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useCallback, useMemo, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 import { StickyPicker } from './StickyPicker'
 
 type DimensionDef = Record<string, string[]>
@@ -20,10 +21,7 @@ export function useAdventure() {
   return ctx
 }
 
-function readChoicesFromUrl(dimensions: DimensionDef): Record<string, string> {
-  const params = typeof window !== 'undefined'
-    ? new URLSearchParams(window.location.search)
-    : new URLSearchParams()
+function choicesFromSearch(dimensions: DimensionDef, params: URLSearchParams): Record<string, string> {
   const result: Record<string, string> = {}
   for (const [dim, options] of Object.entries(dimensions)) {
     const fromUrl = params.get(dim)
@@ -32,18 +30,11 @@ function readChoicesFromUrl(dimensions: DimensionDef): Record<string, string> {
   return result
 }
 
-function writeChoicesToUrl(choices: Record<string, string>) {
-  const url = new URL(window.location.href)
-  for (const [dim, value] of Object.entries(choices)) {
-    url.searchParams.set(dim, value)
-  }
-  window.history.replaceState(window.history.state, '', url.toString())
-}
-
 /**
  * Provides dimension state for a "choose your adventure" post.
- * Choices are stored in URL search params so they're linkable and survive refresh.
- * Uses replaceState instead of React Router navigation to avoid scroll reset.
+ * Choices are derived from the router's search params, so the server render and the
+ * browser agree, deep links work, and Back/Forward restore earlier choices. A pick
+ * replaces the current entry and keeps the scroll position; other params stay.
  */
 export function Adventure({
   dimensions,
@@ -52,17 +43,21 @@ export function Adventure({
   dimensions: DimensionDef
   children: ReactNode
 }) {
-  const [choices, setChoices] = useState(() => readChoicesFromUrl(dimensions))
+  const [searchParams, setSearchParams] = useSearchParams()
+  const choices = useMemo(() => choicesFromSearch(dimensions, searchParams), [dimensions, searchParams])
 
   const setChoice = useCallback(
     (dimension: string, value: string) => {
-      setChoices(prev => {
-        const next = { ...prev, [dimension]: value }
-        writeChoicesToUrl(next)
-        return next
-      })
+      setSearchParams(
+        prev => {
+          const next = new URLSearchParams(prev)
+          next.set(dimension, value)
+          return next
+        },
+        { replace: true, preventScrollReset: true },
+      )
     },
-    [],
+    [setSearchParams],
   )
 
   const value = useMemo(
