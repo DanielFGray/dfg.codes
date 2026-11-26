@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { Label, Tag, TagGroup, TagList, type Selection } from "react-aria-components";
 import clsx from "clsx";
 
@@ -7,9 +7,7 @@ import clsx from "clsx";
  * params of /blog, so a filter is a shareable URL and the back button walks filter
  * states. The React Aria TagGroup supplies multiple selection and keyboard behaviour.
  *
- * It navigates to /blog by path rather than editing the current search: scrolling
- * rewrites the address bar with `history.replaceState`, which the router does not see,
- * so the router's own location may still name another section.
+ * Filter changes push a location so Back restores the previous selection.
  */
 export function TagFilter({
   allTags,
@@ -21,6 +19,7 @@ export function TagFilter({
   intersectingTags: readonly string[];
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const onSelectionChange = (selection: Selection) => {
     const params = new URLSearchParams();
@@ -28,7 +27,7 @@ export function TagFilter({
       params.append("tag", String(key));
     }
     const search = params.size ? `?${params}` : "";
-    void navigate(`/blog${search}`, { preventScrollReset: true });
+    void navigate(`${location.pathname}${search}`, { preventScrollReset: true });
   };
 
   return (

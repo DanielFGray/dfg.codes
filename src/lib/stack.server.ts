@@ -2,8 +2,8 @@ import { getArticles, tagList } from "#src/lib/articles.js";
 import { loadProjects } from "#src/lib/projects.server.js";
 
 /**
- * The data behind the home stack. Every section route uses this loader, so the server
- * HTML of each one carries the project list and the article list.
+ * The data behind the home stack. Its layout loader shares the project and article
+ * lists across every section route.
  */
 export async function stackLoader() {
   const [articles, projects] = await Promise.all([

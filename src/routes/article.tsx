@@ -2,7 +2,6 @@ import { redirect } from 'react-router'
 import {
   getArticleMeta,
   getArticleImporter,
-  type ArticleMeta,
   type ArticleComponent,
 } from '../lib/articles'
 import { articleMeta } from '../lib/person-meta'
@@ -11,6 +10,7 @@ import { Code } from '../components/Code'
 import { InlineScrollycoding } from '../components/Scrollycoding'
 import { CodeWithTabs } from '../components/CodeWithTabs'
 import { Spotlight } from '../components/Spotlight'
+import type { Route } from './+types/article'
 import { isValidElement, lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
 
 function slugify(text: string): string {
@@ -102,32 +102,35 @@ function getArticleComponent(slug: string): LazyExoticComponent<ArticleComponent
 const COURSE_URL = 'https://dfg.rocks/courses/b923f9a1-ae77-4daa-b434-67a06a8435a9'
 const movedToCourse = new Set(['beginning-drums', 'rudimental-permutations'])
 
-export async function loader({ params }: { params: { slug: string } }) {
-  if (movedToCourse.has(params.slug)) {
+export async function loader({ params }: Route.LoaderArgs) {
+  const { slug } = params
+  if (!slug) {
+    throw new Response('Not Found', { status: 404 })
+  }
+  if (movedToCourse.has(slug)) {
     throw redirect(COURSE_URL, 301)
   }
-  const meta = await getArticleMeta(params.slug)
+  const meta = await getArticleMeta(slug)
   if (!meta) {
     throw new Response('Not Found', { status: 404 })
   }
   return { meta }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function clientLoader({ params, serverLoader }: any) {
+export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
   const data = await serverLoader()
-  await loadArticle(params.slug)
+  if (params.slug) await loadArticle(params.slug)
   return data
 }
 // Load MDX chunk before hydration so the client matches pre-rendered HTML
 clientLoader.hydrate = true as const
 
-export function meta({ loaderData }: { loaderData?: { meta: ArticleMeta } }) {
+export function meta({ loaderData }: Route.MetaArgs) {
   if (!loaderData) return [{ title: 'Not Found - Daniel F. Gray' }]
   return articleMeta(loaderData.meta)
 }
 
-export default function ArticlePage({ loaderData }: { loaderData: { meta: ArticleMeta } }) {
+export default function ArticlePage({ loaderData }: Route.ComponentProps) {
   const { meta } = loaderData
   const Content = getArticleComponent(meta.slug)
 
