@@ -34,9 +34,6 @@ export default {
     const slugs = getArticleSlugs();
     // The home stack's routes are not prerendered: their loader reads the project list
     // from the running server, which does not exist at build time.
-    return [
-      "/articles",
-      ...slugs.map((slug) => `/articles/${slug}`),
-    ];
+    return slugs.map((slug) => `/blog/${slug}`);
   },
 } satisfies Config;

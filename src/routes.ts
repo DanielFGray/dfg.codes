@@ -9,8 +9,8 @@ export default [
   route("uses", "./routes/stack/uses.tsx"),
   route("blog", "./routes/stack/blog.tsx"),
 
-  layout("./layouts/main.tsx", [
-    route("articles", "./routes/articles.tsx"),
-    route("articles/:slug", "./routes/article.tsx"),
-  ]),
+  // Articles used to live under /articles; the old addresses answer 301.
+  route("articles/:slug?", "./routes/legacy-articles.tsx"),
+
+  layout("./layouts/main.tsx", [route("blog/:slug", "./routes/article.tsx")]),
 ] satisfies RouteConfig;

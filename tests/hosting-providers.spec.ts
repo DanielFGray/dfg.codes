@@ -9,7 +9,7 @@ const DESCENDING_PRICES = ["$5", "$5", "$2.5", "$0", "$0", "$0", "$0", "$0", "$0
 
 // The hosting-providers table in the Backend FAQs article sorts its columns.
 test("the hosting table exposes aria-sort on every sortable header", async ({ page }) => {
-  await page.goto("/articles/backend-faq");
+  await page.goto("/blog/backend-faq");
 
   for (const label of ["platform", "type", "supported backends", "cheapest plans"]) {
     await expect(page.locator(HEADER(label))).toHaveAttribute("aria-sort");
@@ -19,7 +19,7 @@ test("the hosting table exposes aria-sort on every sortable header", async ({ pa
 });
 
 test("the hosting table sorts cheapest plans in both directions", async ({ page }) => {
-  await page.goto("/articles/backend-faq");
+  await page.goto("/blog/backend-faq");
   const header = page.locator(HEADER("cheapest plans"));
 
   await header.click();
