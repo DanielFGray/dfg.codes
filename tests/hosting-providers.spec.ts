@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { waitForHydration } from "./helpers";
+
 const TABLE = 'table[aria-label="Backend hosting providers"]';
 const HEADER = (label: string) => `${TABLE} thead th:has-text("${label}")`;
 const PRICES = `${TABLE} tbody td:nth-child(4)`;
@@ -22,6 +24,7 @@ test("the hosting table sorts cheapest plans in both directions", async ({ page 
   await page.goto("/blog/backend-faq");
   const header = page.locator(HEADER("cheapest plans"));
 
+  await waitForHydration(header);
   await header.click();
   await expect(header).toHaveAttribute("aria-sort", "ascending");
   await expect(page.locator(PRICES)).toHaveText(ASCENDING_PRICES);

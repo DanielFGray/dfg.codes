@@ -1,14 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { waitForHydration } from "./helpers";
+
 const path = "/blog/adventure-test";
 
-// The picker is server-rendered before hydration, so an early click does nothing:
-// retry the click until the URL changes.
 async function pick(page: Page, name: string) {
-  await expect(async () => {
-    await page.getByRole("button", { name, exact: true }).first().click();
-    expect(new URL(page.url()).searchParams.get("server")).toBe(name);
-  }).toPass();
+  const button = page.getByRole("button", { name, exact: true }).first();
+  await waitForHydration(button);
+  await button.click();
+  await expect(page).toHaveURL(new RegExp(`[?&]server=${name}(&|$)`));
 }
 
 test("a nondefault deep link selects its choice and keeps other params", async ({
