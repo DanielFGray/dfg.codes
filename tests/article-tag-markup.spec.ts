@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { toggleTag } from "./helpers";
+import { toggleTag, waitForHydration } from "./helpers";
 
 // A tag pill in an article header is a link inside a list
 // item. A <li> may not wrap an <a>, and a <ul> may hold nothing but <li>s, so the
@@ -38,34 +38,29 @@ const expectSharesRow = (label: Box, tag: Box) => {
   expect(tag.x).toBeGreaterThan(label.x + label.width);
 };
 
-// Hydration can replace a node mid-measure, and two separate reads can straddle a
-// layout change, so the label and every tag are read in one atomic evaluate; a null
-// result is a lost race, not a hidden element, and is measured again.
+// The label and every tag are read in one evaluate, so the two boxes come from the same
+// layout. The first tag must be hydrated first: hydration can replace nodes mid-measure.
 async function measureTagRow(
   page: import("@playwright/test").Page,
   labelText: string,
   tagSelector: string,
 ): Promise<{ label: Box; tags: Box[] } | null> {
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const boxes = await page.evaluate(
-      ([labelText, tagSelector]) => {
-        const read = (el: Element) => {
-          const { x, y, width, height } = el.getBoundingClientRect();
-          return { x, y, width, height };
-        };
-        const label = Array.from(document.querySelectorAll("span")).find(
-          (s) => s.textContent?.trim() === labelText,
-        );
-        const tags = Array.from(document.querySelectorAll(tagSelector));
-        if (!label || tags.length === 0) return null;
-        return { label: read(label), tags: tags.map(read) };
-      },
-      [labelText, tagSelector] as const,
-    );
-    if (boxes) return boxes;
-    await page.waitForTimeout(250);
-  }
-  return null;
+  await waitForHydration(page.locator(tagSelector).first());
+  return page.evaluate(
+    ([labelText, tagSelector]) => {
+      const read = (el: Element) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      const label = Array.from(document.querySelectorAll("span")).find(
+        (s) => s.textContent?.trim() === labelText,
+      );
+      const tags = Array.from(document.querySelectorAll(tagSelector));
+      if (!label || tags.length === 0) return null;
+      return { label: read(label), tags: tags.map(read) };
+    },
+    [labelText, tagSelector] as const,
+  );
 }
 
 // The filter's pills follow the "filter by:" label on one wrapping row, like the link
@@ -103,16 +98,8 @@ test("a dimmed tag is disabled and skipped by keyboard navigation", async ({ pag
   const disabled = page.locator('[role="row"][aria-disabled="true"]');
   await expect(disabled.first()).toBeVisible();
 
-  // The press can land while hydration replaces nodes and the pill has no box yet;
-  // retrying keeps the inert-press assertion deterministic.
-  for (let attempt = 0; ; attempt++) {
-    try {
-      await disabled.first().click({ force: true, timeout: 2000 });
-      break;
-    } catch (error) {
-      if (attempt === 4) throw error;
-    }
-  }
+  await waitForHydration(disabled.first());
+  await disabled.first().click({ force: true });
   await expect(page).toHaveURL(/\/blog\?tag=vim$/);
 
   // The tags the vim filter leaves enabled.

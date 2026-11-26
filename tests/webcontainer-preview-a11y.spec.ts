@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { waitForHydration } from "./helpers";
+
 // The WebContainer preview's terminal toggle and resize handle used to be
 // mouse-only divs (onClick and onMouseDown). These tests walk the real article
 // page and prove the keyboard paths: the toggle is a button with a disclosure
@@ -14,6 +16,7 @@ async function openPreview(page: Page) {
   // The editor auto-runs when it is the most visible one on the page, so Run
   // may already be gone; a press that races that auto-run is harmless.
   await run.or(toggle).waitFor();
+  await waitForHydration(run.or(toggle));
   try {
     await run.click({ timeout: 1_000 });
   } catch {

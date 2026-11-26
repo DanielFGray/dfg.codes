@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { tagRow, toggleTag } from "./helpers";
+import { tagRow, toggleTag, waitForHydration } from "./helpers";
 
 // The index filter is a RAC TagGroup in multiple selection mode: a tag toggles its
 // membership in the ?tag= search params, the article list ANDs the selected tags, and
@@ -37,20 +37,10 @@ test("selecting and clearing tags updates ?tag= and the filtered list", async ({
 test("a tag toggles selection from the keyboard", async ({ page }) => {
   await page.goto("/blog");
   const row = tagRow(page, "vim");
+  await waitForHydration(row);
 
-  // The first press can fall in the hydration window; retry until the URL answers.
-  for (let attempt = 0; attempt < 10; attempt++) {
-    await row.focus();
-    await page.keyboard.press("Space");
-    if (
-      await page
-        .waitForURL(/tag=vim/, { timeout: 1000 })
-        .then(() => true)
-        .catch(() => false)
-    ) {
-      break;
-    }
-  }
+  await row.focus();
+  await page.keyboard.press("Space");
   await expect(page).toHaveURL(/\/blog\?tag=vim$/);
   await expect(row).toHaveAttribute("aria-selected", "true");
 

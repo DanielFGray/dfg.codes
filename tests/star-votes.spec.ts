@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { waitForHydration } from "./helpers";
+
 // The star's vote coordination lives outside React, so it must keep running
 // after the component unmounts. These tests stub the likes API and assert the
 // write requests themselves: no two overlap, the last write carries the full
@@ -66,6 +68,7 @@ test("rapid clicks never overlap and the last write carries the final count", as
   await page.goto("/blog/vim-guide");
   await expect.poll(() => likes.likesGets).toBeGreaterThan(0);
 
+  await waitForHydration(star(page));
   await star(page).click();
   // The debounce fires after 1s; wait for the first write to be in flight.
   await expect.poll(() => likes.requestedVotes.length, { timeout: 5000 }).toBe(1);
@@ -89,6 +92,7 @@ test("a click navigated away from before the debounce is still sent", async ({ p
   await page.goto("/blog/vim-guide");
   await expect.poll(() => likes.likesGets).toBeGreaterThan(0);
 
+  await waitForHydration(star(page));
   await star(page).click();
   // Navigate away before the 1s debounce fires.
   await page.getByRole("link", { name: "Start" }).click();
@@ -103,6 +107,7 @@ test("a drain write is still sent when navigating before the response", async ({
   await page.goto("/blog/vim-guide");
   await expect.poll(() => likes.likesGets).toBeGreaterThan(0);
 
+  await waitForHydration(star(page));
   await star(page).click();
   // Wait for the first write to start; its response is delayed 800ms.
   await expect.poll(() => likes.requestedVotes.length, { timeout: 5000 }).toBe(1);
