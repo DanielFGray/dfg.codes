@@ -1,4 +1,4 @@
-import { Effect, Option, Schema } from "effect";
+import { Config, Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
@@ -63,15 +63,37 @@ const normalizeRedirect = (value: string | null | undefined) => {
   return value;
 };
 
-const configuredRootUrl = () => process.env.VITE_ROOT_URL;
+export class GitHubConfiguration extends Context.Service<
+  GitHubConfiguration,
+  {
+    readonly credentials: Option.Option<{
+      readonly clientId: string;
+      readonly clientSecret: Redacted.Redacted<string>;
+    }>;
+    readonly rootUrl: Option.Option<string>;
+  }
+>()("dfg.codes/auth/GitHubConfiguration", {
+  make: Effect.gen(function* () {
+    return {
+      credentials: yield* Config.all({
+        clientId: Config.String("GITHUB_CLIENT_ID"),
+        clientSecret: Config.Redacted("GITHUB_CLIENT_SECRET"),
+      }).pipe(Config.option),
+      rootUrl: yield* Config.String("VITE_ROOT_URL").pipe(Config.option),
+    };
+  }),
+}) {
+  static readonly layer = Layer.effect(this, this.make);
+}
 
-const requireGitHubConfiguration = Effect.suspend(() => {
-  const clientId = process.env.GITHUB_CLIENT_ID;
-  const clientSecret = process.env.GITHUB_CLIENT_SECRET;
-
-  return clientId && clientSecret
-    ? Effect.succeed({ clientId, clientSecret })
-    : Effect.fail(new OAuthFailed({ message: "GitHub OAuth is not configured" }));
+const requireGitHubConfiguration = Effect.gen(function* () {
+  const { credentials } = yield* GitHubConfiguration;
+  return yield* Effect.fromOption(credentials, () =>
+    new OAuthFailed({ message: "GitHub OAuth is not configured" }),
+  ).pipe(Effect.map(({ clientId, clientSecret }) => ({
+    clientId,
+    clientSecret: Redacted.value(clientSecret),
+  })));
 });
 
 /**
@@ -280,8 +302,10 @@ const fetchGitHubUser = Effect.fnUntraced(function* (accessToken: string) {
   } satisfies GitHubUser;
 });
 
-export const isGitHubAuthConfigured = () =>
-  Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET);
+export const isGitHubAuthConfigured = Effect.gen(function* () {
+  const { credentials } = yield* GitHubConfiguration;
+  return Option.isSome(credentials);
+});
 
 export const getDiscussionSessionCookie = () => sessionCookieName;
 
@@ -332,13 +356,13 @@ export const createGitHubAuthorizationRequest = Effect.fnUntraced(function* (
 export const createConfiguredGitHubAuthorizationUrl = Effect.fnUntraced(function* (
   redirectTo: string,
 ) {
-  const rootUrl = configuredRootUrl();
+  const { rootUrl } = yield* GitHubConfiguration;
 
-  if (!rootUrl) {
+  if (Option.isNone(rootUrl)) {
     return yield* new OAuthFailed({ message: "GitHub OAuth is not configured" });
   }
 
-  return yield* createGitHubAuthorizationRequest(rootUrl, redirectTo).pipe(
+  return yield* createGitHubAuthorizationRequest(rootUrl.value, redirectTo).pipe(
     Effect.map(({ url }) => url),
   );
 });

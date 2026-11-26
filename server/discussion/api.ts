@@ -21,6 +21,7 @@ import {
   getGitHubOAuthStateCookie,
   getGitHubOAuthStateCookieOptions,
   isGitHubAuthConfigured,
+  GitHubConfiguration,
   validateDiscussionSessionToken,
 } from "./auth.js";
 import { DiscussionRequestContextLayer, makeDiscussionRequestContext } from "./request-context.js";
@@ -38,6 +39,7 @@ const getRequestUrl = (request: HttpServerRequest.HttpServerRequest) =>
 const makeDiscussionServicesLayer = (
   request: HttpServerRequest.HttpServerRequest,
   client: SqlClient,
+  configuration: GitHubConfiguration["Service"],
 ) =>
   validateDiscussionSessionToken(request.cookies[getDiscussionSessionCookie()]).pipe(
     Effect.provideService(SqlClient, client),
@@ -53,21 +55,25 @@ const makeDiscussionServicesLayer = (
             ),
           ),
         ),
+        Layer.provide(Layer.succeed(GitHubConfiguration, configuration)),
       ),
     ),
   );
 
 const DiscussionServicesMiddlewareLive = Layer.effect(
   DiscussionServicesMiddleware,
-  Effect.map(
-    Effect.service(SqlClient),
-    (client) => (httpApp) =>
+  Effect.gen(function* () {
+    const client = yield* Effect.service(SqlClient);
+    const configuration = yield* GitHubConfiguration;
+
+    return (httpApp) =>
       Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
-        Effect.flatMap(makeDiscussionServicesLayer(request, client), (discussionLayer) =>
-          httpApp.pipe(Effect.provide(discussionLayer)),
+        Effect.flatMap(
+          makeDiscussionServicesLayer(request, client, configuration),
+          (discussionLayer) => httpApp.pipe(Effect.provide(discussionLayer)),
         ),
-      ),
-  ),
+      );
+  }),
 );
 
 const OAuthRoutesLive = HttpApiBuilder.group(DiscussionApi, "oauth", (handlers) =>
@@ -124,19 +130,16 @@ const OAuthRoutesLive = HttpApiBuilder.group(DiscussionApi, "oauth", (handlers) 
 const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, "discussion", (handlers) =>
   handlers
     .handle("getSession", () =>
-      Effect.service(AuthService).pipe(
-        Effect.flatMap((auth) =>
-          auth.getSession.pipe(
-            Effect.map(
-              (session) =>
-                new DiscussionSessionResponse({
-                  authAvailable: isGitHubAuthConfigured(),
-                  session: Option.getOrNull(session),
-                }),
-            ),
-          ),
-        ),
-      ),
+      Effect.gen(function* () {
+        const auth = yield* Effect.service(AuthService);
+        const authAvailable = yield* isGitHubAuthConfigured;
+        const session = yield* auth.getSession;
+
+        return new DiscussionSessionResponse({
+          authAvailable,
+          session: Option.getOrNull(session),
+        });
+      }),
     )
 
     .handle("getCommentStats", () =>

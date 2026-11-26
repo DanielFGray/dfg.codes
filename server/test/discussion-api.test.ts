@@ -1,10 +1,11 @@
 import { expect, layer } from "@effect/vitest";
 import pg from "pg";
-import { Effect } from "effect";
+import { Effect, Layer, Option, Redacted } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
 import { type HttpClient, HttpClientRequest } from "effect/http";
 
 import { newSession, serverOrigin, TestApi } from "./apiHarness.js";
+import { GitHubConfiguration } from "../discussion/auth.js";
 
 const randomHex = (bytes: number) =>
   Buffer.from(SecureRandom.randomBytesUnsafe(bytes)).toString("hex");
@@ -85,7 +86,19 @@ const createAuthenticatedFixture = Effect.gen(function* () {
 
 const sessionHeaders = (token: string) => ({ Cookie: `discussion_session=${token}` });
 
-layer(TestApi)("discussion API", (it) => {
+const TestApiWithGitHubConfiguration = TestApi.pipe(
+  Layer.provide(
+    Layer.succeed(GitHubConfiguration, {
+      credentials: Option.some({
+        clientId: "test-client-id",
+        clientSecret: Redacted.make("test-client-secret"),
+      }),
+      rootUrl: Option.none(),
+    }),
+  ),
+);
+
+layer(TestApiWithGitHubConfiguration)("discussion API", (it) => {
   it.effect("the session endpoint returns an anonymous session payload", () =>
     Effect.gen(function* () {
       const http = yield* newSession;
