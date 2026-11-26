@@ -1,18 +1,13 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router'
 import type { LinksFunction } from 'react-router'
 import { useLayoutEffect } from 'react'
+import { noFlashScript, syncDarkMode } from '#src/lib/theme.js'
 import stylesheet from './index.css?url'
 
 export const links: LinksFunction = () => [{ rel: 'stylesheet', href: stylesheet }]
 
 function DarkModeSync() {
-  useLayoutEffect(() => {
-    const isDarkMode =
-      window.localStorage.isDarkMode === 'true' ||
-      (window.localStorage.isDarkMode == null &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches)
-    document.documentElement.classList.toggle('dark', isDarkMode)
-  }, [])
+  useLayoutEffect(syncDarkMode, [])
   return null
 }
 
@@ -22,12 +17,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <script dangerouslySetInnerHTML={{
-          __html: `
-          let isDarkMode = window.localStorage.isDarkMode === 'true' ||
-            (window.localStorage.isDarkMode == null && window.matchMedia('(prefers-color-scheme: dark)').matches)
-          document.documentElement.classList.toggle('dark', isDarkMode)
-        ` }} />
+        <script dangerouslySetInnerHTML={{ __html: noFlashScript }} />
         <Meta />
         <Links />
       </head>

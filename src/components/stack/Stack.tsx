@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import clsx from "clsx";
 import type { ArticleMeta } from "#src/lib/articles.js";
 import type { Project } from "#src/services/projects.js";
 import { SplitScreen } from "./SplitScreen.js";
 import { About, Blog, Projects, Uses } from "./RailSections.js";
-import { nameOpacity, scrollOnClick, sectionAtLine } from "./scroll.js";
+import { SiteNav } from "#src/components/SiteNav.js";
+import { nameOpacity, sectionAtLine } from "./scroll.js";
 import { sections, type SectionId, type SectionRoute } from "./sections.js";
 
 export type StackData = {
@@ -41,7 +41,7 @@ export function Stack({ start, data }: { start: SectionRoute; data: StackData })
       <SplitScreen ref={splitRef} goTo={goTo} />
       {sections.map(({ id }) => id !== "start" && <Fragment key={id}>{content[id]}</Fragment>)}
       <FadingName ref={nameRef} />
-      <SectionNav current={current} goTo={goTo} />
+      <SiteNav stack={{ current, goTo }} />
     </div>
   );
 }
@@ -56,36 +56,6 @@ function FadingName({ ref }: { ref: React.Ref<HTMLDivElement> }) {
         Daniel F. Gray
       </h1>
     </div>
-  );
-}
-
-function SectionNav({
-  current,
-  goTo,
-}: {
-  current: SectionRoute;
-  goTo: (route: SectionRoute) => void;
-}) {
-  return (
-    <nav
-      aria-label="Sections"
-      className="fixed top-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] gap-3 rounded bg-stack-nav-bg px-3 py-1.5 text-[0.7rem] font-medium tracking-[0.14em] uppercase backdrop-blur sm:gap-4"
-    >
-      {sections.map((s) => (
-        <a
-          key={s.id}
-          href={s.route}
-          aria-current={s.route === current ? "true" : undefined}
-          onClick={scrollOnClick(goTo, s.route)}
-          className={clsx(
-            "hover:text-stack-accent",
-            s.route === current ? "text-stack-strong" : "text-stack-muted",
-          )}
-        >
-          {s.label}
-        </a>
-      ))}
-    </nav>
   );
 }
 
