@@ -64,7 +64,9 @@ const star = (page: Page) => page.getByRole("button", { name: /stars/ });
 test("rapid clicks never overlap and the last write carries the final count", async ({
   page,
 }) => {
-  const likes = await mockLikes(page);
+  // The first response is held for 3s, so the four clicks below all land while it is
+  // pending even on a loaded machine; a shorter hold lets a middle write through.
+  const likes = await mockLikes(page, 3000);
   await page.goto("/blog/vim-guide");
   await expect.poll(() => likes.likesGets).toBeGreaterThan(0);
 
