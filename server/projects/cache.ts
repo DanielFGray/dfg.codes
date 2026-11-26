@@ -1,4 +1,4 @@
-import { Cache, Duration, Effect, Exit, Layer } from "effect";
+import { Cache, Config, Duration, Effect, Exit, Layer } from "effect";
 
 import { ProjectsCache } from "../../src/services/projects.js";
 import { fetchRepos } from "./github.js";
@@ -17,8 +17,9 @@ import { fetchRepos } from "./github.js";
 export const ProjectsCacheLive = Layer.effect(
   ProjectsCache,
   Effect.gen(function* () {
+    const token = yield* Config.Redacted("GITHUB_TOKEN").pipe(Config.option);
     const cache = yield* Cache.makeWith(
-      () => fetchRepos,
+      () => fetchRepos(token),
       {
         capacity: 1,
         timeToLive: (exit) =>

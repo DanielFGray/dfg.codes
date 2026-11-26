@@ -29,6 +29,7 @@ import { query, withAuthContext } from "../db.js";
 import {
   createConfiguredGitHubAuthorizationUrl,
   deleteDiscussionSession,
+  GitHubConfiguration,
 } from "../discussion/auth.js";
 import {
   DiscussionRequestContext,
@@ -72,10 +73,14 @@ export const AuthServiceLive = Layer.effect(
   Effect.gen(function* () {
     const context = yield* DiscussionRequestContext;
     const client = yield* SqlClient;
+    const githubConfiguration = yield* GitHubConfiguration;
     return {
       getSession: Effect.succeed(context.session),
       requireSession: requireSession(context),
-      createGitHubAuthorizationUrl: createConfiguredGitHubAuthorizationUrl,
+      createGitHubAuthorizationUrl: (redirectTo: string) =>
+        createConfiguredGitHubAuthorizationUrl(redirectTo).pipe(
+          Effect.provideService(GitHubConfiguration, githubConfiguration),
+        ),
       signOut: Option.match(context.sessionCookieId, {
         onSome: (cookieId) =>
           deleteDiscussionSession(cookieId).pipe(Effect.provideService(SqlClient, client)),
