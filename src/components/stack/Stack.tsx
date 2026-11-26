@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useNavigationType } from "react-router";
 import type { ArticleMeta } from "#src/lib/articles.js";
 import type { ProjectEncoded } from "#src/services/projects.js";
 import { SplitScreen } from "./SplitScreen.js";
@@ -19,13 +20,13 @@ const SETTLE_MS = 120;
 
 /**
  * The home page: a split screen, then the content sections in `sections` order. Every section route
- * renders this same page; `start` only says which section the page opens at. The document
- * scrolls, and the address bar follows it (see `useStackScroll`).
+ * renders this same page; the router location names the section it opens at. The
+ * document scrolls, and the address bar follows it (see `useStackScroll`).
  */
-export function Stack({ start, data }: { start: SectionRoute; data: StackData }) {
+export function Stack({ data }: { data: StackData }) {
   const splitRef = useRef<HTMLElement>(null);
   const nameRef = useRef<HTMLDivElement>(null);
-  const { current, goTo } = useStackScroll(start);
+  const { current, goTo } = useStackScroll();
   useFadingName(splitRef, nameRef);
   const content: Record<Exclude<SectionId, "start">, React.ReactNode> = {
     about: <About />,
@@ -71,16 +72,22 @@ function FadingName({ ref }: { ref: React.Ref<HTMLDivElement> }) {
  * the Back button. The router's own `history.state` is kept so its scroll restoration
  * still finds this entry.
  */
-function useStackScroll(start: SectionRoute) {
+function useStackScroll() {
+  const location = useLocation();
+  const start = sections.find((section) => section.route === location.pathname)?.route ?? "/";
   const [current, setCurrent] = useState<SectionRoute>(start);
   const currentRef = useRef<SectionRoute>(start);
+  const navigationType = useNavigationType();
+  const navigate = useNavigate();
 
-  const commit = (route: SectionRoute) => {
+  const commit = (route: SectionRoute, replace = true) => {
     if (route === currentRef.current) return;
     currentRef.current = route;
     setCurrent(route);
-    // The query string stays: it holds the Blog filter (?tag=), which the page still shows.
-    window.history.replaceState(window.history.state, "", route + window.location.search);
+    void navigate(route + location.search, {
+      replace,
+      preventScrollReset: true,
+    });
   };
 
   const goTo = (route: SectionRoute) => {
@@ -89,14 +96,16 @@ function useStackScroll(start: SectionRoute) {
     document
       .getElementById(section?.id ?? "")
       ?.scrollIntoView({ behavior: smooth ? "smooth" : "instant", block: "start" });
-    commit(route);
+    commit(route, false);
   };
 
-  // The effect reads `commit` and `goTo` from the render it ran in; both only touch refs
-  // and setters, which are stable, so it does not need to re-run when they change.
+  // Route changes from Back or explicit navigation must align the document. A replace
+  // caused by scrolling already has the document at the right section.
   useEffect(() => {
-    if (window.scrollY === 0 && start !== "/") {
-      document.getElementById(sections.find((s) => s.route === start)?.id ?? "")?.scrollIntoView({
+    currentRef.current = start;
+    setCurrent(start);
+    if (navigationType !== "REPLACE" && start !== "/") {
+      document.getElementById(sections.find((section) => section.route === start)?.id ?? "")?.scrollIntoView({
         behavior: "instant",
         block: "start",
       });
@@ -120,7 +129,7 @@ function useStackScroll(start: SectionRoute) {
       window.removeEventListener("scroll", onScroll);
       clearTimeout(timer);
     };
-  }, [start]);
+  }, [start, navigationType]);
 
   return { current, goTo };
 }

@@ -15,6 +15,7 @@
       "node"
     ],
     "moduleResolution": "bundler",
+    "rootDirs": [".", "./.react-router/types"],
     "allowImportingTsExtensions": false,
     "resolveJsonModule": true,
     "isolatedModules": true,

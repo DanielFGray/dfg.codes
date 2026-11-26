@@ -1,17 +1,13 @@
-import { Stack } from "#src/components/stack/Stack.js";
 import { personMeta } from "#src/lib/person-meta.js";
-import { stackLoader } from "#src/lib/stack.server.js";
-import { useLoaderData } from "react-router";
+import type { Route } from "./+types/index";
 
-export const meta = () =>
+export const meta = (_args: Route.MetaArgs) =>
   personMeta({
     title: "Daniel F. Gray",
     description: "Software developer and music teacher based in Houston, Texas.",
     path: "/",
   });
 
-export const loader = stackLoader;
-
 export default function Home() {
-  return <Stack start="/" data={useLoaderData<typeof loader>()} />;
+  return null;
 }
