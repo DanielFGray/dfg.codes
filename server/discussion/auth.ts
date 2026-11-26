@@ -1,4 +1,14 @@
-import { Effect, Option, Schema } from "effect";
+import {
+  Config,
+  Context,
+  DateTime,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Schema,
+} from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
@@ -27,18 +37,21 @@ type ValidatedSession = {
 
 const sessionCookieName = "discussion_session";
 const oauthStateCookieName = "discussion_github_oauth";
-const sessionTtlMs = 1000 * 60 * 60 * 24 * 30;
-const oauthStateTtlSeconds = 60 * 10;
-const oauthStateTtlMs = oauthStateTtlSeconds * 1000;
+const sessionTtl = Duration.days(30);
+const oauthStateTtl = Duration.minutes(10);
+
+/** The Clock-backed instant `ttl` from now, as the platform `Date` that cookies and SQL take. */
+const deadline = (ttl: Duration.Duration) =>
+  DateTime.now.pipe(Effect.map((now) => DateTime.toDateUtc(DateTime.addDuration(now, ttl))));
 
 const base64UrlEncode = (value: string) => Buffer.from(value, "utf8").toString("base64url");
 
 const base64UrlDecode = (value: string) => Buffer.from(value, "base64url").toString("utf8");
 
 const hashSecret = (value: string) =>
-  Digest.Digest.use((digest) => digest.digestHex(Digest.sha256, new TextEncoder().encode(value))).pipe(
-    Effect.provide(Digest.layerWebCrypto),
-  );
+  Digest.Digest.use((digest) =>
+    digest.digestHex(Digest.sha256, new TextEncoder().encode(value)),
+  ).pipe(Effect.provide(Digest.layerWebCrypto));
 
 const randomHex = (bytes: number) =>
   Buffer.from(SecureRandom.randomBytesUnsafe(bytes)).toString("hex");
@@ -63,15 +76,40 @@ const normalizeRedirect = (value: string | null | undefined) => {
   return value;
 };
 
-const configuredRootUrl = () => process.env.VITE_ROOT_URL;
+export class GitHubConfiguration extends Context.Service<
+  GitHubConfiguration,
+  {
+    readonly credentials: Option.Option<{
+      readonly clientId: string;
+      readonly clientSecret: Redacted.Redacted<string>;
+    }>;
+    readonly rootUrl: Option.Option<string>;
+  }
+>()("dfg.codes/auth/GitHubConfiguration", {
+  make: Effect.gen(function* () {
+    return {
+      credentials: yield* Config.all({
+        clientId: Config.String("GITHUB_CLIENT_ID"),
+        clientSecret: Config.Redacted("GITHUB_CLIENT_SECRET"),
+      }).pipe(Config.option),
+      rootUrl: yield* Config.String("VITE_ROOT_URL").pipe(Config.option),
+    };
+  }),
+}) {
+  static readonly layer = Layer.effect(this, this.make);
+}
 
-const requireGitHubConfiguration = Effect.suspend(() => {
-  const clientId = process.env.GITHUB_CLIENT_ID;
-  const clientSecret = process.env.GITHUB_CLIENT_SECRET;
-
-  return clientId && clientSecret
-    ? Effect.succeed({ clientId, clientSecret })
-    : Effect.fail(new OAuthFailed({ message: "GitHub OAuth is not configured" }));
+const requireGitHubConfiguration = Effect.gen(function* () {
+  const { credentials } = yield* GitHubConfiguration;
+  return yield* Effect.fromOption(
+    credentials,
+    () => new OAuthFailed({ message: "GitHub OAuth is not configured" }),
+  ).pipe(
+    Effect.map(({ clientId, clientSecret }) => ({
+      clientId,
+      clientSecret: Redacted.value(clientSecret),
+    })),
+  );
 });
 
 /**
@@ -101,21 +139,16 @@ const readGitHubPayload = <A>(
     Effect.catch(oauthFailed(failureMessage)),
   );
 
-const encodeOAuthState = (state: GitHubOAuthState) => base64UrlEncode(JSON.stringify(state));
+const OAuthStateJson = Schema.fromJsonString(GitHubOAuthState);
 
-const decodeOAuthState = (cookieValue: string | undefined) => {
-  if (!cookieValue) {
-    return Option.none<GitHubOAuthState>();
-  }
+const encodeOAuthState = (state: GitHubOAuthState) =>
+  base64UrlEncode(Schema.encodeSync(OAuthStateJson)(state));
 
-  try {
-    return Option.some(
-      Schema.decodeUnknownSync(GitHubOAuthState)(JSON.parse(base64UrlDecode(cookieValue))),
-    );
-  } catch {
-    return Option.none<GitHubOAuthState>();
-  }
-};
+/** A missing or undecodable cookie is `None`: the callback reports it as a failed OAuth state. */
+const decodeOAuthState = (cookieValue: string | undefined) =>
+  cookieValue === undefined || cookieValue === ""
+    ? Option.none<GitHubOAuthState>()
+    : Schema.decodeOption(OAuthStateJson)(base64UrlDecode(cookieValue));
 
 const toAuthSession = (user: {
   readonly avatar_url: string | null;
@@ -162,13 +195,14 @@ const signInGitHubUser = Effect.fnUntraced(function* (githubUser: GitHubUser) {
   const cookieId = randomHex(24);
   const secret = randomHex(32);
   const secretHash = yield* hashSecret(secret);
+  const expiresAt = yield* deadline(sessionTtl);
   const user = yield* callSessionUserFunction("auth.sign_in_github", [
     githubUser.id,
     normalizeGitHubUsername(githubUser.login),
     githubUser.avatar_url,
     cookieId,
     secretHash,
-    new Date(Date.now() + sessionTtlMs),
+    expiresAt,
   ]);
 
   if (Option.isNone(user)) {
@@ -280,28 +314,36 @@ const fetchGitHubUser = Effect.fnUntraced(function* (accessToken: string) {
   } satisfies GitHubUser;
 });
 
-export const isGitHubAuthConfigured = () =>
-  Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET);
+export const isGitHubAuthConfigured = Effect.gen(function* () {
+  const { credentials } = yield* GitHubConfiguration;
+  return Option.isSome(credentials);
+});
 
 export const getDiscussionSessionCookie = () => sessionCookieName;
 
-export const getDiscussionSessionCookieOptions = (rootUrl: string) => ({
-  expires: new Date(Date.now() + sessionTtlMs),
-  httpOnly: true,
-  path: "/",
-  sameSite: "lax" as const,
-  secure: isSecureCookieOrigin(rootUrl),
-});
+export const getDiscussionSessionCookieOptions = (rootUrl: string) =>
+  deadline(sessionTtl).pipe(
+    Effect.map((expires) => ({
+      expires,
+      httpOnly: true,
+      path: "/",
+      sameSite: "lax" as const,
+      secure: isSecureCookieOrigin(rootUrl),
+    })),
+  );
 
 export const getGitHubOAuthStateCookie = () => oauthStateCookieName;
 
-export const getGitHubOAuthStateCookieOptions = (rootUrl: string) => ({
-  expires: new Date(Date.now() + oauthStateTtlMs),
-  httpOnly: true,
-  path: "/api/auth/github",
-  sameSite: "lax" as const,
-  secure: isSecureCookieOrigin(rootUrl),
-});
+export const getGitHubOAuthStateCookieOptions = (rootUrl: string) =>
+  deadline(oauthStateTtl).pipe(
+    Effect.map((expires) => ({
+      expires,
+      httpOnly: true,
+      path: "/api/auth/github",
+      sameSite: "lax" as const,
+      secure: isSecureCookieOrigin(rootUrl),
+    })),
+  );
 
 export const createGitHubAuthorizationRequest = Effect.fnUntraced(function* (
   rootUrl: string,
@@ -332,13 +374,13 @@ export const createGitHubAuthorizationRequest = Effect.fnUntraced(function* (
 export const createConfiguredGitHubAuthorizationUrl = Effect.fnUntraced(function* (
   redirectTo: string,
 ) {
-  const rootUrl = configuredRootUrl();
+  const { rootUrl } = yield* GitHubConfiguration;
 
-  if (!rootUrl) {
+  if (Option.isNone(rootUrl)) {
     return yield* new OAuthFailed({ message: "GitHub OAuth is not configured" });
   }
 
-  return yield* createGitHubAuthorizationRequest(rootUrl, redirectTo).pipe(
+  return yield* createGitHubAuthorizationRequest(rootUrl.value, redirectTo).pipe(
     Effect.map(({ url }) => url),
   );
 });
@@ -380,20 +422,18 @@ export const validateDiscussionSessionToken = Effect.fnUntraced(function* (
   }
 
   const secretHash = yield* hashSecret(parsed.secret);
-  const user = yield* callSessionUserFunction("auth.find_session", [
-    parsed.cookieId,
-    secretHash,
-  ]);
+  const user = yield* callSessionUserFunction("auth.find_session", [parsed.cookieId, secretHash]);
 
-  return Option.map(
-    user,
-    (found): ValidatedSession => ({ cookieId: parsed.cookieId, session: toAuthSession(found) }),
-  );
+  return Option.map(user, (found): ValidatedSession => ({
+    cookieId: parsed.cookieId,
+    session: toAuthSession(found),
+  }));
 });
 
-export const deleteDiscussionSession = (cookieId: string) =>
-  withVisitorRole(
+export const deleteDiscussionSession = Effect.fnUntraced(function* (cookieId: string) {
+  return yield* withVisitorRole(
     query.exec((db) =>
       db.selectNoFrom((eb) => eb.fn<unknown>("auth.sign_out", [eb.val(cookieId)]).as("signed_out")),
     ),
   );
+});

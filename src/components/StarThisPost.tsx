@@ -1,7 +1,8 @@
 import * as React from 'react'
-import debounce from 'lodash/debounce'
 import clsx from 'clsx'
-import { useGetLikes, useSendLike } from '#src/lib/comments.js'
+import { useQueryClient } from '@tanstack/react-query'
+import { useGetLikes } from '#src/lib/comments.js'
+import { getVoteController } from '#src/lib/vote-controller.js'
 
 // left click to increase
 // right click to decrease
@@ -15,42 +16,32 @@ const getColor = (clicks: number, maxClicks: number) =>
 
 export function StarPost({ slug }: { slug: string }) {
   const fetchLikes = useGetLikes(slug)
-  const [clicks, setClicks] = React.useState(0)
+  const queryClient = useQueryClient()
+  const controller = getVoteController(queryClient, slug)
+  // Outstanding intent lives in the controller so a write keeps running after
+  // this component unmounts.
+  const pending = React.useSyncExternalStore(
+    controller.subscribe,
+    controller.getSnapshot,
+    controller.getServerSnapshot,
+  )
+
   const starRef = React.useRef<SVGUseElement>(null)
+
   const maxClicks = fetchLikes.data?.max ?? DEFAULT_MAX_CLICKS
-  const totalStars = fetchLikes.data
-    ? fetchLikes.data.total - (fetchLikes.data.max - fetchLikes.data.available) + clicks
-    : 0
+  const confirmed = fetchLikes.data ? fetchLikes.data.max - fetchLikes.data.available : 0
+  const displayed = confirmed + pending
+  const totalStars = fetchLikes.data ? fetchLikes.data.total + pending : 0
 
-  React.useEffect(() => {
-    if (fetchLikes.data) {
-      setClicks(fetchLikes.data.max - fetchLikes.data.available)
-    }
-  }, [fetchLikes.data])
-
-  const sendLike = useSendLike(slug, {
-    onSuccess(data) {
-      setClicks(data.max - data.available)
-    },
-  })
-
-  const sendClicks = React.useRef(debounce((clicks: number) => sendLike.mutate(clicks), 1000))
-
-  function decFill() {
-    if (clicks > 0) {
-      setClicks(c => {
-        sendClicks.current(c - 1)
-        return c - 1
-      })
+  function incFill() {
+    if (fetchLikes.data && displayed < maxClicks) {
+      starRef.current?.classList.add('ping')
+      controller.click(1, confirmed, maxClicks)
     }
   }
-  function incFill() {
-    if (fetchLikes.data && clicks < maxClicks) {
-      starRef.current?.classList.add('ping')
-      setClicks(c => {
-        sendClicks.current(c + 1)
-        return c + 1
-      })
+  function decFill() {
+    if (displayed > 0) {
+      controller.click(-1, confirmed, maxClicks)
     }
   }
 
@@ -72,7 +63,7 @@ export function StarPost({ slug }: { slug: string }) {
         height="250"
         width="250"
         viewBox="0 0 24 24"
-        className={clsx('drop-shadow', getColor(clicks, maxClicks), clicks === maxClicks && 'spin')}
+        className={clsx('drop-shadow', getColor(displayed, maxClicks), displayed === maxClicks && 'spin')}
         aria-hidden="true"
       >
         <defs>
@@ -89,7 +80,7 @@ export function StarPost({ slug }: { slug: string }) {
             strokeWidth="2"
             className="transition-all duration-300 ease-out"
             style={{
-              clipPath: `inset(${100 - lerp(clicks, 0, maxClicks, 0, 100)}% 0% 0% 0%)`,
+              clipPath: `inset(${100 - lerp(displayed, 0, maxClicks, 0, 100)}% 0% 0% 0%)`,
             }}
           />
           <use xlinkHref="#starShape" strokeWidth="0.2" fill="none" stroke="currentColor" />

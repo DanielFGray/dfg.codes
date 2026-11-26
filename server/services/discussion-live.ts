@@ -29,6 +29,7 @@ import { query, withAuthContext } from "../db.js";
 import {
   createConfiguredGitHubAuthorizationUrl,
   deleteDiscussionSession,
+  GitHubConfiguration,
 } from "../discussion/auth.js";
 import {
   DiscussionRequestContext,
@@ -72,10 +73,17 @@ export const AuthServiceLive = Layer.effect(
   Effect.gen(function* () {
     const context = yield* DiscussionRequestContext;
     const client = yield* SqlClient;
+    const githubConfiguration = yield* GitHubConfiguration;
     return {
       getSession: Effect.succeed(context.session),
       requireSession: requireSession(context),
-      createGitHubAuthorizationUrl: createConfiguredGitHubAuthorizationUrl,
+      createGitHubAuthorizationUrl: Effect.fn("Auth.createGitHubAuthorizationUrl")(function* (
+        redirectTo: string,
+      ) {
+        return yield* createConfiguredGitHubAuthorizationUrl(redirectTo).pipe(
+          Effect.provideService(GitHubConfiguration, githubConfiguration),
+        );
+      }),
       signOut: Option.match(context.sessionCookieId, {
         onSome: (cookieId) =>
           deleteDiscussionSession(cookieId).pipe(Effect.provideService(SqlClient, client)),
@@ -87,12 +95,9 @@ export const AuthServiceLive = Layer.effect(
 
 export const RequestIdentityServiceLive = Layer.effect(
   RequestIdentityService,
-  Effect.map(
-    DiscussionRequestContext,
-    (context): RequestIdentityServiceShape => ({
-      getActorId: requireSession(context).pipe(Effect.map(({ user }) => user.user_id)),
-    }),
-  ),
+  Effect.map(DiscussionRequestContext, (context): RequestIdentityServiceShape => ({
+    getActorId: requireSession(context).pipe(Effect.map(({ user }) => user.user_id)),
+  })),
 );
 
 export const CommentsServiceLive = Layer.effect(
@@ -102,8 +107,8 @@ export const CommentsServiceLive = Layer.effect(
     const authed = authedBy(context, yield* SqlClient);
 
     return {
-      getThreadedComments: (slug: ArticleSlug) =>
-        authed(
+      getThreadedComments: Effect.fn("Comments.getThreadedComments")(function* (slug: ArticleSlug) {
+        return yield* authed(
           query.one(ThreadedCommentsRow, (db) =>
             db.selectNoFrom((eb) =>
               eb
@@ -111,7 +116,8 @@ export const CommentsServiceLive = Layer.effect(
                 .as("threaded_comments"),
             ),
           ),
-        ).pipe(Effect.map((row) => row.threaded_comments)),
+        ).pipe(Effect.map((row) => row.threaded_comments));
+      }),
 
       getCommentStats: authed(
         query.one(CommentStatsRow, (db) =>
@@ -131,10 +137,10 @@ export const CommentsServiceLive = Layer.effect(
         ),
       ).pipe(Effect.map((row) => row.top_posts)),
 
-      createComment: (input: CreateCommentInput) =>
-        Effect.flatMap(requireSession(context), (session) =>
-          authed(
-            query.one(CreatedCommentRow, (db) =>
+      createComment: Effect.fn("Comments.createComment")(function* (input: CreateCommentInput) {
+        const session = yield* requireSession(context);
+        const created = yield* authed(
+          query.one(CreatedCommentRow, (db) =>
               db
                 .insertInto("comments")
                 .values({
@@ -145,27 +151,27 @@ export const CommentsServiceLive = Layer.effect(
                 })
                 .returning(["comment_id", "body", "created_at"]),
             ),
-          ).pipe(
-            // A foreign key failure on this insert means the parent comment is missing.
-            onSqlState({
-              "23503": () =>
-                new ParentCommentNotFound({ message: "The parent comment does not exist" }),
-            }),
-            Effect.map((row) => ({
-              body: row.body,
-              children: [],
-              comment_id: row.comment_id,
-              created_at: row.created_at.toISOString(),
-              user: session.user,
-            })),
-          ),
-        ),
+        ).pipe(
+          // A foreign key failure on this insert means the parent comment is missing.
+          onSqlState({
+            "23503": () =>
+              new ParentCommentNotFound({ message: "The parent comment does not exist" }),
+          }),
+        );
+        return {
+          body: created.body,
+          children: [],
+          comment_id: created.comment_id,
+          created_at: created.created_at.toISOString(),
+          user: session.user,
+        };
+      }),
 
-      deleteComment: (commentId: number) =>
-        Effect.flatMap(requireSession(context), (session) =>
-          authed(
-            Effect.gen(function* () {
-              const deleted = yield* query.maybe(DeletedCommentRow, (db) =>
+      deleteComment: Effect.fn("Comments.deleteComment")(function* (commentId: number) {
+        const session = yield* requireSession(context);
+        return yield* authed(
+          Effect.gen(function* () {
+            const deleted = yield* query.maybe(DeletedCommentRow, (db) =>
                 db
                   .updateTable("comments")
                   .set((eb) => ({ deleted_at: eb.fn("now", []) }))
@@ -175,34 +181,34 @@ export const CommentsServiceLive = Layer.effect(
                   .returning("comment_id"),
               );
 
-              if (Option.isSome(deleted)) {
-                return;
-              }
+            if (Option.isSome(deleted)) {
+              return;
+            }
 
-              const comment = yield* query.maybe(CommentOwnerRow, (db) =>
+            const comment = yield* query.maybe(CommentOwnerRow, (db) =>
                 db
                   .selectFrom("comments")
                   .select(["comment_id", "user_id", "deleted_at"])
                   .where("comment_id", "=", commentId),
               );
 
-              if (Option.isNone(comment)) {
-                return yield* new CommentNotFound({ message: "The comment does not exist" });
-              }
+            if (Option.isNone(comment)) {
+              return yield* new CommentNotFound({ message: "The comment does not exist" });
+            }
 
-              if (comment.value.user_id !== session.user.user_id) {
-                return yield* new Forbidden({
-                  message: "You are not allowed to delete this comment",
-                  reason: "access_denied",
-                });
-              }
-
-              return yield* new CommentAlreadyDeleted({
-                message: "The comment has already been deleted",
+            if (comment.value.user_id !== session.user.user_id) {
+              return yield* new Forbidden({
+                message: "You are not allowed to delete this comment",
+                reason: "access_denied",
               });
-            }),
-          ),
-        ),
+            }
+
+            return yield* new CommentAlreadyDeleted({
+              message: "The comment has already been deleted",
+            });
+          }).pipe(Effect.withSpan("Comments.deleteComment.transaction")),
+        );
+      }),
     } satisfies CommentsServiceShape;
   }),
 );
@@ -214,17 +220,18 @@ export const PostLikesServiceLive = Layer.effect(
     const authed = authedBy(context, yield* SqlClient);
 
     return {
-      getLikes: (slug) =>
-        authed(
+      getLikes: Effect.fn("PostLikes.getLikes")(function* (slug) {
+        return yield* authed(
           query.one(LikesRow("get_likes"), (db) =>
             db.selectNoFrom((eb) =>
               eb.fn<typeof Likes.Encoded>("get_likes", [eb.val(slug)]).as("get_likes"),
             ),
           ),
-        ).pipe(Effect.map((row) => row.get_likes)),
+        ).pipe(Effect.map((row) => row.get_likes));
+      }),
 
-      sendLike: (input) =>
-        authed(
+      sendLike: Effect.fn("PostLikes.sendLike")(function* (input) {
+        return yield* authed(
           query.one(LikesRow("like_post"), (db) =>
             db.selectNoFrom((eb) =>
               eb
@@ -241,7 +248,8 @@ export const PostLikesServiceLive = Layer.effect(
             "23514": () => new InvalidVoteCount({ message: "Votes must stay between 0 and 10" }),
           }),
           Effect.map((row) => row.like_post),
-        ),
+        );
+      }),
     } satisfies PostLikesServiceShape;
   }),
 );

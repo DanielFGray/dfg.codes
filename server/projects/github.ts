@@ -1,17 +1,21 @@
-import { Effect, Schema } from "effect";
+import { Effect, Option, Redacted, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
 import { GitHubError, RepoInfo } from "../../src/services/projects.js";
 
 const GitHubUser = "DanielFGray";
 
-/** `process.env.GITHUB_TOKEN` when set; the REST endpoint works without one. */
-const githubToken = Effect.sync(() => process.env.GITHUB_TOKEN);
-
-const baseHeaders = (token: string | undefined, extra: Record<string, string> = {}) => ({
+/** The REST endpoint works without a token, but a token raises the rate limit. */
+const baseHeaders = (
+  token: Option.Option<Redacted.Redacted<string>>,
+  extra: Record<string, string> = {},
+) => ({
   Accept: "application/vnd.github+json",
   "User-Agent": "dfg.codes",
-  ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  ...Option.match(token, {
+    onNone: () => ({}),
+    onSome: (value) => ({ Authorization: `Bearer ${Redacted.value(value)}` }),
+  }),
   ...extra,
 });
 
@@ -29,9 +33,9 @@ const readStatus = (response: { readonly status: number }) =>
  * (60 req/hr/IP unauthenticated). Forks and archived repos are dropped because
  * the projects section never advertises them.
  */
-export const fetchRepos = Effect.gen(function* () {
-  const token = yield* githubToken;
-
+export const fetchRepos = Effect.fn("GitHub.fetchRepos")(function* (
+  token: Option.Option<Redacted.Redacted<string>>,
+) {
   const response = yield* HttpClient.execute(
     HttpClientRequest.get(
       `https://api.github.com/users/${GitHubUser}/repos?per_page=100&type=public`,
@@ -113,11 +117,12 @@ const GraphqlReposResponse = Schema.Struct({
  * `GITHUB_TOKEN` (or `gh auth token`) before calling. Forks and archives are
  * excluded in the query itself.
  */
-export const fetchReposGraphql = Effect.gen(function* () {
-  const token = yield* githubToken;
-  if (!token) {
-    return yield* failed("GitHub GraphQL requires GITHUB_TOKEN");
-  }
+export const fetchReposGraphql = Effect.fn("GitHub.fetchReposGraphql")(function* (
+  token: Option.Option<Redacted.Redacted<string>>,
+) {
+  yield* Effect.fromOption(token, () =>
+    new GitHubError({ message: "GitHub GraphQL requires GITHUB_TOKEN" }),
+  );
 
   const response = yield* HttpClient.execute(
     HttpClientRequest.post("https://api.github.com/graphql").pipe(

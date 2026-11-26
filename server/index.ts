@@ -11,6 +11,7 @@ import {
 } from "effect/http";
 import { ApiLive } from "./discussion/api.js";
 import { DatabaseLive } from "./db.js";
+import { GitHubConfiguration } from "./discussion/auth.js";
 import { CrossOriginHeadersLive, DiscussionNotFoundLive, getRequestPathname } from "./routes.js";
 
 type RuntimePaths = {
@@ -161,6 +162,9 @@ const runtimeLayer = Layer.mergeAll(
   ),
 );
 
-const serverLayer = HttpRouter.serve(app).pipe(Layer.provide(DatabaseLive));
+const serverLayer = HttpRouter.serve(app).pipe(
+  Layer.provide(DatabaseLive),
+  Layer.provide(GitHubConfiguration.layer),
+);
 
 NodeRuntime.runMain(Layer.launch(serverLayer).pipe(Effect.provide(runtimeLayer)));
