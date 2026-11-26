@@ -84,11 +84,13 @@ const OAuthRoutesLive = HttpApiBuilder.group(DiscussionApi, "oauth", (handlers) 
 
         return createGitHubAuthorizationRequest(rootUrl, query.redirect).pipe(
           Effect.flatMap((authorization) =>
-            HttpServerResponse.setCookie(
-              HttpServerResponse.redirect(authorization.url.toString()),
-              getGitHubOAuthStateCookie(),
-              authorization.stateCookieValue,
-              getGitHubOAuthStateCookieOptions(rootUrl),
+            Effect.flatMap(getGitHubOAuthStateCookieOptions(rootUrl), (options) =>
+              HttpServerResponse.setCookie(
+                HttpServerResponse.redirect(authorization.url.toString()),
+                getGitHubOAuthStateCookie(),
+                authorization.stateCookieValue,
+                options,
+              ),
             ).pipe(Effect.orDie),
           ),
         );
@@ -106,17 +108,24 @@ const OAuthRoutesLive = HttpApiBuilder.group(DiscussionApi, "oauth", (handlers) 
           request.cookies[getGitHubOAuthStateCookie()],
         ).pipe(
           Effect.flatMap((completed) =>
-            HttpServerResponse.setCookie(
-              HttpServerResponse.redirect(completed.redirect),
-              getDiscussionSessionCookie(),
-              completed.token,
+            Effect.all([
               getDiscussionSessionCookieOptions(rootUrl),
-            ).pipe(
-              Effect.flatMap((response) =>
-                HttpServerResponse.expireCookie(
-                  response,
-                  getGitHubOAuthStateCookie(),
-                  getGitHubOAuthStateCookieOptions(rootUrl),
+              getGitHubOAuthStateCookieOptions(rootUrl),
+            ]).pipe(
+              Effect.flatMap(([sessionOptions, stateOptions]) =>
+                HttpServerResponse.setCookie(
+                  HttpServerResponse.redirect(completed.redirect),
+                  getDiscussionSessionCookie(),
+                  completed.token,
+                  sessionOptions,
+                ).pipe(
+                  Effect.flatMap((response) =>
+                    HttpServerResponse.expireCookie(
+                      response,
+                      getGitHubOAuthStateCookie(),
+                      stateOptions,
+                    ),
+                  ),
                 ),
               ),
               Effect.orDie,
@@ -182,17 +191,17 @@ const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, "discussion", (
       Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
         Effect.service(AuthService).pipe(
           Effect.flatMap((auth) =>
-            auth
-              .signOut
-              .pipe(
-                Effect.flatMap(() =>
-                  HttpServerResponse.expireCookie(
-                    HttpServerResponse.jsonUnsafe({ success: true as const }),
-                    getDiscussionSessionCookie(),
-                    getDiscussionSessionCookieOptions(getRequestOrigin(request)),
-                  ).pipe(Effect.orDie),
+            auth.signOut.pipe(
+              Effect.flatMap(() => getDiscussionSessionCookieOptions(getRequestOrigin(request))),
+              Effect.flatMap((options) =>
+                HttpServerResponse.expireCookie(
+                  HttpServerResponse.jsonUnsafe({ success: true as const }),
+                  getDiscussionSessionCookie(),
+                  options,
                 ),
               ),
+              Effect.orDie,
+            ),
           ),
         ),
       ),
