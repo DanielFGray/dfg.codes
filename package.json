@@ -74,6 +74,7 @@
     "s-ago": "^2.2.0",
     "tailwind-variants": "^4.1.0",
     "unist-util-visit": "^5.0.0",
+    "yaml": "^2.9.1",
     "zod": "^4.2.1"
   },
   "devDependencies": {

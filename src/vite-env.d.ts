@@ -1,5 +1,10 @@
 /// <reference types="vite/client" />
 
+declare module 'virtual:article-meta' {
+  const articles: readonly import('./lib/article-meta').ArticleMeta[]
+  export default articles
+}
+
 declare module '*.mdx' {
   import type { ComponentType } from 'react'
 
@@ -10,8 +15,6 @@ declare module '*.mdx' {
     tags?: string[]
     category?: string
   }
-  export const readingTime: number | undefined
-  export const wordCount: number | undefined
 
   const MDXComponent: ComponentType<{
     components?: Record<string, ComponentType<unknown>>
