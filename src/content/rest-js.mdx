@@ -115,7 +115,7 @@ curl localhost:3000
 
 A server that only responds with the same thing every time isn't very fun though. Let's make a new route that allows us to say hello when passed a name:
 
-```typescript ! src/index.ts
+```typescript src/index.ts
 const app = express()
 
 app.get('/', (req, res) => {
@@ -141,7 +141,7 @@ You should see "Hello foo!"
 
 To get the above change working, you first have to stop the server and then restart it again, which can get fairly annoying after a few changes. `tsx` has a built-in watch mode that will restart automatically when files change:
 
-```jsonc ! package.json
+```jsonc package.json
   "scripts": {
     // !mark
     "dev": "tsx watch src/index.ts",
@@ -287,7 +287,7 @@ Now let's wire up our database to our server!
 
 Going back to our `src/index.ts`, let's import our new movies module and make a route to use the `list` method:
 
-```typescript ! src/index.ts
+```typescript src/index.ts
 import express from 'express'
 // !mark
 import * as movies from './movies'
@@ -326,7 +326,7 @@ app.use(express.json())
 
 This parses incoming requests with JSON bodies and makes the parsed data available as `req.body`. Now we can add a route that responds to `POST` requests:
 
-```typescript ! src/index.ts
+```typescript src/index.ts
 import express from 'express'
 import * as movies from './movies'
 
@@ -374,7 +374,7 @@ We only have the first two, so let's finish it up and add the others.
 
 Back in our `src/movies.ts` let's add two more functions:
 
-```typescript ! src/movies.ts
+```typescript src/movies.ts
 import { db } from './db'
 
 export async function create(title: string, released: number) {
@@ -411,7 +411,7 @@ export async function del(id: number) {
 ```
 Back in `src/index.ts` we need to make two more routes:
 
-```typescript ! src/index.ts
+```typescript src/index.ts
 import express from 'express'
 import * as movies from './movies'
 

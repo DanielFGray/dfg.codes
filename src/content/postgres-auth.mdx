@@ -23,7 +23,7 @@ npm i postgres zod express express-session morgan npm-run-all
 export PORT=3000
 ```
 
-```jsonc ! package.json
+```jsonc package.json
 {
   "scripts": {
     // !mark(1:2)
@@ -378,7 +378,7 @@ main()
 
 </CodeWithTabs>
 
-```jsonc ! package.json
+```jsonc package.json
 {
   "scripts": {
     // !focus(1:6)
@@ -450,7 +450,7 @@ create table app_public.posts (
 
 now that we have a `posts` table we can update our application code and store our posts in it
 
-```js ! server/index.mjs
+```js server/index.mjs
 import express from 'express'
 import session from 'express-session'
 import morgan from 'morgan'
