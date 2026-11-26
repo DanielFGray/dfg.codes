@@ -415,9 +415,10 @@ export const validateDiscussionSessionToken = Effect.fnUntraced(function* (
   );
 });
 
-export const deleteDiscussionSession = (cookieId: string) =>
-  withVisitorRole(
+export const deleteDiscussionSession = Effect.fnUntraced(function* (cookieId: string) {
+  return yield* withVisitorRole(
     query.exec((db) =>
       db.selectNoFrom((eb) => eb.fn<unknown>("auth.sign_out", [eb.val(cookieId)]).as("signed_out")),
     ),
   );
+});
