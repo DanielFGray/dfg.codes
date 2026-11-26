@@ -29,7 +29,7 @@ export function SplitScreen({
           Full-stack developer. TypeScript, React, Node, PostgreSQL, and Linux.
         </p>
         <a
-          className="rounded bg-code-accent px-7 py-2.5 font-sans text-sm font-medium text-white"
+          className="rounded bg-code-accent px-7 py-2.5 font-sans text-sm font-medium text-code-bg"
           href="/blog"
           onClick={scrollOnClick(goTo, "/blog")}
         >

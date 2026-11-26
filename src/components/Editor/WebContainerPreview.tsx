@@ -287,7 +287,7 @@ export function WebContainerPreview({
               fontSize: 13,
               fontFamily: 'system-ui, sans-serif',
               background: 'var(--editor-accent)',
-              color: '#fff',
+              color: 'var(--color-on-accent)',
               border: 'none',
               borderRadius: 6,
               cursor: 'pointer',
@@ -365,7 +365,7 @@ export function WebContainerPreview({
                 <div
                   key={i}
                   style={{
-                    color: line.type === 'stderr' ? '#ff6b6b' : line.type === 'system' ? 'var(--syntax-string)' : 'var(--editor-text)',
+                    color: line.type === 'stderr' ? 'var(--terminal-stderr)' : line.type === 'system' ? 'var(--terminal-system)' : 'var(--editor-text)',
                     whiteSpace: 'pre-wrap', wordBreak: 'break-all',
                   }}
                 >

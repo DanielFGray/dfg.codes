@@ -228,7 +228,7 @@ export function Comment({
                 }}
               >
                 <TrashIcon
-                  className="h-4 w-4 text-primary-400 hover:text-red-600 dark:hover:text-red-400"
+                  className="h-4 w-4 text-primary-400 hover:text-danger"
                   aria-hidden="true"
                 />
               </button>
@@ -392,7 +392,7 @@ const CommentForm = forwardRef(function CommentForm(
               <button
                 type="button"
                 onClick={() => logout.mutate()}
-                className="inline-flex items-center rounded-md border border-transparent bg-transparent px-4 py-2 text-sm font-medium text-primary-700 shadow-sm outline outline-1 outline-red-200 hover:bg-red-600 hover:text-red-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 disabled:opacity-50 dark:text-white dark:outline-red-900 dark:ring-offset-primary-800 dark:hover:outline-red-500"
+                className="inline-flex items-center rounded-md border border-transparent bg-transparent px-4 py-2 text-sm font-medium text-primary-700 shadow-sm outline outline-1 outline-danger-soft hover:bg-danger hover:text-on-danger focus:outline-none focus:ring-2 focus:ring-danger focus:ring-offset-2 disabled:opacity-50 dark:text-white dark:outline-danger-soft dark:ring-offset-primary-800 dark:hover:outline-danger"
                 disabled={logout.isPending}
               >
                 {logout.isPending ? 'logging out...' : 'log out'}

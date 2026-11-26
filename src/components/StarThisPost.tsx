@@ -8,7 +8,7 @@ import { useGetLikes, useSendLike } from '#src/lib/comments.js'
 
 const DEFAULT_MAX_CLICKS = 10
 
-const colors = ['text-yellow-200', 'text-yellow-300', 'text-yellow-400', 'text-yellow-500']
+const colors = ['text-star-1', 'text-star-2', 'text-star-3', 'text-star-4']
 
 const getColor = (clicks: number, maxClicks: number) =>
   colors[Math.floor(lerp(clicks, 0, maxClicks, 0, colors.length - 1))]

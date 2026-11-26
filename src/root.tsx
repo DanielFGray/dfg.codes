@@ -22,7 +22,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Meta />
         <Links />
       </head>
-      <body className="flex h-full bg-zinc-100 antialiased dark:bg-zinc-900">
+      <body className="flex h-full bg-primary-100 antialiased dark:bg-primary-900">
         <DarkModeSync />
         {children}
         <ScrollRestoration />

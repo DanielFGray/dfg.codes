@@ -28,7 +28,7 @@ export function Spotlight(props: any) {
   if (highlighting.status === 'loading') {
     return (
       <div className="flex h-96 items-center justify-center">
-        <div className="text-lg text-gray-500">Loading code...</div>
+        <div className="text-lg text-primary-500">Loading code...</div>
       </div>
     )
   }
@@ -43,9 +43,9 @@ export function Spotlight(props: any) {
             key={i}
             index={i}
             selectOn={['click']}
-            className="cursor-pointer rounded-md border border-zinc-700 bg-zinc-900 px-4 py-2 text-zinc-300 transition-colors hover:bg-zinc-800 data-[selected=true]:border-secondary-400 data-[selected=true]:text-white"
+            className="cursor-pointer rounded-md border border-primary-700 bg-primary-900 px-4 py-2 text-primary-300 transition-colors hover:bg-primary-800 data-[selected=true]:border-secondary-400 data-[selected=true]:text-primary-50"
           >
-            <div className="prose prose-sm dark:prose-invert">
+            <div className="prose prose-sm prose-invert">
               {step.title}
               {step.children}
             </div>

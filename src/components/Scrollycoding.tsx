@@ -47,7 +47,7 @@ function ScrollycodingInner({ steps }: { steps: Step[] }) {
   if (highlighting.status === 'loading') {
     return (
       <div className="flex h-96 items-center justify-center">
-        <div className="text-lg text-gray-500">Loading code...</div>
+        <div className="text-lg text-primary-500">Loading code...</div>
       </div>
     )
   }
@@ -62,14 +62,14 @@ function ScrollycodingInner({ steps }: { steps: Step[] }) {
             key={i}
             index={i}
             selectOn={['click', 'scroll']}
-            className="mb-24 rounded border-l-4 border-gray-300 bg-gray-100 px-5 py-2 data-[selected=true]:border-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:data-[selected=true]:border-blue-400"
+            className="mb-24 rounded border-l-4 border-primary-300 bg-primary-100 px-5 py-2 data-[selected=true]:border-secondary-500 dark:border-primary-600 dark:bg-primary-800 dark:data-[selected=true]:border-secondary-400"
           >
             <h2 className="mt-4 text-xl">{step.title}</h2>
             <div>{step.children}</div>
           </Selectable>
         ))}
       </div>
-      <div className="w-[40vw] max-w-xl bg-gray-100 dark:bg-gray-800">
+      <div className="w-[40vw] max-w-xl bg-primary-100 dark:bg-primary-800">
         <div className="sticky top-16 overflow-auto">
           <CodePanel raw={raw} codes={codes} />
         </div>

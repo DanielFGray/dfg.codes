@@ -3,7 +3,7 @@ import { AnnotationHandler, InnerLine } from 'codehike/code'
 export const mark: AnnotationHandler = {
   name: 'mark',
   AnnotatedLine: ({ annotation, ...props }) => {
-    const color = annotation.query || 'rgb(14 165 233)'
+    const color = annotation.query || 'var(--accent)'
     return (
       <div
         className="flex"
@@ -17,7 +17,7 @@ export const mark: AnnotationHandler = {
     )
   },
   Inline: ({ annotation, children }) => {
-    const color = annotation?.query || 'rgb(14 165 233)'
+    const color = annotation?.query || 'var(--accent)'
     return (
       <span
         className="-mx-0.5 rounded px-0.5 py-0"

@@ -22,11 +22,11 @@ export function EditorPlaceholder({
 
   return (
     <div
-      className="editor-placeholder overflow-hidden rounded-lg border border-zinc-200 bg-zinc-900 dark:border-zinc-700"
+      className="editor-placeholder overflow-hidden rounded-lg border border-editor-border bg-editor-subtle"
       style={{ height: heightStyle }}
     >
       {/* Header with file tabs and panel indicators */}
-      <div className="flex items-center justify-between border-b border-zinc-700 bg-zinc-800 px-2">
+      <div className="flex items-center justify-between border-b border-editor-border bg-editor-subtle px-2">
         {/* File tabs */}
         <div className="flex">
           {rawFiles.map(file => (
@@ -35,8 +35,8 @@ export function EditorPlaceholder({
               onClick={() => setActiveTab(file.path)}
               className={`px-3 py-2 text-xs font-medium transition-colors ${
                 activeTab === file.path
-                  ? 'border-b-2 border-blue-500 text-white'
-                  : 'text-zinc-400 hover:text-zinc-200'
+                  ? 'border-b-2 border-editor-accent text-editor-text'
+                  : 'text-editor-muted hover:text-editor-text'
               }`}
             >
               {file.path.replace(/^\//, '')}
@@ -45,7 +45,7 @@ export function EditorPlaceholder({
         </div>
 
         {/* Panel indicators */}
-        <div className="flex items-center gap-2 text-xs text-zinc-500">
+        <div className="flex items-center gap-2 text-xs text-editor-muted">
           {showBrowser && (
             <span className="flex items-center gap-1">
               <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -82,16 +82,16 @@ export function EditorPlaceholder({
       >
         {rawFiles.map(file => (
           <div key={file.path} className={activeTab === file.path ? 'block' : 'hidden'}>
-            <pre className="m-0 overflow-auto bg-zinc-900 p-4 text-sm leading-relaxed">
-              <code className={`language-${file.language} text-zinc-300`}>{file.code}</code>
+            <pre className="m-0 overflow-auto bg-editor-subtle p-4 text-sm leading-relaxed">
+              <code className={`language-${file.language} text-editor-text`}>{file.code}</code>
             </pre>
           </div>
         ))}
       </div>
 
       {/* Loading indicator */}
-      <div className="flex items-center justify-center border-t border-zinc-700 bg-zinc-800 px-3 py-2">
-        <div className="flex items-center gap-2 text-xs text-zinc-400">
+      <div className="flex items-center justify-center border-t border-editor-border bg-editor-subtle px-3 py-2">
+        <div className="flex items-center gap-2 text-xs text-editor-muted">
           <svg className="h-3 w-3 animate-spin" fill="none" viewBox="0 0 24 24">
             <circle
               className="opacity-25"

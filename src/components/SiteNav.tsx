@@ -24,7 +24,8 @@ export function SiteNav({ stack }: { stack?: StackScroll }) {
         const active = stack ? s.route === stack.current : isCurrent(s, pathname);
         const className = clsx(
           "hover:text-stack-accent",
-          active ? "text-stack-strong" : "text-stack-muted",
+          // The current item is in the accent.
+          active ? "text-stack-accent" : "text-stack-muted",
         );
         return stack ? (
           <a
