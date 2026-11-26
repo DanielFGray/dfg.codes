@@ -8,6 +8,7 @@ import { DatabaseLive } from "./db.js";
 import { DiscussionServicesLive } from "./discussion/api.js";
 import { DiscussionApiLive } from "./routes.js";
 import { GitHubConfiguration } from "./discussion/auth.js";
+import { OtlpLive } from "./tracing.js";
 
 const runtimeLayer = Layer.mergeAll(
   Logger.layer([Logger.consolePretty()]),
@@ -25,6 +26,7 @@ const serverLayer = HttpRouter.serve(DiscussionApiLive).pipe(
   Layer.provide(DiscussionServicesLive),
   Layer.provide(DatabaseLive),
   Layer.provide(GitHubConfiguration.layer),
+  Layer.provideMerge(OtlpLive),
 );
 
 NodeRuntime.runMain(Layer.launch(serverLayer).pipe(Effect.provide(runtimeLayer)));

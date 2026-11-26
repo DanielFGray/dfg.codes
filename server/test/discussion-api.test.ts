@@ -99,6 +99,32 @@ const TestApiWithGitHubConfiguration = TestApi.pipe(
 );
 
 layer(TestApiWithGitHubConfiguration)("discussion API", (it) => {
+  it.effect("page view beacons return empty success for valid, bot, and malformed payloads", () =>
+    Effect.gen(function* () {
+      const http = yield* newSession;
+      const pageView = {
+        path: "/blog",
+        previous_path: "",
+        time_on_page_ms: 1200,
+        visit_id: "123e4567-e89b-42d3-a456-426614174000",
+        referrer_host: "",
+      };
+      const cases = [
+        { body: pageView, userAgent: "Mozilla/5.0 Chrome/121.0.0.0 Safari/537.36" },
+        { body: pageView, userAgent: "Googlebot" },
+        { body: "not a page view", userAgent: "Mozilla/5.0 Firefox/122.0" },
+      ];
+
+      for (const { body, userAgent } of cases) {
+        const reply = yield* send(http, "POST", "/api/page-view", body, {
+          "user-agent": userAgent,
+        });
+        expect(reply.status).toBe(204);
+        expect(reply.body).toBe("");
+      }
+    }),
+  );
+
   it.effect("the session endpoint returns an anonymous session payload", () =>
     Effect.gen(function* () {
       const http = yield* newSession;
