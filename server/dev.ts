@@ -5,6 +5,7 @@ import { Config, Effect, Layer, Logger } from "effect";
 import { HttpRouter } from "effect/http";
 
 import { DatabaseLive } from "./db.js";
+import { DiscussionServicesLive } from "./discussion/api.js";
 import { DiscussionApiLive } from "./routes.js";
 import { GitHubConfiguration } from "./discussion/auth.js";
 
@@ -21,6 +22,7 @@ const runtimeLayer = Layer.mergeAll(
 );
 
 const serverLayer = HttpRouter.serve(DiscussionApiLive).pipe(
+  Layer.provide(DiscussionServicesLive),
   Layer.provide(DatabaseLive),
   Layer.provide(GitHubConfiguration.layer),
 );

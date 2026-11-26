@@ -9,7 +9,7 @@ import {
   HttpServerRequest,
   HttpServerResponse,
 } from "effect/http";
-import { ApiLive } from "./discussion/api.js";
+import { ApiLive, DiscussionServicesLive } from "./discussion/api.js";
 import { DatabaseLive } from "./db.js";
 import { GitHubConfiguration } from "./discussion/auth.js";
 import { CrossOriginHeadersLive, DiscussionNotFoundLive, getRequestPathname } from "./routes.js";
@@ -163,6 +163,7 @@ const runtimeLayer = Layer.mergeAll(
 );
 
 const serverLayer = HttpRouter.serve(app).pipe(
+  Layer.provide(DiscussionServicesLive),
   Layer.provide(DatabaseLive),
   Layer.provide(GitHubConfiguration.layer),
 );

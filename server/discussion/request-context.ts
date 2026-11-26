@@ -1,4 +1,5 @@
-import { Context, Layer, Option } from "effect";
+import { Unauthorized } from "@danielfgray/stompbox/http";
+import { Context, Effect, Option } from "effect";
 
 import type { AuthSession } from "../../src/services/discussion.js";
 
@@ -8,9 +9,15 @@ export interface RequestContextValue {
   readonly sessionCookieId: Option.Option<string>;
 }
 
-export const DiscussionRequestContext = Context.Service<RequestContextValue>(
-  "dfg.codes/DiscussionRequestContext",
-);
+/**
+ * The visitor's identity for one request.
+ *
+ * @perRequest: `DiscussionRequestContextMiddleware` provides it for each request.
+ */
+export class DiscussionRequestContext extends Context.Service<
+  DiscussionRequestContext,
+  RequestContextValue
+>()("dfg.codes/request-context/DiscussionRequestContext") {}
 
 export const makeDiscussionRequestContext = (
   headers: Headers | Readonly<Record<string, string>>,
@@ -22,5 +29,7 @@ export const makeDiscussionRequestContext = (
   sessionCookieId,
 });
 
-export const DiscussionRequestContextLayer = (context: RequestContextValue) =>
-  Layer.succeed(DiscussionRequestContext, context);
+/** The request's session, or `Unauthorized` when the visitor is signed out. */
+export const requireSession = Effect.flatMap(DiscussionRequestContext, ({ session }) =>
+  Effect.fromOption(session, () => new Unauthorized({ message: "A signed-in session is required" })),
+);
