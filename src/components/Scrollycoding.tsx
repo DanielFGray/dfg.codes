@@ -71,7 +71,9 @@ function ScrollycodingInner({ steps }: { steps: Step[] }) {
         )
       }
     }
-    highlightAll()
+    // An effect cannot return this promise. A failed highlight keeps the loading placeholder
+    // below and is reported as an unhandled rejection: this component has no error state.
+    void highlightAll()
     return () => {
       cancelled = true
     }

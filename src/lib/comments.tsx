@@ -10,7 +10,12 @@ import {
 import { Effect } from "effect";
 import { useRef } from "react";
 import { DiscussionApi } from "#src/services/discussion-api.js";
-import type { Comment, Likes } from "#src/services/discussion.js";
+import {
+  CreateCommentInput,
+  SendLikeInput,
+  type Comment,
+  type Likes,
+} from "#src/services/discussion.js";
 
 export type { Comment };
 
@@ -75,11 +80,14 @@ export function useCreateComment() {
   return useMutation({
     mutationKey: ["discussion", "new-comment"],
     mutationFn: (values: { slug: string; body: string; parent_id: number | null }) =>
-      Effect.runPromise(client.createComment({ payload: values })),
+      Effect.runPromise(client.createComment({ payload: new CreateCommentInput(values) })),
+    // Returned so the mutation stays pending until the refetches settle.
     onSuccess(_data, variables) {
-      queryClient.invalidateQueries({ queryKey: ["discussion", "comments", variables.slug] });
-      queryClient.invalidateQueries({ queryKey: ["discussion", "stats"] });
-      queryClient.invalidateQueries({ queryKey: ["discussion", "top-posts"] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["discussion", "comments", variables.slug] }),
+        queryClient.invalidateQueries({ queryKey: ["discussion", "stats"] }),
+        queryClient.invalidateQueries({ queryKey: ["discussion", "top-posts"] }),
+      ]);
     },
   });
 }
@@ -92,9 +100,11 @@ export function useDeleteComment(slug: string) {
     mutationFn: (comment_id: number) =>
       Effect.runPromise(client.deleteComment({ params: { commentId: comment_id } })),
     onSuccess() {
-      queryClient.invalidateQueries({ queryKey: ["discussion", "comments", slug] });
-      queryClient.invalidateQueries({ queryKey: ["discussion", "stats"] });
-      queryClient.invalidateQueries({ queryKey: ["discussion", "top-posts"] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["discussion", "comments", slug] }),
+        queryClient.invalidateQueries({ queryKey: ["discussion", "stats"] }),
+        queryClient.invalidateQueries({ queryKey: ["discussion", "top-posts"] }),
+      ]);
     },
   });
 }
@@ -106,8 +116,10 @@ export function useLogout() {
     mutationKey: ["discussion", "logout"],
     mutationFn: () => Effect.runPromise(client.signOut()),
     onSuccess() {
-      queryClient.invalidateQueries({ queryKey: ["discussion", "session"] });
-      queryClient.invalidateQueries({ queryKey: ["discussion", "comments"] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["discussion", "session"] }),
+        queryClient.invalidateQueries({ queryKey: ["discussion", "comments"] }),
+      ]);
     },
   });
 }
@@ -141,10 +153,7 @@ export function useSendLike(
     mutationFn: (clicks: number) =>
       Effect.runPromise(
         client.sendLike({
-          payload: {
-            post: slug,
-            requested_votes: clicks,
-          },
+          payload: new SendLikeInput({ post: slug, requested_votes: clicks }),
         }),
       ),
     onSuccess(data) {

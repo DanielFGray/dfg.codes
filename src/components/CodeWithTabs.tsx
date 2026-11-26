@@ -20,7 +20,9 @@ function CodeTabsClient({ tabs }: { tabs: RawCode[] }) {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all(tabs.map(tab => highlight(tab, 'github-dark'))).then(result => {
+    // An effect cannot return this promise. A failed highlight keeps the placeholder below and
+    // is reported as an unhandled rejection: this component has no error state.
+    void Promise.all(tabs.map(tab => highlight(tab, 'github-dark'))).then(result => {
       if (!cancelled) setHighlighted(result)
     })
     return () => { cancelled = true }
