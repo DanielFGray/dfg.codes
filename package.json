@@ -22,7 +22,7 @@
     "test:api": "ops dev db test -- node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --project api",
     "test": "run-s lint typecheck test:unit test:api test:e2e",
     "lint": "oxlint --type-aware && oxfmt --check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "react-router typegen && tsc --noEmit",
     "gm": "bun --env-file=.env -b graphile-migrate",
     "setup": "bun install && NOCONFIRM=1 run-s env:init db:ensure db:latest db:types",
     "db:up": "ops dev db up",
