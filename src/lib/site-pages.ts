@@ -17,8 +17,8 @@ export type SitePageId = SitePage['id']
 export const isCurrent = (page: Pick<SitePage, 'route'>, pathname: string): boolean =>
   pathname === page.route || (page.route !== '/' && pathname.startsWith(`${page.route}/`))
 
-/** A rail page's numeral and title, from its place in the nav: About is 01. */
-export const railLabel = (id: Exclude<SitePageId, 'home'>) => {
-  const index = sitePages.findIndex(p => p.id === id)
-  return { id, numeral: String(index).padStart(2, '0'), title: sitePages[index].label }
-}
+/** A rail page's id and title, from the nav. */
+export const railLabel = (id: Exclude<SitePageId, 'home'>) => ({
+  id,
+  title: sitePages.find(p => p.id === id)!.label,
+})

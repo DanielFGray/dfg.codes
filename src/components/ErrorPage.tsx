@@ -4,8 +4,8 @@ import { sitePages } from '#src/lib/site-pages.js'
 import { RailSection } from './RailSection.js'
 
 /**
- * A failed page in the rail look: the HTTP status as the numeral, a short label, one
- * sentence and a link to each page. `detail` (an error's message and stack) shows only
+ * A failed page in the rail look: the HTTP status as the heading, a short label and one
+ * sentence, and a link to each page. `detail` (an error's message and stack) shows only
  * when the caller passes it, which the root boundary does in development.
  */
 export function ErrorPage({
@@ -22,9 +22,11 @@ export function ErrorPage({
   return (
     // pt-16: the room the site layout leaves for the fixed nav.
     <div className="min-h-full w-full self-start bg-stack-bg pt-16 text-stack-text">
-      <RailSection id="error" numeral={String(status)} title={title}>
+      <RailSection id="error" title={String(status)}>
         <div className="max-w-prose space-y-8">
-          <p className="text-lg leading-relaxed">{message}</p>
+          <p className="text-lg leading-relaxed">
+            <strong className="text-stack-strong">{title}.</strong> {message}
+          </p>
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
             {sitePages.map(p => (
               <li key={p.id}>

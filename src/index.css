@@ -63,7 +63,6 @@
   --color-stack-strong: var(--stack-strong);
   --color-stack-muted: var(--stack-muted);
   --color-stack-faint: var(--stack-faint);
-  --color-stack-numeral: var(--stack-numeral);
   --color-stack-line: var(--stack-line);
   --color-stack-accent: var(--stack-accent);
   --color-stack-nav-bg: var(--stack-nav-bg);
@@ -266,7 +265,6 @@
   --stack-muted: var(--c-subtext1);
   /* subtext0 is 4.37:1 on Latte base, just under AA, so faint shares muted's subtext1. */
   --stack-faint: var(--c-subtext1);
-  --stack-numeral: var(--c-surface0);
   --stack-line: var(--c-surface0);
   --stack-accent: var(--accent);
   --stack-nav-bg: color-mix(in srgb, var(--c-base) 85%, transparent);
@@ -310,7 +308,6 @@
   --stack-strong: var(--c-text);
   --stack-muted: var(--c-subtext0);
   --stack-faint: var(--c-overlay2);
-  --stack-numeral: var(--c-surface1);
   --stack-line: var(--c-surface0);
   --stack-nav-bg: color-mix(in srgb, var(--c-base) 85%, transparent);
 }
