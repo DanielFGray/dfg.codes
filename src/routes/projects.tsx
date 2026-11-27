@@ -4,6 +4,7 @@ import { loadProjects } from '#src/lib/projects.server.js'
 import { railLabel } from '#src/lib/site-pages.js'
 import type { ProjectEncoded } from '#src/services/projects.js'
 import { RailSection, rail } from '#src/components/RailSection.js'
+import { GitHubIcon } from '#src/components/SocialIcons.js'
 import type { Route } from './+types/projects'
 
 export const meta = (_args: Route.MetaArgs) =>
@@ -65,13 +66,15 @@ function ProjectRow({ project }: { project: ProjectEncoded }) {
         ) : (
           <span className="text-stack-strong">{project.name}</span>
         )}
-        {project.liveUrl && project.repoUrl && (
-          <a
-            href={project.repoUrl}
-            className="ml-3 text-xs text-stack-faint hover:text-stack-accent"
-          >
-            source
-          </a>
+        {project.liveUrl && (
+          <IconLink href={project.liveUrl} label={`${project.name} live site`}>
+            <ExternalLinkIcon />
+          </IconLink>
+        )}
+        {project.repoUrl && (
+          <IconLink href={project.repoUrl} label={`${project.name} source on GitHub`}>
+            <GitHubIcon />
+          </IconLink>
         )}
       </div>
       <div className="text-sm text-stack-muted">
@@ -79,5 +82,35 @@ function ProjectRow({ project }: { project: ProjectEncoded }) {
         {facts && <span className={`mt-1 block text-xs ${rail.faint}`}>{facts}</span>}
       </div>
     </li>
+  )
+}
+
+function IconLink({
+  href,
+  label,
+  children,
+}: {
+  href: string
+  label: string
+  children: React.ReactElement
+}) {
+  return (
+    <a
+      href={href}
+      aria-label={label}
+      title={label}
+      className="ml-2 inline-flex size-4 align-[-0.125em] text-stack-faint hover:text-stack-accent [&>svg]:size-full [&>svg]:fill-current"
+    >
+      {children}
+    </a>
+  )
+}
+
+function ExternalLinkIcon() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M11 3a1 1 0 1 0 0 2h2.586l-6.293 6.293a1 1 0 1 0 1.414 1.414L15 6.414V9a1 1 0 1 0 2 0V4a1 1 0 0 0-1-1h-5Z" />
+      <path d="M5 5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3a1 1 0 1 0-2 0v3H5V7h3a1 1 0 0 0 0-2H5Z" />
+    </svg>
   )
 }
