@@ -6,9 +6,15 @@ import { tagButton, waitForHydration } from './helpers'
 // whose animations come from page-motion.css. A recorder wraps startViewTransition and
 // lists, for each transition, the moment on <html> and the view-transition pseudo-elements
 // that run an animation once they exist (`ready`). Under reduced motion that list must be
-// empty.
+// empty. It also keeps the first prose paragraph as the DOM holds it when the update
+// callback is done (`updateCallbackDone`): the browser captures the new view from that DOM.
 
-type Recorded = { moment: string | null; animations: string[] | null; finished: boolean }
+type Recorded = {
+  moment: string | null
+  animations: string[] | null
+  firstParagraph: string | null
+  finished: boolean
+}
 
 declare global {
   interface Window {
@@ -25,9 +31,14 @@ test.beforeEach(async ({ page }) => {
       const recorded: Recorded = {
         moment: document.documentElement.dataset.moment ?? null,
         animations: null,
+        firstParagraph: null,
         finished: false,
       }
       window.__transitions.push(recorded)
+      void transition.updateCallbackDone.then(() => {
+        recorded.firstParagraph =
+          document.querySelector('.article-prose p')?.textContent?.trim() ?? null
+      })
       void transition.ready.then(
         () => {
           // Only the moment's own animations: the tag filter's pills fade their opacity
@@ -84,6 +95,15 @@ test('a row opens its article with the title morph', async ({ page }) => {
   expect(open?.moment).toBe('open')
   expect(open?.animations).toContain('::view-transition-group(article-title)')
   expect(open?.animations).toContain('::view-transition-old(root)')
+})
+
+// The commit the open transition captures must hold the article body: a commit with an
+// empty body shows as an empty article in the crossfade.
+test('the open transition captures the article with its body', async ({ page }) => {
+  await openLastArticle(page)
+  const [open] = await finishedTransitions(page, 1)
+  expect(open?.moment).toBe('open')
+  expect(open?.firstParagraph).toBeTruthy()
 })
 
 for (const [how, leave] of [
