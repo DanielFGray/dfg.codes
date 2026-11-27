@@ -20,3 +20,9 @@ export const ArticleMeta = Schema.Struct({
   wordCount: Schema.Finite,
 })
 export type ArticleMeta = typeof ArticleMeta.Type
+
+/**
+ * One entry in an article's table of contents: an h2 or h3 and the id it renders with.
+ * The `remark-headings` plugin exports these from each MDX module as `headings`.
+ */
+export type TocEntry = { id: string; text: string; level: 2 | 3 }

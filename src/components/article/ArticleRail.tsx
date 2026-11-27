@@ -1,7 +1,6 @@
 import { Link, useViewTransitionState } from 'react-router'
 import { articlePath } from '#src/lib/article-paths.js'
-import { formatDate, type ArticleMeta } from '#src/lib/articles.js'
-import type { TocEntry } from './headings.js'
+import { formatDate, type ArticleMeta, type TocEntry } from '#src/lib/articles.js'
 import { TableOfContents } from './TableOfContents.js'
 import { ARTICLE_TITLE } from '#src/components/page-motion.js'
 
@@ -14,11 +13,11 @@ const faint = 'font-mono text-stack-faint'
  */
 export function ArticleRail({
   meta,
-  entries,
+  headings,
   activeId,
 }: {
   meta: ArticleMeta
-  entries: readonly TocEntry[]
+  headings: readonly TocEntry[]
   activeId: string | undefined
 }) {
   // Named only while a transition to or from this article runs, so it pairs with its row.
@@ -57,11 +56,11 @@ export function ArticleRail({
           </ul>
         </div>
       )}
-      <TableOfContents entries={entries} activeId={activeId} className="mt-8 hidden md:block" />
-      {entries.length > 0 && (
+      <TableOfContents headings={headings} activeId={activeId} className="mt-8 hidden md:block" />
+      {headings.length > 0 && (
         <details className="mt-6 md:hidden">
           <summary className={`${faint} cursor-pointer text-xs`}>contents</summary>
-          <TableOfContents entries={entries} activeId={activeId} className="mt-3" />
+          <TableOfContents headings={headings} activeId={activeId} className="mt-3" />
         </details>
       )}
     </header>

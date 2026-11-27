@@ -1,39 +1,39 @@
 import { clsx } from 'clsx'
 import type { MouseEvent } from 'react'
-import type { TocEntry } from './headings.js'
+import type { TocEntry } from '#src/lib/articles.js'
 
 /**
  * The article's h2 and h3 headings as links, with the section in view in the accent.
  * Renders nothing for an article without headings.
  */
 export function TableOfContents({
-  entries,
+  headings,
   activeId,
   className,
 }: {
-  entries: readonly TocEntry[]
+  headings: readonly TocEntry[]
   activeId: string | undefined
   className?: string
 }) {
-  if (entries.length === 0) return null
+  if (headings.length === 0) return null
   return (
     <nav aria-label="Contents" className={className}>
       <ul className="space-y-1.5 border-l border-stack-line">
-        {entries.map(entry => (
-          <li key={entry.id}>
+        {headings.map(heading => (
+          <li key={heading.id}>
             <a
-              href={`#${entry.id}`}
-              onClick={scrollToHeading(entry.id)}
-              aria-current={entry.id === activeId ? 'location' : undefined}
+              href={`#${heading.id}`}
+              onClick={scrollToHeading(heading.id)}
+              aria-current={heading.id === activeId ? 'location' : undefined}
               className={clsx(
                 '-ml-px block border-l py-0.5 leading-snug motion-safe:transition-colors',
-                entry.level === 3 ? 'pl-6 text-xs' : 'pl-3 text-sm',
-                entry.id === activeId
+                heading.level === 3 ? 'pl-6 text-xs' : 'pl-3 text-sm',
+                heading.id === activeId
                   ? 'border-stack-accent text-stack-accent'
                   : 'border-transparent text-stack-muted hover:text-stack-strong',
               )}
             >
-              {entry.text}
+              {heading.text}
             </a>
           </li>
         ))}

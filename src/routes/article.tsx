@@ -6,9 +6,9 @@ import { Code } from '../components/Code'
 import { InlineScrollycoding } from '../components/Scrollycoding'
 import { CodeWithTabs } from '../components/CodeWithTabs'
 import { Spotlight } from '../components/Spotlight'
-import { LinkedHeading } from '../components/article/headings'
+import { LinkedHeading, type HeadingProps } from '../components/article/headings'
 import type { Route } from './+types/article'
-import { lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
+import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react'
 
 // Lazy-loaded heavy components — only fetched when an article actually uses them
 const LazyEditor = lazy(() => import('../components/Editor'))
@@ -47,9 +47,9 @@ const mdxComponents: Record<string, any> = {
   AdventureCode: withSuspense(LazyAdventureCode),
   Pick: withSuspense(LazyPick),
   Variant: withSuspense(LazyVariant),
-  h2: (props: { children: ReactNode }) => <LinkedHeading as="h2" {...props} />,
-  h3: (props: { children: ReactNode }) => <LinkedHeading as="h3" {...props} />,
-  h4: (props: { children: ReactNode }) => <LinkedHeading as="h4" {...props} />,
+  h2: (props: HeadingProps) => <LinkedHeading as="h2" {...props} />,
+  h3: (props: HeadingProps) => <LinkedHeading as="h3" {...props} />,
+  h4: (props: HeadingProps) => <LinkedHeading as="h4" {...props} />,
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -86,10 +86,14 @@ export async function loader({ params }: Route.LoaderArgs) {
     throw redirect(COURSE_URL, 301)
   }
   const article = getArticleMeta(slug)
-  if (!article) {
+  const importer = getArticleImporter(slug)
+  if (!article || !importer) {
     throw new Response('Not Found', { status: 404 })
   }
-  return { meta: article }
+  // The table of contents is in the loader data, so the server HTML has it and the rail
+  // does not wait for the lazy article body.
+  const { headings } = await importer()
+  return { meta: article, headings }
 }
 
 export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
@@ -114,7 +118,7 @@ export default function ArticlePage({ loaderData }: Route.ComponentProps) {
   }
 
   return (
-    <ArticleLayout meta={article}>
+    <ArticleLayout meta={article} headings={loaderData.headings}>
       <Suspense fallback={null}>
         <Content components={mdxComponents} />
       </Suspense>
