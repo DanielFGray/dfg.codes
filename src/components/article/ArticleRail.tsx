@@ -1,0 +1,58 @@
+import { Link } from 'react-router'
+import { formatDate, type ArticleMeta } from '#src/lib/articles.js'
+import type { TocEntry } from './headings.js'
+import { TableOfContents } from './TableOfContents.js'
+
+const faint = 'font-mono text-stack-faint'
+
+/**
+ * The article's rail: a link back to the blog, the title, date and tags, and the table of
+ * contents. Sticky beside the prose from `md` up; on a phone it stacks above the prose and
+ * the contents fold into a disclosure.
+ */
+export function ArticleRail({
+  meta,
+  entries,
+  activeId,
+}: {
+  meta: ArticleMeta
+  entries: readonly TocEntry[]
+  activeId: string | undefined
+}) {
+  return (
+    <header className="pt-8 md:sticky md:top-0 md:max-h-dvh md:self-start md:overflow-y-auto md:py-12">
+      <Link to="/blog" className={`${faint} text-xs hover:text-stack-accent`}>
+        ← blog
+      </Link>
+      <h1 className="mt-6 text-2xl leading-tight font-semibold text-stack-strong">{meta.title}</h1>
+      <time dateTime={meta.date} className={`mt-4 block text-xs ${faint}`}>
+        {formatDate(meta.date)}
+      </time>
+      {meta.tags && meta.tags.length > 0 && (
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-3 font-mono text-xs">
+          <span className="text-stack-faint">tagged:</span>
+          {/* contents: the <li>s join the label's row, so the first tag follows the label. */}
+          <ul className="contents">
+            {meta.tags.map(tag => (
+              <li key={tag}>
+                <Link
+                  to={`/blog?tag=${encodeURIComponent(tag)}`}
+                  className="text-stack-muted hover:text-stack-accent"
+                >
+                  {tag}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <TableOfContents entries={entries} activeId={activeId} className="mt-8 hidden md:block" />
+      {entries.length > 0 && (
+        <details className="mt-6 md:hidden">
+          <summary className={`${faint} cursor-pointer text-xs`}>contents</summary>
+          <TableOfContents entries={entries} activeId={activeId} className="mt-3" />
+        </details>
+      )}
+    </header>
+  )
+}
