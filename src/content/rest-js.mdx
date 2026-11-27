@@ -39,7 +39,7 @@ app.listen(port, () => {
 })
 ```
 
-## !!steps Express is imported, then an instance is created and saved as `app`
+## !!steps Express is imported, then an instance is created and saved as app
 
 ```typescript ! src/index.ts
 // !focus(1:3)
@@ -58,7 +58,7 @@ app.listen(port, () => {
 })
 ```
 
-## !!steps `app.get()` tells the Express instance to listen for `GET` requests to the specified route; here it's just `/`. When this route is requested, the given callback is fired, in this case it sends the string "Hello world!" as a response
+## !!steps app.get() tells the Express instance to listen for GET requests to the specified route; here it's just /. When this route is requested, the given callback is fired, in this case it sends the string "Hello world!" as a response
 
 ```typescript ! src/index.ts
 import express from 'express'
@@ -76,7 +76,7 @@ app.listen(port, () => {
 })
 ```
 
-## !!steps `port` is declared as a variable which can be set from the environment, or otherwise defaults to `3000` if none is specified. Express then listens on that port, and after the server has finally started it uses `console.log` to print a message in the terminal
+## !!steps port is declared as a variable which can be set from the environment, or otherwise defaults to 3000 if none is specified. Express then listens on that port, and after the server has finally started it uses console.log to print a message in the terminal
 
 ```typescript ! src/index.ts
 import express from 'express'
