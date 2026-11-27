@@ -2,7 +2,7 @@ import { Link, useViewTransitionState } from 'react-router'
 import { articlePath } from '#src/lib/article-paths.js'
 import { formatDate, type ArticleMeta, type TocEntry } from '#src/lib/articles.js'
 import { TableOfContents } from './TableOfContents.js'
-import { ARTICLE_TITLE } from '#src/components/page-motion.js'
+import { ARTICLE_TITLE, useRouteMotion } from '#src/components/page-motion.js'
 
 const faint = 'font-mono text-stack-faint'
 
@@ -23,9 +23,14 @@ export function ArticleRail({
   // Named only while a transition to or from this article runs, so it pairs with its row.
   // w-fit below: the morph's box hugs the text, not the rail's width.
   const morphing = useViewTransitionState(articlePath(meta.slug))
+  const motion = useRouteMotion()
   return (
     <header className="pt-8 md:sticky md:top-0 md:max-h-dvh md:self-start md:overflow-y-auto md:py-12">
-      <Link to="/blog" viewTransition className={`${faint} text-xs hover:text-stack-accent`}>
+      <Link
+        to="/blog"
+        viewTransition={motion}
+        className={`${faint} text-xs hover:text-stack-accent`}
+      >
         ← blog
       </Link>
       <h1
@@ -46,7 +51,7 @@ export function ArticleRail({
               <li key={tag}>
                 <Link
                   to={`/blog?tag=${encodeURIComponent(tag)}`}
-                  viewTransition
+                  viewTransition={motion}
                   className="text-stack-muted hover:text-stack-accent"
                 >
                   {tag}

@@ -120,11 +120,33 @@ for (const [how, leave] of [
     const [ret] = await finishedTransitions(page, 1)
     expect(ret?.moment).toBe('return')
     expect(ret?.animations).toContain('::view-transition-group(article-title)')
-    // The stack lands at the Blog section's top; the row below the fold is brought on
-    // screen before the capture, so the heading has somewhere visible to land.
+    // Back restores the scroll; the rail link lands at the top, and the row below the fold
+    // is brought on screen before the capture, so the heading has somewhere visible to land.
     await expect(page.locator(`#blog a[href="${href}"]`)).toBeInViewport()
   })
 }
+
+test('a timeline post opens its article with the title morph', async ({ page }) => {
+  await page.goto('/')
+  const row = page.locator('main a[href^="/blog/"]').first()
+  await waitForHydration(row)
+  const href = (await row.getAttribute('href'))!
+  await row.click()
+  await page.waitForURL(`**${href}`)
+  const [open] = await finishedTransitions(page, 1)
+  expect(open?.moment).toBe('open')
+  expect(open?.animations).toContain('::view-transition-group(article-title)')
+})
+
+test('a nav link between two pages starts no transition', async ({ page }) => {
+  await page.goto('/blog')
+  const about = page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'About' })
+  await waitForHydration(about)
+  await about.click()
+  await page.waitForURL(/\/about$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'About' })).toBeVisible()
+  expect(await finishedTransitions(page, 0)).toEqual([])
+})
 
 test('a tag change reflows the rows and leaves the rest of the page live', async ({ page }) => {
   await page.goto('/blog')
@@ -157,7 +179,9 @@ test('the theme toggle wipes the new theme in', async ({ page }) => {
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' })
 
-  test('no moment runs an animation', async ({ page }) => {
+  // A transition with no animation would still capture the page and swallow clicks, so
+  // under reduced motion no moment starts one.
+  test('no moment starts a transition', async ({ page }) => {
     await openLastArticle(page)
     await waitForHydration(page.getByRole('link', { name: '← blog' }))
     await page.goBack()
@@ -165,16 +189,25 @@ test.describe('with reduced motion', () => {
     await waitForHydration(tagButton(page, 'vim'))
     await tagButton(page, 'vim').click()
     await expect(page).toHaveURL(/\?tag=vim$/)
+    await expect(tagButton(page, 'vim')).toHaveAttribute('aria-pressed', 'true')
 
-    const moments = await finishedTransitions(page, 3)
-    expect(moments.map(t => t.moment)).toEqual(['open', 'return', 'rows'])
-    for (const t of moments) expect(t.animations).toEqual([])
-
-    // The theme swaps without a transition at all.
     const toggle = page.getByRole('button', { name: 'Toggle dark mode' })
     const wasDark = await isDark(page)
     await toggle.click()
     expect(await isDark(page)).toBe(!wasDark)
+    expect(await finishedTransitions(page, 0)).toEqual([])
+
+    // Leaving an article by the rail: the back link, then a tag link.
+    await openLastArticle(page)
+    const back = page.getByRole('link', { name: '← blog' })
+    await waitForHydration(back)
+    await back.click()
+    await page.waitForURL(/\/blog$/)
+    await openLastArticle(page)
+    const railTag = page.locator('header a[href^="/blog?tag="]').first()
+    await waitForHydration(railTag)
+    await railTag.click()
+    await page.waitForURL(/\/blog\?tag=/)
     expect(await finishedTransitions(page, 0)).toEqual([])
   })
 })

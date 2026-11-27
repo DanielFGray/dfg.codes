@@ -11,6 +11,10 @@ export class Project extends S.Class<Project, { readonly brand: unique symbol }>
   language: S.NullOr(S.String),
   liveUrl: S.NullOr(S.String),
   repoUrl: S.NullOr(S.String),
+  /** When the GitHub repository was created; null for a project with no public repository. */
+  createdAt: S.NullOr(S.DateTimeUtcFromString),
+  /** The repository's last push; null with no public repository, or one never pushed to. */
+  pushedAt: S.NullOr(S.DateTimeUtcFromString),
 }) {}
 
 export const ProjectList = S.Array(Project)
@@ -29,7 +33,8 @@ export const RepoInfo = S.Struct({
   homepage: S.NullOr(S.String),
   fork: S.Boolean,
   archived: S.Boolean,
-  pushed_at: S.NullOr(S.String),
+  created_at: S.DateTimeUtcFromString,
+  pushed_at: S.NullOr(S.DateTimeUtcFromString),
 })
 
 export type RepoInfo = S.Schema.Type<typeof RepoInfo>

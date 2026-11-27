@@ -57,8 +57,15 @@ export async function loader({ params }: Route.LoaderArgs) {
   return { meta: article, headings }
 }
 
-// A client navigation loads the article chunk with the data, so the page commits with
-// its body. Hydration needs no client loader: the page reads the module itself.
+/**
+ * On a client navigation, loads the article chunk with the data, so the page commits with
+ * its body.
+ *
+ * It does not run on hydration (no `clientLoader.hydrate`): the page reads the module
+ * itself. A hydrating clientLoader would make the router treat the first load as a
+ * navigation that ends when the chunk arrives, and ScrollRestoration would then put back
+ * the scroll position saved when it began, undoing any scroll made before.
+ */
 export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
   const { slug } = params
   const [data] = await Promise.all([serverLoader(), slug ? loadArticle(slug) : undefined])

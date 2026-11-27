@@ -1,11 +1,11 @@
 import { Link } from 'react-router'
 import { SiteNav } from './SiteNav.js'
-import { RailSection } from './stack/RailSections.js'
-import { sections } from './stack/sections.js'
+import { sitePages } from '#src/lib/site-pages.js'
+import { RailSection } from './RailSection.js'
 
 /**
  * A failed page in the rail look: the HTTP status as the numeral, a short label, one
- * sentence and a link to each section. `detail` (an error's message and stack) shows only
+ * sentence and a link to each page. `detail` (an error's message and stack) shows only
  * when the caller passes it, which the root boundary does in development.
  */
 export function ErrorPage({
@@ -20,15 +20,16 @@ export function ErrorPage({
   detail?: string
 }) {
   return (
-    <div className="min-h-full w-full self-start bg-stack-bg text-stack-text">
+    // pt-16: the room the site layout leaves for the fixed nav.
+    <div className="min-h-full w-full self-start bg-stack-bg pt-16 text-stack-text">
       <RailSection id="error" numeral={String(status)} title={title}>
         <div className="max-w-prose space-y-8">
           <p className="text-lg leading-relaxed">{message}</p>
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
-            {sections.map(s => (
-              <li key={s.id}>
-                <Link to={s.route} className="text-stack-strong hover:text-stack-accent">
-                  {s.label}
+            {sitePages.map(p => (
+              <li key={p.id}>
+                <Link to={p.route} className="text-stack-strong hover:text-stack-accent">
+                  {p.label}
                 </Link>
               </li>
             ))}

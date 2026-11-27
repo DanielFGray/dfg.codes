@@ -30,7 +30,7 @@ export default {
   // Pre-render the mostly-static pages at build time.
   async prerender() {
     const slugs = getArticleSlugs()
-    // The home stack's routes are not prerendered: their loader reads the project list
+    // The home and projects pages are not prerendered: their loaders read the project list
     // from the running server, which does not exist at build time.
     return slugs.map(slug => `/blog/${slug}`)
   },

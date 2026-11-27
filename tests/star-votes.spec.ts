@@ -95,7 +95,7 @@ test('a click navigated away from before the debounce is still sent', async ({ p
   await waitForHydration(star(page))
   await star(page).click()
   // Navigate away before the 1s debounce fires.
-  await page.getByRole('link', { name: 'Start' }).click()
+  await page.getByRole('link', { name: 'Home' }).click()
   await expect(page).toHaveURL('/')
 
   // The controller's timer outlives the component.
@@ -116,7 +116,7 @@ test('a drain write is still sent when navigating before the response', async ({
   // before it arrives.
   await star(page).click()
   await star(page).click()
-  await page.getByRole('link', { name: 'Start' }).click()
+  await page.getByRole('link', { name: 'Home' }).click()
   await expect(page).toHaveURL('/')
 
   // The drain write still lands, carrying the full count.

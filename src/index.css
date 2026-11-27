@@ -57,7 +57,7 @@
   --color-editor-faint: var(--editor-text-faint);
   --color-editor-accent: var(--editor-accent);
 
-  /* Home stack colours, by role. The values live in `:root` and `.dark` below. */
+  /* Page colours, by role (`stack-*`). The values live in `:root` and `.dark` below. */
   --color-stack-bg: var(--stack-bg);
   --color-stack-text: var(--stack-text);
   --color-stack-strong: var(--stack-strong);
@@ -67,14 +67,6 @@
   --color-stack-line: var(--stack-line);
   --color-stack-accent: var(--stack-accent);
   --color-stack-nav-bg: var(--stack-nav-bg);
-  --color-music-bg: var(--music-bg);
-  --color-music-text: var(--music-text);
-  --color-music-muted: var(--music-muted);
-  --color-music-accent: var(--music-accent);
-  --color-code-bg: var(--code-bg);
-  --color-code-text: var(--code-text);
-  --color-code-muted: var(--code-muted);
-  --color-code-accent: var(--code-accent);
 
   /* Font sizes */
   --text-xs: 0.8125rem;
@@ -264,7 +256,7 @@
 :root {
   color-scheme: light;
 
-  /* Home stack. The light and dark blocks name different roles, not only different
+  /* Page colours. The light and dark blocks name different roles, not only different
      flavours: light grows from text upward, dark grows from subtext1 upward. With no
      class on <html> the page is light, which matches root.tsx: its inline script adds
      `dark` before first paint when the stored or OS preference asks for it. */
@@ -278,17 +270,6 @@
   --stack-line: var(--c-surface0);
   --stack-accent: var(--accent);
   --stack-nav-bg: color-mix(in srgb, var(--c-base) 85%, transparent);
-
-  /* The split screen ignores the site theme: music is always Mocha and code always Latte,
-     so each half keeps its accent from that flavour. */
-  --music-bg: var(--ctp-mocha-base);
-  --music-text: var(--ctp-mocha-text);
-  --music-muted: var(--ctp-mocha-subtext0);
-  --music-accent: var(--ctp-mocha-blue);
-  --code-bg: var(--ctp-latte-base);
-  --code-text: var(--ctp-latte-text);
-  --code-muted: var(--ctp-latte-subtext1);
-  --code-accent: var(--ctp-latte-blue);
 
   /* Editor chrome, syntax and terminal. Every value names a role, so the same block serves
      both themes. The comment colour is Catppuccin's official overlay2, which is 3.25:1 on
@@ -334,7 +315,7 @@
   --stack-nav-bg: color-mix(in srgb, var(--c-base) 85%, transparent);
 }
 
-/* Article prose in the stack colours. The stack roles flip with the theme themselves, so
+/* Article prose in the page colours. The `stack-*` roles flip with the theme themselves, so
    no invert variant is needed. The doubled class beats `.dark .prose` above. A nested
    `.prose` (a Scrollycoding step) sets its own colours again. */
 .article-prose.article-prose {

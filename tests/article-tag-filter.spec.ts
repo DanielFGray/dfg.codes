@@ -70,23 +70,3 @@ test('an empty intersection leaves the filter usable', async ({ page }) => {
   await expect(page).toHaveURL(/tag=react/)
   await expect(cards).toHaveCount(0)
 })
-
-test('scrolling to another section keeps every selected tag in the URL', async ({ page }) => {
-  await page.goto('/blog')
-  const cards = page.locator('#blog ul.divide-y > li')
-
-  // Two tag clicks are two pushes; the scroll-follow must write the search of the latest one.
-  await toggleTag(page, 'vim')
-  await toggleTag(page, 'unfinished')
-  await expect(cards).toHaveCount(1)
-
-  await page.evaluate(() => window.scrollBy(0, -window.innerHeight))
-
-  await expect
-    .poll(() => {
-      const url = new URL(page.url())
-      return [url.pathname, ...url.searchParams.getAll('tag')]
-    })
-    .toEqual(['/projects', 'vim', 'unfinished'])
-  await expect(cards).toHaveCount(1)
-})
