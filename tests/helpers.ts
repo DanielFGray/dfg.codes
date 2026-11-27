@@ -1,8 +1,10 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
-// The index filter's tag rows live in a RAC grid labelled by the "filter by:" label.
-export const tagRow = (page: Page, tag: string) =>
-  page.getByRole('grid', { name: 'filter by:' }).getByRole('row', { name: tag })
+// The index filter's tags are RAC toggle buttons in a toolbar labelled "filter by:". A
+// button reads "#<tag>".
+export const tagFilter = (page: Page) => page.getByRole('toolbar', { name: 'filter by:' })
+export const tagButton = (page: Page, tag: string) =>
+  tagFilter(page).getByRole('button', { name: `#${tag}`, exact: true })
 
 // Pages are prerendered, and React attaches no event handlers to a server-rendered node
 // until it hydrates that node, so a press before then does nothing. React stores a
@@ -20,10 +22,24 @@ export async function waitForHydration(target: Locator) {
     .toBe(true)
 }
 
+/**
+ * Presses a tag and returns once its filter change has finished, including the rows'
+ * view transition. A press while that transition runs can be lost (the page hands every
+ * pointer event to <html> while it captures), and the site accepts that, so the next
+ * press must wait for the transition to end. This is not a test skipping a broken rule.
+ *
+ * It waits for the button's own pressed state to flip before it reads
+ * `document.activeViewTransition`. The router writes the URL before it starts the
+ * transition, so a check right after the URL changes could pass before the transition
+ * even begins. The pressed state flips in the commit that runs inside the transition.
+ */
 export async function toggleTag(page: Page, tag: string) {
-  const row = tagRow(page, tag)
-  await waitForHydration(row)
+  const button = tagButton(page, tag)
+  await waitForHydration(button)
   const before = page.url()
-  await row.click()
+  const wasPressed = (await button.getAttribute('aria-pressed')) === 'true'
+  await button.click()
   await page.waitForURL(url => url.toString() !== before)
+  await expect(button).toHaveAttribute('aria-pressed', String(!wasPressed))
+  await page.waitForFunction(() => document.activeViewTransition == null)
 }

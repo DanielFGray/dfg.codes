@@ -1,6 +1,6 @@
 // The four content sections of the home stack, in the "index rail" look: a numeral and
 // title in a rail on the left (stacked above the content on a phone), content on the right.
-import { Link, useSearchParams } from 'react-router'
+import { Link, useSearchParams, useViewTransitionState } from 'react-router'
 import { AVATAR_URL, bio, EMAIL } from '#src/data/about.js'
 import { categories } from '#src/data/projects.js'
 import { uses } from '#src/data/uses.js'
@@ -9,6 +9,7 @@ import { articlePath } from '#src/lib/article-paths.js'
 import type { ArticleMeta } from '#src/lib/articles.js'
 import type { ProjectEncoded } from '#src/services/projects.js'
 import { socials } from '#src/components/SocialIcons.js'
+import { ARTICLE_TITLE } from '#src/components/page-motion.js'
 import { TagFilter } from './TagFilter.js'
 import { sectionNumeral, sections, type SectionId } from './sections.js'
 
@@ -174,21 +175,39 @@ export function Blog({
       <TagFilter allTags={tags} selectedTags={selectedTags} intersectingTags={intersectingTags} />
       <ul className={`divide-y border-y ${divider} divide-stack-line`}>
         {shown.map(article => (
-          <li key={article.slug} className="grid gap-1 py-4 sm:grid-cols-[8rem_1fr_auto] sm:gap-6">
-            <time dateTime={article.date} className={`text-sm ${faint}`}>
-              {article.date.slice(0, 10)}
-            </time>
-            <Link to={articlePath(article.slug)} className={link}>
-              {article.title}
-            </Link>
-            <span className={`text-xs ${faint}`}>{article.tags?.slice(0, 2).join(' ')}</span>
-          </li>
+          <BlogRow key={article.slug} article={article} />
         ))}
       </ul>
       {shown.length === 0 && (
         <p className={`py-4 text-sm ${faint}`}>No article carries every one of those tags.</p>
       )}
     </RailSection>
+  )
+}
+
+/**
+ * One Blog row. Its title takes the article title's shared name while a transition to or
+ * from its own article runs, so the title morphs between the row and the article's rail.
+ */
+function BlogRow({ article }: { article: ArticleMeta }) {
+  const path = articlePath(article.slug)
+  const morphing = useViewTransitionState(path)
+  return (
+    <li className="page-motion-row grid gap-1 py-4 sm:grid-cols-[8rem_1fr_auto] sm:gap-6">
+      <time dateTime={article.date} className={`text-sm ${faint}`}>
+        {article.date.slice(0, 10)}
+      </time>
+      {/* w-fit: the morph's box hugs the text, not the whole grid cell. */}
+      <Link
+        to={path}
+        viewTransition
+        style={{ viewTransitionName: morphing ? ARTICLE_TITLE : undefined }}
+        className={`w-fit ${link}`}
+      >
+        {article.title}
+      </Link>
+      <span className={`text-xs ${faint}`}>{article.tags?.slice(0, 2).join(' ')}</span>
+    </li>
   )
 }
 

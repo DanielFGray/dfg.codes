@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
 
-import { toggleTag, waitForHydration } from './helpers'
+import { tagFilter, toggleTag, waitForHydration } from './helpers'
 
 // A tag pill in an article header is a link inside a list
 // item. A <li> may not wrap an <a>, and a <ul> may hold nothing but <li>s, so the
-// "tagged:" labels sit beside the list. (The index filter is a selection grid, not a
-// link list; its behavior is covered in article-tag-filter.spec.ts.)
+// "tagged:" labels sit beside the list. (The index filter is a group of toggle buttons,
+// not a link list; its behavior is covered in article-tag-filter.spec.ts.)
 for (const path of ['/blog/vim-guide']) {
   test(`${path} tag lists hold only list items`, async ({ page }) => {
     await page.goto(path)
@@ -64,12 +64,11 @@ async function measureTagRow(
 }
 
 // The filter's pills follow the "filter by:" label on one wrapping row, like the link
-// lists do: the tag grid is display:contents so its rows join the label's flex row
-// instead of sitting in it as one flex item that would drop to a full-width row.
+// lists do: the label and the tag buttons are items of one wrapping flex row.
 test("/blog puts the first tag on the label's row", async ({ page }) => {
   await page.goto('/blog')
 
-  const measured = await measureTagRow(page, 'filter by:', '[role="grid"] [role="row"]')
+  const measured = await measureTagRow(page, 'filter by:', '[role="toolbar"] button')
   expect(measured, 'label and first tag boxes').not.toBeNull()
   expectSharesRow(measured!.label, measured!.tags[0]!)
 })
@@ -87,15 +86,14 @@ test("an article's first tag shares the 'tagged:' row when the tags wrap", async
   expect(new Set(measured!.tags.map(({ y }) => Math.round(y))).size).toBeGreaterThan(1)
 })
 
-// With one tag selected, a tag that appears on no filtered article is dimmed. As a
-// selection it must be inert: no tab stop for Tab to land on, and arrow navigation
-// inside the grid skips it — otherwise a keyboard user reaches a tag that does
-// nothing.
+// With one tag selected, a tag that appears on no filtered article is dimmed. It must
+// be inert: no tab stop for Tab to land on, and arrow navigation inside the filter
+// skips it — otherwise a keyboard user reaches a tag that does nothing.
 test('a dimmed tag is disabled and skipped by keyboard navigation', async ({ page }) => {
   test.setTimeout(60_000)
   await page.goto('/blog?tag=vim')
 
-  const disabled = page.locator('[role="row"][aria-disabled="true"]')
+  const disabled = tagFilter(page).getByRole('button', { disabled: true })
   await expect(disabled.first()).toBeVisible()
 
   await waitForHydration(disabled.first())
@@ -104,42 +102,42 @@ test('a dimmed tag is disabled and skipped by keyboard navigation', async ({ pag
 
   // The tags the vim filter leaves enabled.
   const enabledTexts = await page.evaluate(() =>
-    Array.from(document.querySelectorAll('[role="row"]'))
-      .filter(r => !r.hasAttribute('aria-disabled'))
-      .map(r => r.textContent!),
+    Array.from(document.querySelectorAll<HTMLButtonElement>('[role="toolbar"] button'))
+      .filter(b => !b.disabled)
+      .map(b => b.textContent),
   )
 
   // A selection round-trip proves the page answers presses, so the keyboard walk
   // below is not racing hydration.
-  await toggleTag(page, enabledTexts[0]!)
-  await toggleTag(page, enabledTexts[0]!)
+  const firstEnabledTag = enabledTexts[0].slice('#'.length)
+  await toggleTag(page, firstEnabledTag)
+  await toggleTag(page, firstEnabledTag)
 
-  // Tab reaches the grid at an enabled row: a disabled tag carries no tab stop, so
-  // the roving tabindex never offers one to Tab.
+  // Tab reaches the filter at an enabled tag: a disabled button is no tab stop.
   let landedDisabled: boolean | null = null
   for (let i = 0; i < 100 && landedDisabled === null; i++) {
     await page.keyboard.press('Tab')
-    landedDisabled = await page.evaluate(() =>
-      document.activeElement?.getAttribute('role') === 'row'
-        ? document.activeElement!.hasAttribute('aria-disabled')
-        : null,
-    )
+    landedDisabled = await page.evaluate(() => {
+      const el = document.activeElement
+      return el instanceof HTMLButtonElement && el.closest('[role="toolbar"]') ? el.disabled : null
+    })
   }
-  expect(landedDisabled, 'Tab reaches a tag row').not.toBeNull()
-  expect(landedDisabled, 'the row Tab reaches is enabled').toBe(false)
+  expect(landedDisabled, 'Tab reaches a tag button').not.toBeNull()
+  expect(landedDisabled, 'the tag Tab reaches is enabled').toBe(false)
 
-  // Arrow keys move within the grid and skip the disabled tags.
+  // Arrow keys move within the filter's row of tags and skip the disabled tags.
   const visited = new Set<string>()
   for (let i = 0; i < 8; i++) {
-    await page.keyboard.press('ArrowDown')
-    const focused = await page.evaluate(() =>
-      document.activeElement?.getAttribute('role') === 'row'
-        ? document.activeElement!.textContent!
-        : null,
-    )
+    await page.keyboard.press('ArrowRight')
+    const focused = await page.evaluate(() => {
+      const el = document.activeElement
+      return el instanceof HTMLButtonElement && el.closest('[role="toolbar"]')
+        ? el.textContent
+        : null
+    })
     if (focused) visited.add(focused)
   }
-  expect(visited.size, 'arrows moved within the grid').toBeGreaterThan(0)
+  expect(visited.size, 'arrows moved within the filter').toBeGreaterThan(0)
   for (const text of visited) {
     expect(enabledTexts, `${text} is enabled`).toContain(text)
   }

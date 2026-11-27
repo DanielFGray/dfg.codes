@@ -1,0 +1,143 @@
+/*
+ * The view transitions of page-motion.ts. `<html data-moment>` names the running moment.
+ *
+ * Hit-testing while a transition runs: a captured element is drawn from its snapshot and
+ * takes no clicks, and while the root is captured every click lands on <html>. Only the
+ * rows moment leaves the root out, so its tag filter can take presses while the rows
+ * animate; the other moments fade or wipe the whole page, and that needs the root
+ * captured. Before the animations start (while the browser captures the page), every
+ * click lands on <html> in every moment, and no CSS changes that. So a press during any
+ * moment can be lost; the site accepts that in exchange for the motion.
+ */
+
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes theme-wipe {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* With the root left out, the overlay must also let clicks through to the live page. */
+::view-transition {
+  pointer-events: none;
+}
+
+/*
+ * The nav holds still in every route moment. Named, it paints above the moving rows,
+ * which would otherwise cover it: the rows' groups sit above the whole page.
+ */
+html:is([data-moment='open'], [data-moment='return'], [data-moment='rows']) .page-motion-nav {
+  view-transition-name: site-nav;
+}
+::view-transition-old(site-nav) {
+  display: none;
+}
+::view-transition-new(site-nav) {
+  animation: none;
+}
+
+/*
+ * open and return: the title is one image, the destination's, carried from the old box
+ * to the new one. Two images of differently wrapped text would ghost as they crossfade.
+ * A title with no partner (an article left for a stack that does not list it) fades with
+ * the page; `:only-child` is the only structural test these pseudo-elements accept, so
+ * the paired case is the default and the lone case overrides it.
+ */
+::view-transition-old(article-title) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(article-title) {
+  animation: none;
+}
+::view-transition-old(article-title):only-child {
+  opacity: 1;
+}
+
+html[data-moment='open'] {
+  &::view-transition-group(article-title) {
+    animation-duration: 450ms;
+    animation-timing-function: var(--ease-out-quint);
+  }
+  &::view-transition-old(root),
+  &::view-transition-old(article-title):only-child {
+    animation: page-fade-out 300ms ease both;
+  }
+  &::view-transition-new(root),
+  &::view-transition-new(article-title):only-child {
+    animation: page-fade-in 300ms ease both;
+  }
+}
+
+html[data-moment='return'] {
+  &::view-transition-group(article-title) {
+    animation-duration: 400ms;
+    animation-timing-function: var(--ease-out-quint);
+  }
+  &::view-transition-old(root),
+  &::view-transition-old(article-title):only-child {
+    animation: page-fade-out 250ms ease both;
+  }
+  &::view-transition-new(root),
+  &::view-transition-new(article-title):only-child {
+    animation: page-fade-in 250ms ease both;
+  }
+}
+
+/*
+ * rows: each row is its own group, matched by element identity, so a row that stays
+ * slides to its new place and a row that comes or goes fades. The rest of the page swaps
+ * at once.
+ */
+html[data-moment='rows'] {
+  view-transition-name: none;
+
+  & .page-motion-row {
+    view-transition-name: match-element;
+    view-transition-class: blog-row;
+  }
+  &::view-transition-group(.blog-row),
+  &::view-transition-old(.blog-row),
+  &::view-transition-new(.blog-row) {
+    animation-duration: 300ms;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+/* theme: the new theme is drawn over a still copy of the old one. */
+html[data-moment='theme'] {
+  &::view-transition-old(root) {
+    animation: none;
+  }
+  &::view-transition-new(root) {
+    animation: theme-wipe 450ms var(--ease-out-quint) both;
+  }
+  &::view-transition-old(root),
+  &::view-transition-new(root) {
+    mix-blend-mode: normal;
+  }
+}
+
+:root {
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

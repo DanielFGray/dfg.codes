@@ -1,7 +1,9 @@
-import { Link } from 'react-router'
+import { Link, useViewTransitionState } from 'react-router'
+import { articlePath } from '#src/lib/article-paths.js'
 import { formatDate, type ArticleMeta } from '#src/lib/articles.js'
 import type { TocEntry } from './headings.js'
 import { TableOfContents } from './TableOfContents.js'
+import { ARTICLE_TITLE } from '#src/components/page-motion.js'
 
 const faint = 'font-mono text-stack-faint'
 
@@ -19,12 +21,20 @@ export function ArticleRail({
   entries: readonly TocEntry[]
   activeId: string | undefined
 }) {
+  // Named only while a transition to or from this article runs, so it pairs with its row.
+  // w-fit below: the morph's box hugs the text, not the rail's width.
+  const morphing = useViewTransitionState(articlePath(meta.slug))
   return (
     <header className="pt-8 md:sticky md:top-0 md:max-h-dvh md:self-start md:overflow-y-auto md:py-12">
-      <Link to="/blog" className={`${faint} text-xs hover:text-stack-accent`}>
+      <Link to="/blog" viewTransition className={`${faint} text-xs hover:text-stack-accent`}>
         ← blog
       </Link>
-      <h1 className="mt-6 text-2xl leading-tight font-semibold text-stack-strong">{meta.title}</h1>
+      <h1
+        style={{ viewTransitionName: morphing ? ARTICLE_TITLE : undefined }}
+        className="mt-6 w-fit text-2xl leading-tight font-semibold text-stack-strong"
+      >
+        {meta.title}
+      </h1>
       <time dateTime={meta.date} className={`mt-4 block text-xs ${faint}`}>
         {formatDate(meta.date)}
       </time>
@@ -37,6 +47,7 @@ export function ArticleRail({
               <li key={tag}>
                 <Link
                   to={`/blog?tag=${encodeURIComponent(tag)}`}
+                  viewTransition
                   className="text-stack-muted hover:text-stack-accent"
                 >
                   {tag}
