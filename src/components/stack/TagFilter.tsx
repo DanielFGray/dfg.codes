@@ -1,13 +1,19 @@
+import { useId } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { Label, Tag, TagGroup, TagList, type Selection } from 'react-aria-components'
+import { ToggleButton, ToggleButtonGroup, type Key } from 'react-aria-components'
 import clsx from 'clsx'
 
 /**
  * The Blog section's tag filter. Each tag toggles its membership in the `?tag=` search
  * params of /blog, so a filter is a shareable URL and the back button walks filter
- * states. The React Aria TagGroup supplies multiple selection and keyboard behaviour.
+ * states. The URL is the only source of the selection.
  *
  * Filter changes push a location so Back restores the previous selection.
+ *
+ * A tag acts on release, like every link and button on the site. The filter change runs
+ * a view transition, and while one runs the browser sends the pressed element a
+ * pointerleave and then a pointerenter. React Aria starts a press again on that enter, so
+ * a control that acts on press start (a TagGroup tag) toggles twice and undoes the change.
  */
 export function TagFilter({
   allTags,
@@ -20,55 +26,54 @@ export function TagFilter({
 }) {
   const navigate = useNavigate()
   const location = useLocation()
+  const labelId = useId()
 
-  const onSelectionChange = (selection: Selection) => {
+  const onSelectionChange = (selection: Set<Key>) => {
     const params = new URLSearchParams()
-    for (const key of selection === 'all' ? allTags : selection) {
-      params.append('tag', String(key))
-    }
+    for (const key of selection) params.append('tag', String(key))
     const search = params.size ? `?${params}` : ''
-    void navigate(`${location.pathname}${search}`, { preventScrollReset: true })
+    void navigate(`${location.pathname}${search}`, {
+      preventScrollReset: true,
+      viewTransition: true,
+    })
   }
 
+  // An empty intersection (the selected tags match no article) disables nothing: the
+  // selection that emptied the list must stay undoable, and a selected tag is never
+  // disabled.
+  const isDimmed = (tag: string) =>
+    selectedTags.length > 0 && intersectingTags.length > 0 && !intersectingTags.includes(tag)
+
   return (
-    <TagGroup
+    <ToggleButtonGroup
       selectionMode="multiple"
-      selectedKeys={new Set(selectedTags)}
+      selectedKeys={selectedTags}
       onSelectionChange={onSelectionChange}
-      disabledKeys={
-        new Set(
-          // An empty intersection (the selected tags match no article) disables
-          // nothing: the selection that emptied the list must stay undoable, and a
-          // selected tag is never disabled.
-          selectedTags.length && intersectingTags.length
-            ? allTags.filter(tag => !intersectingTags.includes(tag))
-            : [],
-        )
-      }
+      aria-labelledby={labelId}
       className="mb-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-xs"
     >
-      <Label className="text-stack-faint">filter by: </Label>
-      {/* contents: the tag <div>s join the label's wrapping row instead of the list
-          sitting in it as one flex item, which would push the whole list to its own row. */}
-      <TagList items={allTags.map(id => ({ id }))} className="contents">
-        {({ id }) => (
-          <Tag
-            id={id}
-            className={({ isSelected, isDisabled, isFocusVisible }) =>
-              clsx(
-                'rounded px-1 pb-0.5 outline outline-1 outline-transparent transition-opacity duration-200',
-                isDisabled && 'opacity-20',
-                !isDisabled && 'cursor-pointer',
-                !isDisabled && !isSelected && 'hover:text-stack-accent',
-                !isDisabled && isFocusVisible && 'outline-2 outline-offset-2 outline-stack-accent',
-                isSelected ? 'bg-stack-accent text-stack-bg' : 'text-stack-muted',
-              )
-            }
-          >
-            #{id}
-          </Tag>
-        )}
-      </TagList>
-    </TagGroup>
+      <span id={labelId} className="text-stack-faint">
+        filter by:{' '}
+      </span>
+      {allTags.map(tag => (
+        <ToggleButton
+          key={tag}
+          id={tag}
+          isDisabled={isDimmed(tag)}
+          className={({ isSelected, isDisabled, isFocusVisible }) =>
+            clsx(
+              'rounded px-1 pb-0.5 outline outline-1 outline-transparent transition-opacity duration-200',
+              isDisabled && 'opacity-20',
+              !isDisabled && 'cursor-pointer',
+              !isDisabled && !isSelected && 'hover:text-stack-accent',
+              !isDisabled && isFocusVisible && 'outline-2 outline-offset-2 outline-stack-accent',
+              isSelected ? 'bg-stack-accent text-stack-bg' : 'text-stack-muted',
+            )
+          }
+        >
+          #{tag}
+        </ToggleButton>
+      ))}
+    </ToggleButtonGroup>
   )
 }

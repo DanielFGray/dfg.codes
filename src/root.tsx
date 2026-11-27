@@ -4,6 +4,7 @@ import type { LinksFunction } from 'react-router'
 import { useLayoutEffect } from 'react'
 import { noFlashScript, syncDarkMode } from '#src/lib/theme.js'
 import { PageViews } from '#src/components/PageViews.js'
+import { useRouteMoment } from '#src/components/page-motion.js'
 import stylesheet from './index.css?url'
 
 export const links: LinksFunction = () => [{ rel: 'stylesheet', href: stylesheet }]
@@ -14,6 +15,7 @@ function DarkModeSync() {
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  useRouteMoment()
   return (
     <html lang="en" className="h-full" suppressHydrationWarning>
       <head>

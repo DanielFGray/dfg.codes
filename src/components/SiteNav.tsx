@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router'
 import clsx from 'clsx'
-import { toggleDarkMode } from '#src/lib/theme.js'
+import { toggleThemeWithWipe } from './page-motion.js'
 import { MoonIcon, SunIcon } from './SocialIcons.js'
 import { scrollOnClick } from './stack/scroll.js'
 import { isCurrent, sections, type SectionRoute } from './stack/sections.js'
@@ -18,7 +18,7 @@ export function SiteNav({ stack }: { stack?: StackScroll }) {
   return (
     <nav
       aria-label="Sections"
-      className="fixed top-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded bg-stack-nav-bg px-3 py-1.5 text-[0.7rem] font-medium tracking-[0.14em] uppercase backdrop-blur sm:gap-4"
+      className="page-motion-nav fixed top-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded bg-stack-nav-bg px-3 py-1.5 text-[0.7rem] font-medium tracking-[0.14em] uppercase backdrop-blur sm:gap-4"
     >
       {sections.map(s => {
         const active = stack ? s.route === stack.current : isCurrent(s, pathname)
@@ -41,6 +41,7 @@ export function SiteNav({ stack }: { stack?: StackScroll }) {
           <Link
             key={s.id}
             to={s.route}
+            viewTransition
             aria-current={active ? 'page' : undefined}
             className={className}
           >
@@ -58,7 +59,7 @@ function ThemeToggle() {
     <button
       type="button"
       aria-label="Toggle dark mode"
-      onClick={toggleDarkMode}
+      onClick={toggleThemeWithWipe}
       className="text-stack-muted hover:text-stack-accent"
     >
       <SunIcon className="h-4 w-4 fill-none stroke-current dark:hidden" />
