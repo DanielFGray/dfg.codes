@@ -1,42 +1,18 @@
-import { Block, CodeBlock, parseProps } from 'codehike/blocks'
-import { Pre, type RawCode } from 'codehike/code'
+import { Block, HighlightedCodeBlock, parseProps } from 'codehike/blocks'
+import { Pre, type HighlightedCode } from 'codehike/code'
 import { Tabs, TabList, Tab, TabPanel } from 'react-aria-components'
 import { z } from 'zod/v4'
 import { useMemo } from 'react'
 import { focus } from './focus'
 import { mark } from './mark'
-import { PlainCode, useHighlighted } from './useHighlighted'
 
-const Schema = Block.extend({ tabs: z.array(CodeBlock) })
+// The MDX plugin highlights each tab's code at build time (`syntaxHighlighting` in
+// vite.config.ts), so the server HTML holds the highlighted panel.
+const Schema = Block.extend({ tabs: z.array(HighlightedCodeBlock) })
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function CodeWithTabs(props: any) {
-  const { tabs } = useMemo(() => parseProps(props, Schema) as { tabs: RawCode[] }, [props])
-  return <CodeTabsClient tabs={tabs} />
-}
-
-function CodeTabsClient({ tabs }: { tabs: RawCode[] }) {
-  const highlighting = useHighlighted(tabs)
-
-  if (highlighting.status === 'loading') {
-    return (
-      <div
-        style={{
-          background: 'var(--editor-bg)',
-          border: '1px solid var(--editor-border)',
-          borderRadius: 8,
-          padding: 16,
-          minHeight: 80,
-          color: 'var(--editor-text-muted)',
-          fontSize: 13,
-        }}
-      >
-        Loading...
-      </div>
-    )
-  }
-
-  const codes = highlighting.status === 'ready' ? highlighting.codes : null
+  const { tabs } = useMemo(() => parseProps(props, Schema) as { tabs: HighlightedCode[] }, [props])
   const firstId = tabs[0]?.meta || '0'
 
   return (
@@ -74,17 +50,13 @@ function CodeTabsClient({ tabs }: { tabs: RawCode[] }) {
           </Tab>
         ))}
       </TabList>
-      {tabs.map((tab, i) => (
+      {tabs.map(tab => (
         <TabPanel
           key={tab.meta}
           id={tab.meta}
           style={{ background: 'var(--editor-bg)', outline: 'none' }}
         >
-          {codes ? (
-            <Pre code={codes[i]} handlers={[focus, mark]} className="overflow-auto p-4" />
-          ) : (
-            <PlainCode code={tab} className="overflow-auto p-4" />
-          )}
+          <Pre code={tab} handlers={[focus, mark]} className="overflow-auto p-4" />
         </TabPanel>
       ))}
     </Tabs>
