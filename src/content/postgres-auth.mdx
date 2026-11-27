@@ -81,7 +81,7 @@ app.use(express.urlencoded({ extended: false }))
 app.listen(PORT, () => console.log(`server running at http://localhost:${PORT}`))
 ```
 
-## !!steps And also configure the `express-session` middleware
+## !!steps And also configure the express-session middleware
 
 ```js ! server/index.mjs
 import express from 'express'
@@ -564,7 +564,7 @@ app.get('/currentUser', (req, res) => {
 app.listen(PORT, () => console.log(`server running at http://localhost:${PORT}`))
 ```
 
-## !!steps Our store needs a method to `set` sessions
+## !!steps Our store needs a method to set sessions
 
 ```js ! server/index.mjs
 import express from 'express'
@@ -960,7 +960,7 @@ router.get('/currentUser', (req, res) => {
 export default router
 ```
 
-## !!steps Add the `/register` route
+## !!steps Add the /register route
 
 ```js ! auth.mjs
 import { Router } from 'express'
