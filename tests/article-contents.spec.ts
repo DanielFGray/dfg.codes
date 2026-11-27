@@ -39,6 +39,15 @@ test.describe('with JavaScript off', () => {
       await expect(page.locator('.article-prose p').first()).toBeVisible()
     })
   }
+
+  // Two Scrollycoding panels (full-bleed) and a CodeWithTabs panel, highlighted at build time.
+  test('rest-js shows its code panels', async ({ page }) => {
+    await page.goto('/blog/rest-js')
+    const scrollycoding = page.locator('.article-prose > .full-bleed pre')
+    await expect(scrollycoding.filter({ hasText: "import express from 'express'" })).toBeVisible()
+    await expect(scrollycoding.filter({ hasText: "import { db } from './db'" })).toBeVisible()
+    await expect(page.getByRole('tabpanel').locator('pre', { hasText: 'services:' })).toBeVisible()
+  })
 })
 
 // The heading is in the server HTML, so the browser finds the fragment while it parses
@@ -165,4 +174,73 @@ test('a scroll made while the article body loads is kept', async ({ page }) => {
   const top = await heading.evaluate(element => element.getBoundingClientRect().top)
   expect(top).toBeGreaterThanOrEqual(0)
   expect(top).toBeLessThan(900 / 4)
+})
+
+type Layout = { pres: number; height: number }
+
+/**
+ * The article's code blocks and the page height, once every font has loaded. An Editor is
+ * left out of the count: it renders its code as a `pre` on the server and swaps in CodeMirror,
+ * at the same height, once it mounts.
+ */
+async function measureLayout(page: Page): Promise<Layout> {
+  await page.evaluate(() => document.fonts.ready)
+  return page.evaluate(() => ({
+    pres: document.querySelectorAll('.article-prose pre:not(.editor-placeholder pre)').length,
+    height: document.documentElement.scrollHeight,
+  }))
+}
+
+/**
+ * The layout once it has held still for two seconds. A component can finish its render after
+ * hydration (a chunk it loads, an effect that resolves later), and the page settles only then.
+ * Network idle does not mark that point: an article with an Editor keeps the network busy.
+ */
+async function settledLayout(page: Page): Promise<Layout> {
+  let layout = await measureLayout(page)
+  let stableSince = Date.now()
+  while (Date.now() - stableSince < 2_000) {
+    await page.waitForTimeout(100)
+    const next = await measureLayout(page)
+    if (next.pres !== layout.pres || next.height !== layout.height) stableSince = Date.now()
+    layout = next
+  }
+  return layout
+}
+
+// The server HTML renders every code panel the client renders, highlighted, so the page
+// keeps its height when it hydrates.
+test.describe('hydration keeps the layout', () => {
+  test.use({ viewport: { width: 1280, height: 900 } })
+
+  for (const slug of slugs) {
+    test(`${slug} has the same code blocks and height before and after hydration`, async ({
+      page,
+    }) => {
+      await gotoUnhydrated(page, `/blog/${slug}`)
+      const before = await measureLayout(page)
+
+      // A production build reports a hydration mismatch (React #418, #423) as a page error.
+      const pageErrors: string[] = []
+      const hydrationLogs: string[] = []
+      page.on('pageerror', error => pageErrors.push(error.message))
+      page.on('console', message => {
+        if (message.type() === 'error' && /#41[89]|#42[35]|hydrat/i.test(message.text()))
+          hydrationLogs.push(message.text())
+      })
+      await page.unroute('**/assets/**/*.js')
+      await page.goto(`/blog/${slug}`)
+      await waitForHydration(page.locator('.article-prose > :first-child'))
+      await page.waitForFunction(() => window.__reactRouterDataRouter?.state.initialized === true)
+      const after = await settledLayout(page)
+
+      test
+        .info()
+        .annotations.push({ type: 'layout', description: JSON.stringify({ before, after }) })
+      expect(after.pres).toBe(before.pres)
+      expect(Math.abs(after.height - before.height)).toBeLessThan(50)
+      expect(pageErrors).toEqual([])
+      expect(hydrationLogs).toEqual([])
+    })
+  }
 })

@@ -1,21 +1,22 @@
 import { z } from 'zod/v4'
 import { Selectable, SelectionProvider, useSelectedIndex } from 'codehike/utils/selection'
-import { Block, CodeBlock, parseRoot, parseProps } from 'codehike/blocks'
-import { HighlightedCode, Pre, RawCode } from 'codehike/code'
+import { Block, HighlightedCodeBlock, parseRoot, parseProps } from 'codehike/blocks'
+import { HighlightedCode, Pre } from 'codehike/code'
 import { tokenTransitions } from '#src/components/token-transitions.js'
 import { focus } from '#src/components/focus.js'
 import { mark } from '#src/components/mark.js'
-import { PlainCode, useHighlighted } from '#src/components/useHighlighted.js'
 import { ReactNode, useMemo } from 'react'
 
+// The MDX plugin highlights each step's code at build time (`syntaxHighlighting` in
+// vite.config.ts), so the server HTML holds the highlighted panel.
 const Schema = Block.extend({
-  steps: z.array(Block.extend({ code: CodeBlock })),
+  steps: z.array(Block.extend({ code: HighlightedCodeBlock })),
 })
 
 type Step = {
   title: string
   children: ReactNode
-  code: RawCode
+  code: HighlightedCode
 }
 
 /**
@@ -41,19 +42,6 @@ export function InlineScrollycoding(props: any) {
 }
 
 function ScrollycodingInner({ steps }: { steps: Step[] }) {
-  const raw = useMemo(() => steps.map(step => step.code), [steps])
-  const highlighting = useHighlighted(raw)
-
-  if (highlighting.status === 'loading') {
-    return (
-      <div className="flex h-96 items-center justify-center">
-        <div className="text-lg text-primary-500">Loading code...</div>
-      </div>
-    )
-  }
-
-  const codes = highlighting.status === 'ready' ? highlighting.codes : null
-
   // The step in the band from 50% to 60% of the viewport is selected. On a phone the code is
   // pinned above the steps, so the band must sit below it; one band serves both layouts.
   // From `md` the steps and code sit side by side and fill the article column (`full-bleed`).
@@ -78,24 +66,21 @@ function ScrollycodingInner({ steps }: { steps: Step[] }) {
       {/* A phone pins the whole panel under the site nav; from md only its content sticks. */}
       <div className="sticky top-14 z-10 order-first max-h-[45vh] overflow-auto bg-primary-100 md:static md:order-none md:max-h-none md:w-1/2 md:overflow-visible dark:bg-primary-800">
         <div className="md:sticky md:top-16 md:overflow-auto">
-          <CodePanel raw={raw} codes={codes} />
+          <CodePanel codes={steps.map(step => step.code)} />
         </div>
       </div>
     </SelectionProvider>
   )
 }
 
-/** The selected step's code; `codes` is null when highlighting failed. */
-function CodePanel({ raw, codes }: { raw: RawCode[]; codes: HighlightedCode[] | null }) {
+/** The selected step's code. */
+function CodePanel({ codes }: { codes: HighlightedCode[] }) {
   const [selectedIndex] = useSelectedIndex()
-  const className = 'overflow-auto rounded-lg p-4 md:min-h-[40rem]'
-
-  if (!codes) return <PlainCode code={raw[selectedIndex] ?? raw[0]} className={className} />
   return (
     <Pre
       code={codes[selectedIndex] ?? codes[0]}
       handlers={[focus, mark, tokenTransitions]}
-      className={className}
+      className="overflow-auto rounded-lg p-4 md:min-h-[40rem]"
     />
   )
 }
