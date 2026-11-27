@@ -1,24 +1,34 @@
-import clsx from 'clsx'
+import { clsx } from 'clsx'
 
-export function Prose({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+/**
+ * The article body in the stack colours (`.article-prose` in index.css). Text keeps a
+ * reading measure; a `full-bleed` child (Scrollycoding, a wide editor) fills the column.
+ */
+export function Prose({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    <div className={clsx('prose prose-md max-w-4xl dark:prose-invert', className)} {...props} />
+    <div
+      className={clsx(
+        'article-prose prose prose-md max-w-none [&>:not(.full-bleed)]:max-w-3xl',
+        className,
+      )}
+      {...props}
+    />
   )
 }
 
 export function Callout({
   title,
   children,
-  ..._props
+  collapsible,
+  ...props
 }: {
   children: React.ReactNode
   title?: React.ReactNode
   collapsible?: boolean
 } & React.HTMLAttributes<HTMLElement>) {
-  const isCollapsible = 'collapsible' in _props && title
+  const isCollapsible = collapsible && title
   const Element = isCollapsible ? 'details' : 'blockquote'
   const Title = isCollapsible ? 'summary' : 'div'
-  const { collapsible: _, ...props } = _props as any
   return (
     <Element
       {...props}

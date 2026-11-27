@@ -6,45 +6,9 @@ import { Code } from '../components/Code'
 import { InlineScrollycoding } from '../components/Scrollycoding'
 import { CodeWithTabs } from '../components/CodeWithTabs'
 import { Spotlight } from '../components/Spotlight'
+import { LinkedHeading } from '../components/article/headings'
 import type { Route } from './+types/article'
-import {
-  isValidElement,
-  lazy,
-  Suspense,
-  type ComponentType,
-  type LazyExoticComponent,
-  type ReactNode,
-} from 'react'
-
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/\s+/g, '-')
-}
-
-function childrenToText(children: ReactNode): string {
-  if (typeof children === 'string') return children
-  if (typeof children === 'number') return String(children)
-  if (Array.isArray(children)) return children.map(childrenToText).join('')
-  if (isValidElement<{ children?: ReactNode }>(children))
-    return childrenToText(children.props.children)
-  return ''
-}
-
-function LinkedHeading({ as: Tag, children }: { as: 'h2' | 'h3' | 'h4'; children: ReactNode }) {
-  const id = slugify(childrenToText(children))
-  return (
-    <Tag id={id} className="group">
-      <a href={`#${id}`} className="no-underline text-inherit">
-        <span className="hover:underline">{children}</span>
-        <span className="ml-2 text-sm opacity-0 transition-opacity group-hover:opacity-70 group-active:opacity-70">
-          🔗
-        </span>
-      </a>
-    </Tag>
-  )
-}
+import { lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
 
 // Lazy-loaded heavy components — only fetched when an article actually uses them
 const LazyEditor = lazy(() => import('../components/Editor'))
@@ -121,11 +85,11 @@ export async function loader({ params }: Route.LoaderArgs) {
   if (movedToCourse.has(slug)) {
     throw redirect(COURSE_URL, 301)
   }
-  const meta = getArticleMeta(slug)
-  if (!meta) {
+  const article = getArticleMeta(slug)
+  if (!article) {
     throw new Response('Not Found', { status: 404 })
   }
-  return { meta }
+  return { meta: article }
 }
 
 export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
@@ -142,15 +106,15 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function ArticlePage({ loaderData }: Route.ComponentProps) {
-  const { meta } = loaderData
-  const Content = getArticleComponent(meta.slug)
+  const article = loaderData.meta
+  const Content = getArticleComponent(article.slug)
 
   if (!Content) {
     return <div>Article content not found</div>
   }
 
   return (
-    <ArticleLayout meta={meta}>
+    <ArticleLayout meta={article}>
       <Suspense fallback={null}>
         <Content components={mdxComponents} />
       </Suspense>

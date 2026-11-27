@@ -54,9 +54,15 @@ function ScrollycodingInner({ steps }: { steps: Step[] }) {
 
   const codes = highlighting.status === 'ready' ? highlighting.codes : null
 
+  // The step in the band from 50% to 60% of the viewport is selected. On a phone the code is
+  // pinned above the steps, so the band must sit below it; one band serves both layouts.
+  // From `md` the steps and code sit side by side and fill the article column (`full-bleed`).
   return (
-    <SelectionProvider className="flex gap-4" rootMargin={{ top: 200, height: 100 }}>
-      <div className="prose mb-[90vh] ml-2 mt-32 flex-1 dark:prose-invert">
+    <SelectionProvider
+      className="full-bleed flex flex-col gap-4 md:flex-row"
+      rootMargin="-50% 0px -40% 0px"
+    >
+      <div className="prose mb-[50vh] min-w-0 flex-1 md:mt-32 md:ml-2 dark:prose-invert">
         {steps.map((step, i) => (
           <Selectable
             key={i}
@@ -69,8 +75,9 @@ function ScrollycodingInner({ steps }: { steps: Step[] }) {
           </Selectable>
         ))}
       </div>
-      <div className="w-[40vw] max-w-xl bg-primary-100 dark:bg-primary-800">
-        <div className="sticky top-16 overflow-auto">
+      {/* A phone pins the whole panel under the site nav; from md only its content sticks. */}
+      <div className="sticky top-14 z-10 order-first max-h-[45vh] overflow-auto bg-primary-100 md:static md:order-none md:max-h-none md:w-1/2 md:overflow-visible dark:bg-primary-800">
+        <div className="md:sticky md:top-16 md:overflow-auto">
           <CodePanel raw={raw} codes={codes} />
         </div>
       </div>
@@ -81,7 +88,7 @@ function ScrollycodingInner({ steps }: { steps: Step[] }) {
 /** The selected step's code; `codes` is null when highlighting failed. */
 function CodePanel({ raw, codes }: { raw: RawCode[]; codes: HighlightedCode[] | null }) {
   const [selectedIndex] = useSelectedIndex()
-  const className = 'min-h-[40rem] overflow-auto rounded-lg p-4'
+  const className = 'overflow-auto rounded-lg p-4 md:min-h-[40rem]'
 
   if (!codes) return <PlainCode code={raw[selectedIndex] ?? raw[0]} className={className} />
   return (
