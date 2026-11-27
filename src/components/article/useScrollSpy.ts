@@ -6,8 +6,8 @@ const SPY_LINE = 0.25
 
 /**
  * The id of the heading the reader is in, measured once per animation frame while the page
- * scrolls or resizes. `headings` must keep its identity between renders (see
- * `useTocEntries`): a new array re-attaches the listeners.
+ * scrolls or resizes. `headings` must keep its identity between renders (the route's loader
+ * data does): a new array re-attaches the listeners.
  */
 export function useScrollSpy(headings: readonly { id: string }[]): string | undefined {
   const [activeId, setActiveId] = useState<string>()

@@ -7,6 +7,7 @@ import remarkFrontmatter from 'remark-frontmatter'
 import remarkMdxFrontmatter from 'remark-mdx-frontmatter'
 import { remarkStrayBangFence } from './src/plugins/remark-stray-bang-fence'
 import { articleMeta } from './src/plugins/article-meta'
+import { remarkHeadings } from './src/plugins/remark-headings'
 import { applyCrossOriginHeaders } from './server/cross-origin'
 import path from 'path'
 
@@ -108,6 +109,8 @@ export default defineConfig(({ mode }) => {
           // Before Code Hike, which rewrites the fences this plugin reads.
           remarkStrayBangFence,
           [remarkCodeHike, chConfig],
+          // After Code Hike, which consumes the `!!steps` headings.
+          remarkHeadings,
         ],
         recmaPlugins: [[recmaCodeHike, chConfig]],
       }),
