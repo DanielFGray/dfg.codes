@@ -1,19 +1,25 @@
 /**
  * Page motion: the view transitions the site runs, one per moment.
  *
- *   open   - a Blog row to its article: the row's title glides into the rail heading
- *   return - an article to the home stack: the heading shrinks back into its row when the
- *            stack shows one, and the page crossfades
- *   rows   - a tag-filter change on the stack: rows that stay slide, the others fade
+ *   open   - an article's row (on the Blog page or the timeline) to its article: the
+ *            row's title glides into the rail heading
+ *   return - an article to another page: the heading shrinks back into its row when that
+ *            page lists the article, and the page crossfades
+ *   rows   - a tag-filter change on the Blog page: rows that stay slide, the others fade
  *   theme  - the theme toggle: the new theme wipes down from the top
  *
  * Route moments are React Router `viewTransition` navigations; the theme moment starts its
  * own transition. `<html data-moment>` names the running moment, and page-motion.css keys
  * every timing and every moment-wide name on it. A title takes its shared name in its own
  * component, from `useViewTransitionState` on its article's path.
+ *
+ * Only these moments request a transition. A link between two pages that are not articles
+ * (the site nav off an article) navigates without one, so every transition that does not
+ * touch an article is a tag-filter change.
  */
-import { useEffect, useLayoutEffect, useState } from 'react'
-import { matchPath, useLocation, useViewTransitionState } from 'react-router'
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
+import { useLocation, useViewTransitionState } from 'react-router'
+import { ARTICLE_ROUTE, isArticlePath } from '#src/lib/article-paths.js'
 import { toggleDarkMode } from '#src/lib/theme.js'
 import './page-motion.css'
 
@@ -22,7 +28,26 @@ export type Moment = 'open' | 'return' | 'rows' | 'theme'
 /** The shared name of the article title in the open and return moments. */
 export const ARTICLE_TITLE = 'article-title'
 
-const ARTICLE_ROUTE = '/blog/:slug'
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+
+/**
+ * Whether a link or navigation should request its route moment: false under reduced
+ * motion. A transition with no animation still captures the page, and while it captures,
+ * every click lands on <html>, so reduced motion asks for no transition at all. React
+ * Router has no router-wide switch, so each `viewTransition` call site reads this. The
+ * server renders no transitions; the client value follows after hydration.
+ */
+export function useRouteMotion(): boolean {
+  return useSyncExternalStore(subscribeReducedMotion, wantsMotion, () => false)
+}
+
+const wantsMotion = () => !window.matchMedia(REDUCED_MOTION).matches
+
+function subscribeReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
 
 /**
  * Tracks the route moment and writes it to `<html data-moment>`. Call it once, in the root
@@ -51,15 +76,18 @@ export function useRouteMoment(): void {
     else delete document.documentElement.dataset.moment
   }, [moment])
 
-  // A return lands where the stack puts it, the Blog section's top, so the row of the
-  // article just left can sit below the fold and the heading would fly off screen. Once
-  // the new page commits, the row is brought on screen before the router captures it.
-  // This effect runs after the stack's own landing scroll because the Layout is its parent.
+  // Back lands where the visitor left the page (ScrollRestoration), so the row of the
+  // article just left is on screen. A link back (the rail's "← blog", the nav) is a new
+  // visit and lands at the top, where the row can sit off screen and the heading would fly
+  // there. Once the new page commits, the row is brought on screen before the router
+  // captures it. This effect runs after ScrollRestoration's landing scroll, which is a
+  // layout effect inside this Layout.
   const from = running?.moment === 'return' ? running.from : undefined
   useEffect(() => {
     if (!from) return
-    const row = document.querySelector(`#blog a[href="${CSS.escape(from)}"]`)
-    if (row && row.getBoundingClientRect().bottom > window.innerHeight) {
+    const row = document.querySelector(`main a[href="${CSS.escape(from)}"]`)
+    const box = row?.getBoundingClientRect()
+    if (row && box && (box.top < 0 || box.bottom > window.innerHeight)) {
       row.scrollIntoView({ block: 'center', behavior: 'instant' })
     }
   }, [from, key])
@@ -68,7 +96,7 @@ export function useRouteMoment(): void {
 /** The route moment of a transition that starts on `pathname`. */
 function momentOf(touchesArticle: boolean, pathname: string): Moment {
   if (!touchesArticle) return 'rows'
-  return matchPath(ARTICLE_ROUTE, pathname) ? 'return' : 'open'
+  return isArticlePath(pathname) ? 'return' : 'open'
 }
 
 /**
@@ -77,8 +105,7 @@ function momentOf(touchesArticle: boolean, pathname: string): Moment {
  * clicks for a frame.
  */
 export function toggleThemeWithWipe(): void {
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (reduce || !document.startViewTransition) {
+  if (!wantsMotion() || !document.startViewTransition) {
     toggleDarkMode()
     return
   }

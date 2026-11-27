@@ -51,7 +51,7 @@ html:is([data-moment='open'], [data-moment='return'], [data-moment='rows']) .pag
 /*
  * open and return: the title is one image, the destination's, carried from the old box
  * to the new one. Two images of differently wrapped text would ghost as they crossfade.
- * A title with no partner (an article left for a stack that does not list it) fades with
+ * A title with no partner (an article left for a page that does not list it) fades with
  * the page; `:only-child` is the only structural test these pseudo-elements accept, so
  * the paired case is the default and the lone case overrides it.
  */

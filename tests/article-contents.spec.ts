@@ -4,6 +4,13 @@ import * as path from 'path'
 
 import { waitForHydration } from './helpers'
 
+declare global {
+  interface Window {
+    // React Router's browser router, which HydratedRouter puts on window.
+    __reactRouterDataRouter?: { state: { initialized: boolean } }
+  }
+}
+
 // Every prerendered article, read the way react-router.config.ts reads them.
 const slugs = fs
   .readdirSync(path.join(process.cwd(), 'src/content'))
@@ -122,4 +129,40 @@ test('the contents highlight the section in view on rest-js', async ({ page }) =
   await expect(rail.locator('a[aria-current]')).toHaveAttribute('href', '#the-database')
   await page.locator('#the-server').evaluate(heading => heading.scrollIntoView())
   await expect(rail.locator('a[aria-current]')).toHaveAttribute('href', '#the-server')
+})
+
+// Hydration waits for the article's code chunk; the server HTML shows the body in the
+// meantime. A scroll made before the chunk arrives must stay where the reader put it.
+test('a scroll made while the article body loads is kept', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  let releaseChunk!: () => void
+  const chunkHeld = new Promise<void>(resolve => (releaseChunk = resolve))
+  let chunkRequested = false
+  await page.route(/\/assets\/rest-js-[^/]*\.js$/, async route => {
+    chunkRequested = true
+    await chunkHeld
+    await route.continue()
+  })
+
+  await page.goto('/blog/rest-js', { waitUntil: 'domcontentloaded' })
+  await expect.poll(() => chunkRequested, { message: 'the article body chunk was held' }).toBe(true)
+  const heading = page.locator('#the-database')
+  await heading.evaluate(element => element.scrollIntoView())
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+
+  // A router still finishing its first load would restore the scroll it saved when that
+  // load began, after the chunk arrives. The test waits past that point: the body has
+  // hydrated, the router reports its first load done, and the main thread has gone idle,
+  // which it does only after React commits the router's render.
+  releaseChunk()
+  await waitForHydration(page.locator('.article-prose > p').first())
+  await page.waitForFunction(() => window.__reactRouterDataRouter?.state.initialized === true)
+  await page.evaluate(
+    () => new Promise(done => requestIdleCallback(() => requestIdleCallback(done))),
+  )
+  // The heading is still near the top of the view. scrollY itself can change: when content
+  // above the heading grows, the browser's scroll anchoring moves scrollY to keep it in place.
+  const top = await heading.evaluate(element => element.getBoundingClientRect().top)
+  expect(top).toBeGreaterThanOrEqual(0)
+  expect(top).toBeLessThan(900 / 4)
 })

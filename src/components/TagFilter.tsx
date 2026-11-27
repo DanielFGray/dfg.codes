@@ -1,10 +1,11 @@
 import { useId } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { ToggleButton, ToggleButtonGroup, type Key } from 'react-aria-components'
-import clsx from 'clsx'
+import { clsx } from 'clsx'
+import { useRouteMotion } from './page-motion.js'
 
 /**
- * The Blog section's tag filter. Each tag toggles its membership in the `?tag=` search
+ * The Blog page's tag filter. Each tag toggles its membership in the `?tag=` search
  * params of /blog, so a filter is a shareable URL and the back button walks filter
  * states. The URL is the only source of the selection.
  *
@@ -27,6 +28,7 @@ export function TagFilter({
   const navigate = useNavigate()
   const location = useLocation()
   const labelId = useId()
+  const motion = useRouteMotion()
 
   const onSelectionChange = (selection: Set<Key>) => {
     const params = new URLSearchParams()
@@ -34,7 +36,7 @@ export function TagFilter({
     const search = params.size ? `?${params}` : ''
     void navigate(`${location.pathname}${search}`, {
       preventScrollReset: true,
-      viewTransition: true,
+      viewTransition: motion,
     })
   }
 
