@@ -77,6 +77,9 @@ function useStackScroll() {
   const start = sections.find(section => section.route === location.pathname)?.route ?? '/'
   const [current, setCurrent] = useState<SectionRoute>(start)
   const currentRef = useRef<SectionRoute>(start)
+  // The scroll handler outlives the render that created it (its effect re-runs only when
+  // the section changes), so it reads the router's latest search through this ref.
+  const searchRef = useRef(location.search)
   const navigationType = useNavigationType()
   const navigate = useNavigate()
 
@@ -84,7 +87,7 @@ function useStackScroll() {
     if (route === currentRef.current) return
     currentRef.current = route
     setCurrent(route)
-    void navigate(route + location.search, {
+    void navigate(route + searchRef.current, {
       replace,
       preventScrollReset: true,
     })
@@ -98,6 +101,10 @@ function useStackScroll() {
       ?.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' })
     commit(route, false)
   }
+
+  useEffect(() => {
+    searchRef.current = location.search
+  }, [location.search])
 
   // Route changes from Back or explicit navigation must align the document. A replace
   // caused by scrolling already has the document at the right section.
