@@ -4,7 +4,7 @@ import type { ArticleMeta, TocEntry } from './article-meta'
 
 export type { ArticleMeta, TocEntry }
 
-export type ArticleComponent = ComponentType<{
+type ArticleComponent = ComponentType<{
   components?: Record<string, ComponentType<unknown>>
 }>
 
@@ -19,7 +19,7 @@ const articlesMeta = articleMetaData.toSorted(
   (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
 )
 
-// Lazy import for article components — each article gets its own chunk
+// Each article is its own chunk, imported on demand.
 const mdxLoaders = import.meta.glob<MdxModule>('../content/**/*.mdx')
 
 export function getArticles(): readonly ArticleMeta[] {
@@ -30,13 +30,41 @@ export function getArticleMeta(slug: string): ArticleMeta | undefined {
   return articlesMeta.find(a => a.slug === slug)
 }
 
+/** A promise that carries its outcome in the fields React's `use()` reads. */
+type TrackedPromise<T> = Promise<T> & { status?: string; value?: T; reason?: unknown }
+
+const articleModules = new Map<string, TrackedPromise<MdxModule>>()
+
 /**
- * Get a lazy loader for the MDX component of a given slug.
- * Returns a function suitable for React.lazy().
+ * Imports the MDX module of a slug once and returns the same promise to every caller,
+ * or `undefined` when no article has that slug.
+ *
+ * The promise records its outcome as `status` with `value` or `reason`. React's `use()`
+ * reads those fields, so once the module is loaded a render gets it synchronously,
+ * without suspending. The loaders await this promise; the page then renders the body in
+ * the same pass on the server and in the same commit after a client navigation. A failed
+ * import stays in the cache: React renders again when a promise it waits on settles, and
+ * a fresh import on each render would retry without end.
  */
-export function getArticleImporter(slug: string): (() => Promise<MdxModule>) | undefined {
-  const filepath = `../content/${slug}.mdx`
-  return mdxLoaders[filepath]
+export function loadArticle(slug: string): Promise<MdxModule> | undefined {
+  const cached = articleModules.get(slug)
+  if (cached) return cached
+  const importer = mdxLoaders[`../content/${slug}.mdx`]
+  if (!importer) return undefined
+  const promise: TrackedPromise<MdxModule> = importer()
+  promise.status = 'pending'
+  void promise.then(
+    module => {
+      promise.status = 'fulfilled'
+      promise.value = module
+    },
+    (error: unknown) => {
+      promise.status = 'rejected'
+      promise.reason = error
+    },
+  )
+  articleModules.set(slug, promise)
+  return promise
 }
 
 export function tagList(articles: readonly ArticleMeta[]): string[] {

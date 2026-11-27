@@ -15,17 +15,38 @@ const slugs = fs
 const contents = (page: Page) =>
   page.getByRole('navigation', { name: 'Contents', includeHidden: true })
 
-/**
- * Opens a page as it stands before hydration: the server HTML with React's inline
- * scripts, which move the streamed article body into place, but no app bundle. Turning
- * JavaScript off is not the same state: the body then stays in a hidden streaming slot.
- * React can reveal the body after the load event, so this waits for the prose to fill.
- */
+/** Opens a page as it stands before hydration: the server HTML, with no app bundle. */
 async function gotoUnhydrated(page: Page, url: string) {
   await page.route('**/assets/**/*.js', route => route.abort())
   await page.goto(url)
-  await expect(page.locator('.article-prose > :not(template)').first()).toBeAttached()
 }
+
+// The server HTML holds each article body in place, so a reader without JavaScript
+// gets the prose.
+test.describe('with JavaScript off', () => {
+  test.use({ javaScriptEnabled: false })
+
+  for (const slug of slugs) {
+    test(`${slug} shows its first paragraph`, async ({ page }) => {
+      await page.goto(`/blog/${slug}`)
+      await expect(page.locator('.article-prose p').first()).toBeVisible()
+    })
+  }
+})
+
+// The heading is in the server HTML, so the browser finds the fragment while it parses
+// the page. Hydration must leave the scroll where the browser put it.
+test('a deep link lands with its heading at the top', async ({ page }) => {
+  await page.goto('/blog/rest-js#the-database')
+  const heading = page.locator('#the-database')
+  await waitForHydration(heading)
+  await page.evaluate(() => document.fonts.ready)
+  const { top, margin } = await heading.evaluate(h => ({
+    top: h.getBoundingClientRect().top,
+    margin: parseFloat(getComputedStyle(h).scrollMarginTop),
+  }))
+  expect(Math.abs(top - margin)).toBeLessThanOrEqual(1)
+})
 
 test.describe('before hydration', () => {
   // The headings an article renders as its sections are the h2 and h3 placed directly in
