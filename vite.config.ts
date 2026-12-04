@@ -5,10 +5,10 @@ import mdx from '@mdx-js/rollup'
 import { remarkCodeHike, recmaCodeHike } from 'codehike/mdx'
 import remarkFrontmatter from 'remark-frontmatter'
 import remarkMdxFrontmatter from 'remark-mdx-frontmatter'
-import { remarkStrayBangFence } from './src/plugins/remark-stray-bang-fence'
-import { articleMeta } from './src/plugins/article-meta'
-import { remarkHeadings } from './src/plugins/remark-headings'
-import { applyCrossOriginHeaders } from './server/cross-origin'
+import { remarkStrayBangFence } from './src/plugins/remark-stray-bang-fence.ts'
+import { articleMeta } from './src/plugins/article-meta.ts'
+import { remarkHeadings } from './src/plugins/remark-headings.ts'
+import { applyCrossOriginHeaders } from './server/cross-origin.ts'
 import path from 'path'
 
 const chConfig = {
@@ -118,8 +118,8 @@ export default defineConfig(({ mode }) => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, './src'),
-        '~': path.resolve(__dirname, './src'),
+        '@': path.resolve(import.meta.dirname, './src'),
+        '~': path.resolve(import.meta.dirname, './src'),
       },
     },
   }

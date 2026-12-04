@@ -1,7 +1,7 @@
 import type { Expression, ExportNamedDeclaration } from 'estree'
 import type { Heading, Nodes, Root } from 'mdast'
 import type { MdxjsEsm } from 'mdast-util-mdxjs-esm'
-import type { TocEntry } from '../lib/article-meta'
+import type { TocEntry } from '../lib/article-meta.ts'
 
 /**
  * Gives each article heading its id and exports the article's table of contents from the

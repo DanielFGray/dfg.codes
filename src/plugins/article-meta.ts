@@ -6,7 +6,7 @@ import * as path from 'path'
 import { Schema } from 'effect'
 import readingTime from 'reading-time'
 import { parse as parseYaml } from 'yaml'
-import { Frontmatter, type ArticleMeta } from '../lib/article-meta'
+import { Frontmatter, type ArticleMeta } from '../lib/article-meta.ts'
 
 const VIRTUAL_ID = 'virtual:article-meta'
 const RESOLVED_ID = '\0' + VIRTUAL_ID

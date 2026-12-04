@@ -9,7 +9,7 @@
     "types": ["vite/client", "node"],
     "moduleResolution": "bundler",
     "rootDirs": [".", "./.react-router/types"],
-    "allowImportingTsExtensions": false,
+    "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
