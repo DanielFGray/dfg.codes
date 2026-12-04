@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { SiteNav } from './SiteNav.js'
-import { sitePages } from '#src/lib/site-pages.js'
+import { sitePages } from '#~/lib/site-pages.js'
 import { RailSection } from './RailSection.js'
 
 /**

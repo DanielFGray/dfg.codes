@@ -1,7 +1,7 @@
 // The timeline's rows, derived from the article and project lists. Nothing here touches
 // the DOM, so the grouping rules are unit-tested on their own.
-import type { ArticleMeta } from '#src/lib/articles.js'
-import type { ProjectEncoded } from '#src/services/projects.js'
+import type { ArticleMeta } from '#~/lib/articles.js'
+import type { ProjectEncoded } from '#~/services/projects.js'
 import { formatMonthDay, yearOf } from './dates.js'
 
 export type Kind = 'post' | 'started' | 'worked'

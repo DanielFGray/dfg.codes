@@ -1,6 +1,6 @@
 import { clsx } from 'clsx'
 import type { MouseEvent } from 'react'
-import type { TocEntry } from '#src/lib/articles.js'
+import type { TocEntry } from '#~/lib/articles.js'
 
 /**
  * The article's h2 and h3 headings as links, with the section in view in the accent.

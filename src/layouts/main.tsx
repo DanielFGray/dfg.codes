@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router'
-import { SiteNav } from '#src/components/SiteNav.js'
-import { QueryProvider } from '#src/lib/comments.js'
+import { SiteNav } from '#~/components/SiteNav.js'
+import { QueryProvider } from '#~/lib/comments.js'
 
 /** Every page: the fixed site nav over the page's own content. pt-16 clears the nav. */
 export default function MainLayout() {

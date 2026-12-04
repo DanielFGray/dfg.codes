@@ -1,7 +1,7 @@
-import { uses } from '#src/data/uses.js'
-import { personMeta } from '#src/lib/person-meta.js'
-import { railLabel } from '#src/lib/site-pages.js'
-import { RailSection, rail } from '#src/components/RailSection.js'
+import { uses } from '#~/data/uses.js'
+import { personMeta } from '#~/lib/person-meta.js'
+import { railLabel } from '#~/lib/site-pages.js'
+import { RailSection, rail } from '#~/components/RailSection.js'
 import type { Route } from './+types/uses'
 
 export const meta = (_args: Route.MetaArgs) =>
@@ -20,17 +20,9 @@ export default function Uses() {
             <h2 className={`mb-4 text-xs ${rail.faint}`}>{group.title}</h2>
             <dl className="space-y-4">
               {group.items.map(item => (
-                <div key={item.title} className="grid gap-1 sm:grid-cols-[16rem_1fr] sm:gap-6">
-                  <dt className="text-stack-strong">
-                    {item.href ? (
-                      <a href={item.href} className={`${rail.link} underline`}>
-                        {item.title}
-                      </a>
-                    ) : (
-                      item.title
-                    )}
-                  </dt>
-                  <dd className="text-sm text-stack-muted">{item.body}</dd>
+                <div key={item.name} className="grid gap-1 sm:grid-cols-[16rem_1fr] sm:gap-6">
+                  <dt className="text-stack-strong">{item.name}</dt>
+                  <dd className="text-sm text-stack-muted">{item.desc}</dd>
                 </div>
               ))}
             </dl>

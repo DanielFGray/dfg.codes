@@ -1,9 +1,9 @@
 // The landing page: everything written and built, by date and grouped by year. Posts sit
 // at their article dates; projects at their GitHub creation ("Started") and last push
 // ("Worked on") dates.
-import type { ArticleMeta } from '#src/lib/articles.js'
-import type { ProjectEncoded } from '#src/services/projects.js'
-import { ArticleLink } from '#src/components/ArticleLink.js'
+import type { ArticleMeta } from '#~/lib/articles.js'
+import type { ProjectEncoded } from '#~/services/projects.js'
+import { ArticleLink } from '#~/components/ArticleLink.js'
 import { formatFull, formatMonthDay } from './dates.js'
 import { timelineEntries, timelineYears, type Entry, type Kind } from './entries.js'
 

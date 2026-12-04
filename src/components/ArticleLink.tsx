@@ -1,5 +1,5 @@
 import { Link, useViewTransitionState } from 'react-router'
-import { articlePath } from '#src/lib/article-paths.js'
+import { articlePath } from '#~/lib/article-paths.js'
 import { ARTICLE_TITLE, useRouteMotion } from './page-motion.js'
 
 /**

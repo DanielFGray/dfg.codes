@@ -1,8 +1,8 @@
 import { HighlightedCode, Pre } from 'codehike/code'
-import { tokenTransitions } from '#src/components/token-transitions.js'
-import { focus } from '#src/components/focus.js'
-import { mark } from '#src/components/mark.js'
-import { getCodeblockLabel } from '#src/components/annotations.js'
+import { tokenTransitions } from '#~/components/token-transitions.js'
+import { focus } from '#~/components/focus.js'
+import { mark } from '#~/components/mark.js'
+import { getCodeblockLabel } from '#~/components/annotations.js'
 
 const handlers = [tokenTransitions, focus, mark]
 

@@ -1,8 +1,8 @@
-import type { ArticleMeta, TocEntry } from '#src/lib/articles.js'
-import { CommentSection } from '#src/components/Comments.js'
-import { Prose } from '#src/components/Prose.js'
-import { ArticleRail } from '#src/components/article/ArticleRail.js'
-import { useScrollSpy } from '#src/components/article/useScrollSpy.js'
+import type { ArticleMeta, TocEntry } from '#~/lib/articles.js'
+import { CommentSection } from '#~/components/Comments.js'
+import { Prose } from '#~/components/Prose.js'
+import { ArticleRail } from '#~/components/article/ArticleRail.js'
+import { useScrollSpy } from '#~/components/article/useScrollSpy.js'
 
 /**
  * An article in the rail look: the rail (title, meta, table of contents) on the left and

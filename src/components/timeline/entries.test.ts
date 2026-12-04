@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ProjectEncoded } from '#src/services/projects.js'
+import type { ProjectEncoded } from '#~/services/projects.js'
 import { projectEntries, timelineYears, type Entry } from './entries.js'
 
 const project = (fields: Partial<ProjectEncoded>): ProjectEncoded => ({

@@ -1,5 +1,5 @@
 import { redirect } from 'react-router'
-import { legacyArticleTarget } from '#src/lib/article-paths.js'
+import { legacyArticleTarget } from '#~/lib/article-paths.js'
 
 // /articles and /articles/<slug> moved to /blog. A 301 tells browsers and search
 // engines the move is permanent.

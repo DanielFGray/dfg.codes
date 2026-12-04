@@ -1,8 +1,8 @@
-import { AVATAR_URL, bio, EMAIL } from '#src/data/about.js'
-import { personMeta } from '#src/lib/person-meta.js'
-import { railLabel } from '#src/lib/site-pages.js'
-import { RailSection, rail } from '#src/components/RailSection.js'
-import { socials } from '#src/components/SocialIcons.js'
+import { AVATAR_URL, bio, EMAIL } from '#~/data/about.js'
+import { personMeta } from '#~/lib/person-meta.js'
+import { railLabel } from '#~/lib/site-pages.js'
+import { RailSection, rail } from '#~/components/RailSection.js'
+import { socials } from '#~/components/SocialIcons.js'
 import type { Route } from './+types/about'
 
 export const meta = (_args: Route.MetaArgs) =>

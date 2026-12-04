@@ -1,11 +1,11 @@
 import { useSearchParams } from 'react-router'
-import { filterByTags, selectedTagsFrom } from '#src/lib/article-filter.js'
-import { getArticles, tagList, type ArticleMeta } from '#src/lib/articles.js'
-import { personMeta } from '#src/lib/person-meta.js'
-import { railLabel } from '#src/lib/site-pages.js'
-import { ArticleLink } from '#src/components/ArticleLink.js'
-import { RailSection, rail } from '#src/components/RailSection.js'
-import { TagFilter } from '#src/components/TagFilter.js'
+import { filterByTags, selectedTagsFrom } from '#~/lib/article-filter.js'
+import { getArticles, tagList, type ArticleMeta } from '#~/lib/articles.js'
+import { personMeta } from '#~/lib/person-meta.js'
+import { railLabel } from '#~/lib/site-pages.js'
+import { ArticleLink } from '#~/components/ArticleLink.js'
+import { RailSection, rail } from '#~/components/RailSection.js'
+import { TagFilter } from '#~/components/TagFilter.js'
 import type { Route } from './+types/blog'
 
 export const meta = (_args: Route.MetaArgs) =>

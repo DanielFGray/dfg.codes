@@ -1,8 +1,8 @@
 import { Link, useViewTransitionState } from 'react-router'
-import { articlePath } from '#src/lib/article-paths.js'
-import { formatDate, type ArticleMeta, type TocEntry } from '#src/lib/articles.js'
+import { articlePath } from '#~/lib/article-paths.js'
+import { formatDate, type ArticleMeta, type TocEntry } from '#~/lib/articles.js'
 import { TableOfContents } from './TableOfContents.js'
-import { ARTICLE_TITLE, useRouteMotion } from '#src/components/page-motion.js'
+import { ARTICLE_TITLE, useRouteMotion } from '#~/components/page-motion.js'
 
 const faint = 'font-mono text-stack-faint'
 

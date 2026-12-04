@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect'
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { isbot } from 'isbot'
-import { browserFamily, deviceClass } from '#src/lib/user-agent.js'
+import { browserFamily, deviceClass } from '#~/lib/user-agent.js'
 
 const PageView = Schema.Struct({
   path: Schema.String.check(Schema.isMaxLength(512)),

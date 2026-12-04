@@ -19,8 +19,8 @@
  */
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { useLocation, useViewTransitionState } from 'react-router'
-import { ARTICLE_ROUTE, isArticlePath } from '#src/lib/article-paths.js'
-import { toggleDarkMode } from '#src/lib/theme.js'
+import { ARTICLE_ROUTE, isArticlePath } from '#~/lib/article-paths.js'
+import { toggleDarkMode } from '#~/lib/theme.js'
 import './page-motion.css'
 
 export type Moment = 'open' | 'return' | 'rows' | 'theme'

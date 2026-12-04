@@ -1,8 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { Effect } from 'effect'
-import { client } from '#src/lib/discussion-client.js'
-import { SendLikeInput, type Likes } from '#src/services/discussion.js'
-import { initialVoteState, reduceVote, type VoteState } from '#src/lib/vote-machine.js'
+import { client } from '#~/lib/discussion-client.js'
+import { SendLikeInput, type Likes } from '#~/services/discussion.js'
+import { initialVoteState, reduceVote, type VoteState } from '#~/lib/vote-machine.js'
 
 const DEBOUNCE_MS = 1000
 

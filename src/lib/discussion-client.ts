@@ -1,7 +1,7 @@
 import { FetchHttpClient } from 'effect/http'
 import { HttpApiClient } from 'effect/http-api'
 import { Effect } from 'effect'
-import { DiscussionApi } from '#src/services/discussion-api.js'
+import { DiscussionApi } from '#~/services/discussion-api.js'
 
 export const canQueryDiscussionApi = typeof window !== 'undefined'
 

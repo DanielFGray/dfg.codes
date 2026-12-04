@@ -1,10 +1,10 @@
-import { categories } from '#src/data/projects.js'
-import { personMeta } from '#src/lib/person-meta.js'
-import { loadProjects } from '#src/lib/projects.server.js'
-import { railLabel } from '#src/lib/site-pages.js'
-import type { ProjectEncoded } from '#src/services/projects.js'
-import { RailSection, rail } from '#src/components/RailSection.js'
-import { GitHubIcon } from '#src/components/SocialIcons.js'
+import { categories } from '#~/data/projects.js'
+import { personMeta } from '#~/lib/person-meta.js'
+import { loadProjects } from '#~/lib/projects.server.js'
+import { railLabel } from '#~/lib/site-pages.js'
+import type { ProjectEncoded } from '#~/services/projects.js'
+import { RailSection, rail } from '#~/components/RailSection.js'
+import { GitHubIcon } from '#~/components/SocialIcons.js'
 import type { Route } from './+types/projects'
 
 export const meta = (_args: Route.MetaArgs) =>

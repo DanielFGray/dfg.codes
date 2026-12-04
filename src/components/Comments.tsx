@@ -9,9 +9,9 @@ import {
   useCommentFetcher,
   useLogout,
   type Comment as TComment,
-} from '#src/lib/comments.js'
+} from '#~/lib/comments.js'
 import clsx from 'clsx'
-import { StarPost } from '#src/components/StarThisPost.js'
+import { StarPost } from '#~/components/StarThisPost.js'
 
 function TrashIcon(props: React.SVGProps<SVGSVGElement>) {
   return (

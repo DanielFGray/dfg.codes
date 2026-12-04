@@ -2,9 +2,9 @@ import { z } from 'zod/v4'
 import { Selectable, SelectionProvider, useSelectedIndex } from 'codehike/utils/selection'
 import { Block, HighlightedCodeBlock, parseProps } from 'codehike/blocks'
 import { HighlightedCode, Pre } from 'codehike/code'
-import { tokenTransitions } from '#src/components/token-transitions.js'
-import { focus } from '#src/components/focus.js'
-import { mark } from '#src/components/mark.js'
+import { tokenTransitions } from '#~/components/token-transitions.js'
+import { focus } from '#~/components/focus.js'
+import { mark } from '#~/components/mark.js'
 import { useMemo, type ReactNode } from 'react'
 
 // The MDX plugin highlights each step's code at build time (`syntaxHighlighting` in

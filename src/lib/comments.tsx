@@ -7,8 +7,8 @@ import {
 } from '@tanstack/react-query'
 import { Effect } from 'effect'
 import { useRef } from 'react'
-import { canQueryDiscussionApi, client } from '#src/lib/discussion-client.js'
-import { CreateCommentInput, type Comment } from '#src/services/discussion.js'
+import { canQueryDiscussionApi, client } from '#~/lib/discussion-client.js'
+import { CreateCommentInput, type Comment } from '#~/services/discussion.js'
 
 export type { Comment }
 

@@ -1,8 +1,8 @@
 import * as React from 'react'
 import clsx from 'clsx'
 import { useQueryClient } from '@tanstack/react-query'
-import { useGetLikes } from '#src/lib/comments.js'
-import { getVoteController } from '#src/lib/vote-controller.js'
+import { useGetLikes } from '#~/lib/comments.js'
+import { getVoteController } from '#~/lib/vote-controller.js'
 
 // left click to increase
 // right click to decrease

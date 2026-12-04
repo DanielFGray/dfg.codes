@@ -1,10 +1,10 @@
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router'
-import { ErrorPage } from '#src/components/ErrorPage.js'
+import { ErrorPage } from '#~/components/ErrorPage.js'
 import type { LinksFunction } from 'react-router'
 import { useLayoutEffect } from 'react'
-import { noFlashScript, syncDarkMode } from '#src/lib/theme.js'
-import { PageViews } from '#src/components/PageViews.js'
-import { useRouteMoment } from '#src/components/page-motion.js'
+import { noFlashScript, syncDarkMode } from '#~/lib/theme.js'
+import { PageViews } from '#~/components/PageViews.js'
+import { useRouteMoment } from '#~/components/page-motion.js'
 import stylesheet from './index.css?url'
 
 export const links: LinksFunction = () => [{ rel: 'stylesheet', href: stylesheet }]

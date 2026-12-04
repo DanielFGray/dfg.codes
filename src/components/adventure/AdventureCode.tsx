@@ -1,6 +1,6 @@
 import { Children, isValidElement, useMemo, type ReactNode } from 'react'
 import type { HighlightedCode } from 'codehike/code'
-import { Code } from '#src/components/Code.js'
+import { Code } from '#~/components/Code.js'
 import { useAdventure } from './context'
 
 type VariantCodeMap = Record<string, HighlightedCode>

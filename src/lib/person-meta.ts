@@ -1,7 +1,7 @@
 // Social card and Person schema for the pages that are about the person.
 // Canonical URLs use the name domain, which serves this app.
-import { AVATAR_URL } from '#src/data/about.js'
-import { articlePath } from '#src/lib/article-paths.js'
+import { AVATAR_URL } from '#~/data/about.js'
+import { articlePath } from '#~/lib/article-paths.js'
 
 const SITE = 'https://danielfgray.com'
 const SITE_NAME = 'Daniel F. Gray'

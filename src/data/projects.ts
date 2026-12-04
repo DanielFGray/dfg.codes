@@ -1,4 +1,4 @@
-import type { Category } from '#src/services/projects.js'
+import type { Category } from '#~/services/projects.js'
 
 /**
  * The projects the site advertises, in display order. This is the selection

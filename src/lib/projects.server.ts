@@ -2,7 +2,7 @@ import { Effect, ManagedRuntime, Schema } from 'effect'
 
 import { mergeProjects } from '../../server/projects/merge.js'
 import { ProjectsCache } from '../../server/projects/cache.js'
-import { ProjectList, type ProjectEncoded } from '#src/services/projects.js'
+import { ProjectList, type ProjectEncoded } from '#~/services/projects.js'
 
 // One runtime for the page server process, so the GitHub cache is created once and
 // shared by every request.

@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router'
 import { clsx } from 'clsx'
-import { isArticlePath } from '#src/lib/article-paths.js'
-import { isCurrent, sitePages } from '#src/lib/site-pages.js'
+import { isArticlePath } from '#~/lib/article-paths.js'
+import { isCurrent, sitePages } from '#~/lib/site-pages.js'
 import { toggleThemeWithWipe, useRouteMotion } from './page-motion.js'
 import { MoonIcon, SunIcon } from './SocialIcons.js'
 

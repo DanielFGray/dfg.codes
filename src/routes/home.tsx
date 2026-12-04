@@ -1,7 +1,7 @@
-import { getArticles } from '#src/lib/articles.js'
-import { personMeta } from '#src/lib/person-meta.js'
-import { loadProjects } from '#src/lib/projects.server.js'
-import { Timeline } from '#src/components/timeline/Timeline.js'
+import { getArticles } from '#~/lib/articles.js'
+import { personMeta } from '#~/lib/person-meta.js'
+import { loadProjects } from '#~/lib/projects.server.js'
+import { Timeline } from '#~/components/timeline/Timeline.js'
 import type { Route } from './+types/home'
 
 export const meta = (_args: Route.MetaArgs) =>
