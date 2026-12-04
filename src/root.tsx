@@ -7,7 +7,10 @@ import { PageViews } from '#~/components/PageViews.js'
 import { useRouteMoment } from '#~/components/page-motion.js'
 import stylesheet from './index.css?url'
 
-export const links: LinksFunction = () => [{ rel: 'stylesheet', href: stylesheet }]
+export const links: LinksFunction = () => [
+  { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+  { rel: 'stylesheet', href: stylesheet },
+]
 
 function DarkModeSync() {
   useLayoutEffect(syncDarkMode, [])
