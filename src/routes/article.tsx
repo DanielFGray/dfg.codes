@@ -1,6 +1,7 @@
 import { redirect } from 'react-router'
 import { use } from 'react'
 import { getArticleMeta, loadArticle } from '../lib/articles'
+import { movedArticleTarget } from '../lib/article-paths'
 import { articleMeta } from '../lib/person-meta'
 import { ArticleLayout } from '../components/ArticleLayout'
 import { Code } from '../components/Code'
@@ -34,18 +35,14 @@ const mdxComponents: Record<string, any> = {
   h4: (props: HeadingProps) => <LinkedHeading as="h4" {...props} />,
 }
 
-// Posts that became a course on dfg.rocks. A 301 tells browsers and search engines the move is permanent.
-const COURSE_URL = 'https://dfg.rocks/courses/b923f9a1-ae77-4daa-b434-67a06a8435a9'
-const movedToCourse = new Set(['beginning-drums', 'rudimental-permutations'])
-
 export async function loader({ params }: Route.LoaderArgs) {
   const { slug } = params
   if (!slug) {
     throw new Response('Not Found', { status: 404 })
   }
-  if (movedToCourse.has(slug)) {
-    throw redirect(COURSE_URL, 301)
-  }
+  // A 301 tells browsers and search engines the move is permanent.
+  const moved = movedArticleTarget(slug)
+  if (moved) throw redirect(moved, 301)
   const article = getArticleMeta(slug)
   const module = loadArticle(slug)
   if (!article || !module) {

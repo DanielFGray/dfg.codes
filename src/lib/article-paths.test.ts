@@ -15,6 +15,10 @@ describe('legacyArticleTarget', () => {
     expect(target('/articles/fp-compose?x=1')).toBe('/blog/fp-compose?x=1')
   })
 
+  it('sends a post that moved off the site straight to its new home', () => {
+    expect(target('/articles/beginning-drums')).toMatch(/^https:\/\/dfg\.rocks\/courses\//)
+  })
+
   it('ignores other paths', () => {
     expect(target('/articlesque')).toBeUndefined()
     expect(target('/blog')).toBeUndefined()
