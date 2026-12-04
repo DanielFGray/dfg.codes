@@ -234,7 +234,7 @@ curl -v -c sess.cookie localhost:$PORT/posts -d 'name=you' -d 'body=hello world!
 curl -v -b sess.cookie localhost:$PORT/currentUser
 ```
 
-<Callout collapsed title="how do cookie sessions work?">
+<Callout collapsible title="how do cookie sessions work?">
 1. we put some randomly generated and very hard to guess gibberish (sometimes called an *opaque* token) in a [signed] cookie for a user
 2. you put that token, along with some data (eg their user id) into a table with an expiration
 3. on every request you look at the token in the cookie [and check it's signature], see if it exists in the db and isnt expired, and return the data (eg the user id)
