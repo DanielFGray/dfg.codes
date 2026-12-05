@@ -3,6 +3,7 @@ import { type RouteConfig, route, index, layout } from '@react-router/dev/routes
 export default [
   // Articles used to live under /articles; the old addresses answer 301.
   route('articles/:slug?', './routes/legacy-articles.tsx'),
+  route('music', './routes/music.tsx'),
 
   layout('./layouts/main.tsx', [
     index('./routes/home.tsx'),

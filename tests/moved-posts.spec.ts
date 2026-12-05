@@ -10,3 +10,9 @@ for (const slug of ['beginning-drums', 'rudimental-permutations']) {
     expect(response.headers()['location']).toBe(COURSE_URL)
   })
 }
+
+test('/music answers 302 to dfg.rocks', async ({ request }) => {
+  const response = await request.get('/music', { maxRedirects: 0 })
+  expect(response.status()).toBe(302)
+  expect(response.headers()['location']).toBe('https://dfg.rocks')
+})
