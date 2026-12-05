@@ -1,0 +1,42 @@
+import { Config, Effect, Layer } from 'effect'
+import { HttpMiddleware, HttpRouter, HttpServerResponse } from 'effect/http'
+import { sql } from 'kysely'
+
+import { query } from './db.js'
+
+/** Answers the platform health contract using the database pool that serves the API. */
+export const HealthLive = Layer.unwrap(
+  Effect.gen(function* () {
+    const commit = yield* Config.String('GIT_COMMIT').pipe(Config.withDefault('unknown'))
+
+    return HttpRouter.add(
+      'GET',
+      '/healthz',
+      Effect.gen(function* () {
+        const databaseUp = yield* query
+          .exec(db => db.selectNoFrom(sql<number>`1`.as('health_check')))
+          .pipe(
+            Effect.timeout('2 seconds'),
+            Effect.as(true),
+            Effect.catch(error =>
+              Effect.logError('Health check: database unavailable', error).pipe(Effect.as(false)),
+            ),
+          )
+
+        return yield* databaseUp
+          ? HttpServerResponse.json({ status: 'ok', commit }, noStore).pipe(
+              HttpMiddleware.withLoggerDisabled,
+            )
+          : HttpServerResponse.json(
+              { status: 'error', commit, failed: ['database'] },
+              { ...noStore, status: 503 },
+            )
+      }).pipe(Effect.withTracerEnabled(false)),
+    )
+  }),
+)
+
+/** The server span starts before routing, so the health path is excluded at the serve layer. */
+export const HealthUntraced = HttpMiddleware.layerTracerDisabledForUrls(['/healthz'])
+
+const noStore = { headers: { 'cache-control': 'no-store' } }

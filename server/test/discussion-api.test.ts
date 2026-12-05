@@ -99,6 +99,19 @@ const TestApiWithGitHubConfiguration = TestApi.pipe(
 )
 
 layer(TestApiWithGitHubConfiguration)('discussion API', it => {
+  it.effect('health reports the commit when the database answers', () =>
+    Effect.gen(function* () {
+      const http = yield* newSession
+      const reply = yield* send(http, 'GET', '/healthz')
+
+      expect(reply.status).toBe(200)
+      expect(reply.body).toEqual({
+        status: 'ok',
+        commit: process.env.GIT_COMMIT ?? 'unknown',
+      })
+    }),
+  )
+
   it.effect('page view beacons return empty success for valid, bot, and malformed payloads', () =>
     Effect.gen(function* () {
       const http = yield* newSession

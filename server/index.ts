@@ -15,6 +15,7 @@ import { DatabaseLive } from './db.js'
 import { GitHubConfiguration } from './discussion/auth.js'
 import { CrossOriginHeadersLive, DiscussionApiLive, getRequestPathname } from './routes.js'
 import { OtlpLive } from './tracing.js'
+import { HealthLive, HealthUntraced } from './health.js'
 
 type RuntimePaths = {
   clientBuildDirectory: string
@@ -165,11 +166,12 @@ const runtimeLayer = Layer.mergeAll(
   ),
 )
 
-const serverLayer = HttpRouter.serve(app).pipe(
+const serverLayer = HttpRouter.serve(Layer.mergeAll(app, HealthLive)).pipe(
   Layer.provide(DiscussionServicesLive),
   Layer.provide(DatabaseLive),
   Layer.provide(GitHubConfiguration.layer),
   Layer.provideMerge(OtlpLive),
+  Layer.provide(HealthUntraced),
 )
 
 NodeRuntime.runMain(Layer.launch(serverLayer).pipe(Effect.provide(runtimeLayer)))
