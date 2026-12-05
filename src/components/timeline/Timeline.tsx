@@ -4,7 +4,9 @@
 import type { ArticleMeta } from '#~/lib/articles.js'
 import type { ProjectEncoded } from '#~/services/projects.js'
 import { ArticleLink } from '#~/components/ArticleLink.js'
+import type { TopPosts } from '#~/services/discussion.js'
 import { formatFull, formatMonthDay } from './dates.js'
+import { LatestComment, PostCounts, TopPostsLine, usePostActivity } from './discussion.js'
 import { timelineEntries, timelineYears, type Entry, type Kind } from './entries.js'
 
 const kinds: Record<Kind, { label: string; dot: string }> = {
@@ -27,6 +29,7 @@ export function Timeline({
   const blocks = timelineYears(entries)
   const datedProjects = new Set(entries.flatMap(e => (e.kind === 'post' ? [] : [e.title]))).size
   const years = blocks.flatMap(b => (b.kind === 'year' ? [b.year] : []))
+  const activity = usePostActivity()
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-32 sm:px-8">
@@ -46,6 +49,7 @@ export function Timeline({
           {years.length > 0 && ` · ${years.at(-1)}–${years[0]}`}
           {projects === null && ' · GitHub did not answer, so no projects are shown'}
         </p>
+        <TopPostsLine articles={articles} activity={activity} />
       </header>
 
       <div className="mt-10">
@@ -59,7 +63,12 @@ export function Timeline({
               <span>Nothing dated.</span>
             </p>
           ) : (
-            <YearSection key={block.year} year={block.year} entries={block.entries} />
+            <YearSection
+              key={block.year}
+              year={block.year}
+              entries={block.entries}
+              activity={activity}
+            />
           ),
         )}
       </div>
@@ -67,7 +76,15 @@ export function Timeline({
   )
 }
 
-function YearSection({ year, entries }: { year: number; entries: readonly Entry[] }) {
+function YearSection({
+  year,
+  entries,
+  activity,
+}: {
+  year: number
+  entries: readonly Entry[]
+  activity: ReadonlyMap<string, TopPosts>
+}) {
   return (
     <section
       aria-labelledby={`y${year}-title`}
@@ -90,6 +107,7 @@ function YearSection({ year, entries }: { year: number; entries: readonly Entry[
           <TimelineRow
             key={`${entry.kind}:${entry.kind === 'post' ? entry.slug : entry.title}`}
             entry={entry}
+            activity={entry.kind === 'post' ? activity.get(entry.slug) : undefined}
           />
         ))}
       </ol>
@@ -97,7 +115,7 @@ function YearSection({ year, entries }: { year: number; entries: readonly Entry[
   )
 }
 
-function TimelineRow({ entry }: { entry: Entry }) {
+function TimelineRow({ entry, activity }: { entry: Entry; activity: TopPosts | undefined }) {
   const kind = kinds[entry.kind]
   return (
     <li className="grid grid-cols-[4.5rem_1fr] gap-x-3 py-1.5 sm:grid-cols-[4.5rem_6.5rem_1fr]">
@@ -124,7 +142,9 @@ function TimelineRow({ entry }: { entry: Entry }) {
         ) : (
           <span className="text-page-strong">{entry.title}</span>
         )}
+        <PostCounts post={activity} />
         {entry.detail && <span className="ml-2 text-xs text-page-faint">{entry.detail}</span>}
+        <LatestComment post={activity} />
       </div>
     </li>
   )

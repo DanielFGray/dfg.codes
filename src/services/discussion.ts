@@ -93,7 +93,7 @@ export class TopPosts extends S.Class<TopPosts, { readonly brand: unique symbol 
   slug: ArticleSlug,
   comment_count: S.Finite,
   total_votes: S.Finite,
-  latest_comment: S.optional(TopPostLatestComment),
+  latest_comment: S.NullOr(TopPostLatestComment),
 }) {}
 
 export const CommentList = S.Array(Comment)

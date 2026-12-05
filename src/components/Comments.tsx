@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, forwardRef } from 'react'
+import React, { useState, useRef, useCallback, useEffect, forwardRef } from 'react'
 import ago from 's-ago'
 import { useLocation } from 'react-router'
 import {
@@ -75,6 +75,18 @@ function AuthNotice({
   )
 }
 
+/**
+ * A link to one comment (#comment_41) arrives before the comments load, so the browser
+ * finds nothing to scroll to. Scroll to it once they have loaded.
+ */
+function useScrollToLinkedComment(loaded: boolean) {
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (!loaded || !hash.startsWith('#comment_')) return
+    document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'center' })
+  }, [loaded, hash])
+}
+
 export function CommentSection() {
   const [replyId, setReplyId] = useState<null | number>(null)
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
@@ -86,6 +98,7 @@ export function CommentSection() {
   const slug = pathname.slice(pathname.lastIndexOf('/') + 1)
   const signInHref = getGitHubAuthorizationHref(pathname)
   const { data: comments, error, status } = useCommentFetcher({ slug })
+  useScrollToLinkedComment(status === 'success')
 
   const setReplyWithFocus = useCallback((id: number) => {
     inputRef.current?.focus()

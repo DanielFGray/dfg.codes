@@ -217,6 +217,22 @@ layer(TestApiWithGitHubConfiguration)('discussion API', it => {
     }),
   )
 
+  it.effect('top posts include a post with stars and no comments', () =>
+    Effect.gen(function* () {
+      const http = yield* newSession
+      const slug = `itest-top-${randomHex(6)}`
+
+      const liked = yield* send(http, 'POST', '/api/likes', { post: slug, requested_votes: 3 })
+      expect(liked.status).toBe(200)
+
+      const top = yield* send(http, 'GET', '/api/top-posts')
+      expect(top.status).toBe(200)
+      expect(top.body).toEqual(
+        expect.arrayContaining([{ slug, comment_count: 0, total_votes: 3, latest_comment: null }]),
+      )
+    }),
+  )
+
   it.effect('threaded comments return an empty list for a post without comments', () =>
     Effect.gen(function* () {
       const http = yield* newSession
