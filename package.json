@@ -42,9 +42,9 @@
     "@codemirror/lang-html": "^6.4.11",
     "@codemirror/lang-javascript": "^6.2.4",
     "@codemirror/lang-json": "^6.0.2",
-    "@danielfgray/stompbox": "github:DanielFGray/effect-stompbox#v0.2.0",
-    "@effect/platform-node": "^4.1.6",
-    "@effect/sql-pg": "^4.1.6",
+    "@danielfgray/stompbox": "github:DanielFGray/effect-stompbox#v0.3.0",
+    "@effect/platform-node": "^4.2.0",
+    "@effect/sql-pg": "^4.2.0",
     "@mdx-js/react": "^3.1.1",
     "@mdx-js/rollup": "^3.1.0",
     "@react-router/node": "^8.5.3",
@@ -56,7 +56,7 @@
     "codehike": "^1.0.7",
     "codemirror": "^6.0.2",
     "coi-serviceworker": "^0.1.7",
-    "effect": "^4.1.6",
+    "effect": "^4.2.0",
     "graphile-migrate": "^1.4.1",
     "isbot": "^5.2.4",
     "kysely": "^0.29.2",
@@ -79,7 +79,7 @@
   },
   "devDependencies": {
     "@effect/tsgo": "^0.73.7",
-    "@effect/vitest": "^4.1.6",
+    "@effect/vitest": "^4.2.0",
     "@playwright/test": "^1.60.0",
     "@react-router/dev": "^8.5.3",
     "@tailwindcss/vite": "^4.3.5",
@@ -104,6 +104,6 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
-    "effect": "^4.1.6"
+    "effect": "^4.2.0"
   }
 }
