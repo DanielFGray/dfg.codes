@@ -33,7 +33,26 @@ export function getArticleMeta(slug: string): ArticleMeta | undefined {
 /** A promise that carries its outcome in the fields React's `use()` reads. */
 type TrackedPromise<T> = Promise<T> & { status?: string; value?: T; reason?: unknown }
 
-const articleModules = new Map<string, TrackedPromise<MdxModule>>()
+// The loaders and the per-slug cache live behind one object that survives a hot update.
+// React preserves the already-rendered route component across a Fast Refresh, so its
+// `loadArticle` closure still reads the state object from before the update. Keeping that
+// same object and swapping the fresh glob into it lets the old closure import the new MDX
+// instead of the module-scoped copies it closed over. Without a shared object, the open
+// page keeps rendering the module it loaded before the edit.
+type ArticleState = {
+  mdxLoaders: Record<string, () => Promise<MdxModule>>
+  articleModules: Map<string, TrackedPromise<MdxModule>>
+}
+
+const state: ArticleState = import.meta.hot?.data.state ?? { mdxLoaders, articleModules: new Map() }
+
+if (import.meta.hot) {
+  import.meta.hot.data.state = state
+  // A content file changed and this module ran again: point the shared state at the new
+  // glob and drop cached modules, so the next render imports the updated MDX.
+  state.mdxLoaders = mdxLoaders
+  state.articleModules.clear()
+}
 
 /**
  * Imports the MDX module of a slug once and returns the same promise to every caller,
@@ -47,9 +66,9 @@ const articleModules = new Map<string, TrackedPromise<MdxModule>>()
  * a fresh import on each render would retry without end.
  */
 export function loadArticle(slug: string): Promise<MdxModule> | undefined {
-  const cached = articleModules.get(slug)
+  const cached = state.articleModules.get(slug)
   if (cached) return cached
-  const importer = mdxLoaders[`../content/${slug}.mdx`]
+  const importer = state.mdxLoaders[`../content/${slug}.mdx`]
   if (!importer) return undefined
   const promise: TrackedPromise<MdxModule> = importer()
   promise.status = 'pending'
@@ -63,7 +82,7 @@ export function loadArticle(slug: string): Promise<MdxModule> | undefined {
       promise.reason = error
     },
   )
-  articleModules.set(slug, promise)
+  state.articleModules.set(slug, promise)
   return promise
 }
 
