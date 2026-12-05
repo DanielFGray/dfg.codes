@@ -30,6 +30,12 @@
         {
           "_tag": "PostgresCredentials",
           "database": "dfg_codes",
+          "login": "migration",
+          "urlEnv": "DATABASE_URL"
+        },
+        {
+          "_tag": "PostgresCredentials",
+          "database": "dfg_codes",
           "login": "api",
           "urlEnv": "AUTH_DATABASE_URL"
         },
