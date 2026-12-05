@@ -148,6 +148,41 @@ test('a nav link between two pages starts no transition', async ({ page }) => {
   expect(await finishedTransitions(page, 0)).toEqual([])
 })
 
+test('Back from a page to a filtered blog does not run the rows moment', async ({ page }) => {
+  await page.goto('/blog')
+  await waitForHydration(tagButton(page, 'vim'))
+  await tagButton(page, 'vim').click()
+  await expect(page).toHaveURL(/\?tag=vim$/)
+  await finishedTransitions(page, 1)
+
+  const about = page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'About' })
+  await waitForHydration(about)
+  await about.click()
+  await page.waitForURL(/\/about$/)
+  expect(await finishedTransitions(page, 0)).toEqual([])
+
+  await page.goBack()
+  await page.waitForURL(/\/blog\?tag=vim$/)
+  const replayed = await finishedTransitions(page, 1)
+  expect(replayed[0]?.moment, JSON.stringify(replayed[0])).not.toBe('rows')
+  expect(replayed[0]?.animations).not.toContain('::view-transition-new(match-element)')
+
+  await page.goto('/blog')
+  await waitForHydration(tagButton(page, 'vim'))
+  await tagButton(page, 'vim').click()
+  await expect(page).toHaveURL(/\?tag=vim$/)
+  await finishedTransitions(page, 1)
+  await tagButton(page, 'vim').click()
+  await expect(page).toHaveURL(/\/blog$/)
+  await finishedTransitions(page, 1)
+
+  await page.goBack()
+  await page.waitForURL(/\/blog\?tag=vim$/)
+  const tagBack = await finishedTransitions(page, 1)
+  expect(tagBack[0]?.moment).toBe('rows')
+  expect(tagBack[0]?.animations).toContain('::view-transition-new(match-element)')
+})
+
 test('a tag change reflows the rows and leaves the rest of the page live', async ({ page }) => {
   await page.goto('/blog')
   await waitForHydration(tagButton(page, 'vim'))
