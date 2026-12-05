@@ -42,7 +42,7 @@
     "@codemirror/lang-html": "^6.4.11",
     "@codemirror/lang-javascript": "^6.2.4",
     "@codemirror/lang-json": "^6.0.2",
-    "@danielfgray/stompbox": "github:DanielFGray/effect-stompbox#v0.4.0",
+    "@danielfgray/stompbox": "github:DanielFGray/effect-stompbox#v0.6.0",
     "@effect/platform-node": "^4.2.0",
     "@effect/sql-pg": "^4.2.0",
     "@mdx-js/react": "^3.1.1",
