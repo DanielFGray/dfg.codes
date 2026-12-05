@@ -30,5 +30,45 @@
     "builtin": true,
     "node": true
   },
+  "overrides": [
+    {
+      // A test of an effect runs it with @effect/vitest (it.effect, layer), which runs the
+      // effect itself. Converting it to a promise for the runner hides its error and service
+      // types, and a database test reaches the database through the app's pools.
+      "files": ["server/**/*.test.ts", "src/**/*.test.{ts,tsx}"],
+      "rules": {
+        "eslint/no-restricted-properties": [
+          "error",
+          {
+            "object": "Effect",
+            "property": "runPromise",
+            "message": "Use it.effect from @effect/vitest."
+          },
+          {
+            "object": "Effect",
+            "property": "runPromiseExit",
+            "message": "Use it.effect from @effect/vitest."
+          },
+          {
+            "object": "Effect",
+            "property": "promise",
+            "message": "Use the app's Effect services, not a promise API."
+          },
+          {
+            "object": "Effect",
+            "property": "tryPromise",
+            "message": "Use the app's Effect services, not a promise API."
+          }
+        ],
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "paths": [{ "name": "pg", "message": "Query through the app's pools (TestDatabase)." }]
+          }
+        ],
+        "effecttsgo/async-function": "error"
+      }
+    }
+  ],
   "ignorePatterns": ["public/coi-serviceworker.js", "generated/"]
 }
