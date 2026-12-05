@@ -1,5 +1,5 @@
 import { FailureBoundaryLayer } from '@danielfgray/stompbox/http/server'
-import { OwnerPool } from '@danielfgray/stompbox/visitor'
+import { OwnerPool, RequestSession, RequestSettings, Visitor } from '@danielfgray/stompbox/visitor'
 import { Effect, Layer, Option } from 'effect'
 import { HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HttpApiBuilder } from 'effect/http-api'
@@ -22,7 +22,11 @@ import {
   isGitHubAuthConfigured,
   validateDiscussionSessionToken,
 } from './auth.js'
-import { DiscussionRequestContext, makeDiscussionRequestContext } from './request-context.js'
+import {
+  DiscussionRequestContext,
+  makeDiscussionRequestContext,
+  requestSettings,
+} from './request-context.js'
 import { Auth } from '../services/auth.js'
 import { Comments } from '../services/comments.js'
 import { PostLikes } from '../services/postLikes.js'
@@ -43,18 +47,20 @@ const DiscussionRequestContextMiddlewareLive = Layer.effect(
 
     return httpApp =>
       Effect.flatMap(HttpServerRequest.HttpServerRequest, request =>
-        httpApp.pipe(
-          Effect.provideServiceEffect(
-            DiscussionRequestContext,
-            validateDiscussionSessionToken(request.cookies[getDiscussionSessionCookie()]).pipe(
-              Effect.provideService(OwnerPool, owner),
-              Effect.map(resolvedSession =>
-                makeDiscussionRequestContext(
-                  request.headers,
-                  Option.map(resolvedSession, ({ session }) => session),
-                  Option.map(resolvedSession, ({ cookieId }) => cookieId),
-                ),
-              ),
+        validateDiscussionSessionToken(request.cookies[getDiscussionSessionCookie()]).pipe(
+          Effect.provideService(OwnerPool, owner),
+          Effect.map(resolvedSession =>
+            makeDiscussionRequestContext(
+              request.headers,
+              Option.map(resolvedSession, ({ session }) => session),
+              Option.map(resolvedSession, ({ cookieId }) => cookieId),
+            ),
+          ),
+          Effect.flatMap(context =>
+            httpApp.pipe(
+              Effect.provideService(DiscussionRequestContext, context),
+              Effect.provideService(RequestSession, context.sessionCookieId),
+              Effect.provideService(RequestSettings, requestSettings(context)),
             ),
           ),
         ),
@@ -122,6 +128,10 @@ const OAuthRoutesLive = HttpApiBuilder.group(DiscussionApi, 'oauth', handlers =>
     ),
 )
 
+/** Runs a handler's queries in one transaction as the request's visitor. */
+const asVisitor = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.flatMap(Effect.service(Visitor), visitor => visitor.run(effect))
+
 const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, 'discussion', handlers =>
   handlers
     .handle('getSession', () =>
@@ -138,37 +148,43 @@ const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, 'discussion', h
     )
 
     .handle('getCommentStats', () =>
-      Effect.flatMap(Effect.service(Comments), comments => comments.getCommentStats),
+      asVisitor(Effect.flatMap(Effect.service(Comments), comments => comments.getCommentStats)),
     )
 
     .handle('getThreadedComments', ({ query }) =>
-      Effect.flatMap(Effect.service(Comments), comments =>
-        comments.getThreadedComments(query.slug),
+      asVisitor(
+        Effect.flatMap(Effect.service(Comments), comments =>
+          comments.getThreadedComments(query.slug),
+        ),
       ),
     )
 
     .handle('createComment', ({ payload }) =>
-      Effect.flatMap(Effect.service(Comments), comments => comments.createComment(payload)),
+      asVisitor(
+        Effect.flatMap(Effect.service(Comments), comments => comments.createComment(payload)),
+      ),
     )
 
     .handle('deleteComment', ({ params }) =>
-      Effect.flatMap(Effect.service(Comments), comments =>
-        comments
-          .deleteComment(params.commentId)
-          .pipe(Effect.as(new DiscussionSuccess({ success: true }))),
+      asVisitor(
+        Effect.flatMap(Effect.service(Comments), comments =>
+          comments
+            .deleteComment(params.commentId)
+            .pipe(Effect.as(new DiscussionSuccess({ success: true }))),
+        ),
       ),
     )
 
     .handle('getTopPosts', () =>
-      Effect.flatMap(Effect.service(Comments), comments => comments.getTopPosts),
+      asVisitor(Effect.flatMap(Effect.service(Comments), comments => comments.getTopPosts)),
     )
 
     .handle('getLikes', ({ query }) =>
-      Effect.flatMap(Effect.service(PostLikes), likes => likes.getLikes(query.slug)),
+      asVisitor(Effect.flatMap(Effect.service(PostLikes), likes => likes.getLikes(query.slug))),
     )
 
     .handle('sendLike', ({ payload }) =>
-      Effect.flatMap(Effect.service(PostLikes), likes => likes.sendLike(payload)),
+      asVisitor(Effect.flatMap(Effect.service(PostLikes), likes => likes.sendLike(payload))),
     )
 
     .handle('signOut', () =>

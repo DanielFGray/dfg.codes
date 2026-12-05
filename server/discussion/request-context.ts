@@ -36,3 +36,19 @@ export const requireSession = Effect.flatMap(DiscussionRequestContext, ({ sessio
     () => new Unauthorized({ message: 'A signed-in session is required' }),
   ),
 )
+
+/**
+ * The settings `Visitor.run` binds for this request, next to the session. The like functions
+ * read the client's address from them (`public.request_ip_address()`) to tell anonymous
+ * likers apart.
+ */
+export const requestSettings = (context: RequestContextValue) => ({
+  'dfgcodes.headers': JSON.stringify(context.headers),
+  'dfgcodes.ip_address': requestIpAddress(context),
+})
+
+const requestIpAddress = (context: RequestContextValue) =>
+  context.headers['cf-connecting-ip'] ??
+  context.headers['x-real-ip'] ??
+  context.headers['x-forwarded-for']?.split(',')[0]?.trim() ??
+  '127.0.0.1'

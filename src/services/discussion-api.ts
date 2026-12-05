@@ -1,4 +1,5 @@
 import { boundaryErrors } from '@danielfgray/stompbox/http'
+import type { RequestSession } from '@danielfgray/stompbox/visitor'
 import {
   HttpApi,
   HttpApiEndpoint,
@@ -68,7 +69,7 @@ export class FailureBoundary extends HttpApiMiddleware.Service<FailureBoundary>(
 /** Resolves the visitor's session once per request and provides it as `DiscussionRequestContext`. */
 export class DiscussionRequestContextMiddleware extends HttpApiMiddleware.Service<
   DiscussionRequestContextMiddleware,
-  { provides: DiscussionRequestContext }
+  { provides: DiscussionRequestContext | RequestSession }
 >()('DiscussionRequestContextMiddleware', {
   error: boundaryErrors,
 }) {}

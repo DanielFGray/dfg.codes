@@ -20,6 +20,20 @@ pools:
 | `ApiPool` (stompbox) | the API login (`AUTH_DATABASE_URL`) | every request query, in a transaction switched to the visitor role, so row-level security applies |
 | `OwnerPool` (stompbox) | the migration login (`DATABASE_URL`), the owner | signing in and sessions only: it writes `hidden.sessions`, which the visitor cannot reach |
 
+The layer also builds stompbox's `Visitor`, which checks the database roles at startup and
+fails the server if they break stompbox's role contract. Each `/api` handler that queries runs in
+`Visitor.run`: one transaction on `ApiPool`, switched to the visitor role. Before the
+handler runs, the request middleware (`server/discussion/api.ts`) reads the session cookie and
+binds two things for `Visitor.run`:
+
+- `RequestSession`, the session's cookie id, which `Visitor.run` binds to `my.session_id`
+  for `auth.current_session_id()`;
+- `RequestSettings`, the request's headers and client address (`dfgcodes.headers`,
+  `dfgcodes.ip_address`), which the like functions read to tell anonymous likers apart.
+
+The schema comes from graphile-migrate, not stompbox delivery, so `Visitor` gets an empty
+`Features` list.
+
 The `/api` routes and every page loader use that one build. A page loader does not open a connection of its own. It calls the API
 through `InProcessApi` (`server/inProcessApi.ts`), a typed client that answers each call
 with the API's own web handler in the same process, on the same services. So a loader's

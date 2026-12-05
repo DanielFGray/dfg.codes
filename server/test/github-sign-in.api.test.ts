@@ -1,10 +1,11 @@
 import { DatabaseError } from '@danielfgray/stompbox/db'
+import { RequestSession, Visitor } from '@danielfgray/stompbox/visitor'
 import { expect, layer } from '@effect/vitest'
 import { Effect, Option, Schema } from 'effect'
 import { SecureRandom } from 'effect/crypto'
 import { sql } from 'kysely'
 
-import { ownerQuery, query, withVisitorRole } from '../db.js'
+import { ownerQuery, query } from '../db.js'
 import { TestDatabase } from './apiHarness.js'
 
 // hidden.link_or_register_github is how a GitHub sign-in finds or creates its user. The OAuth
@@ -71,13 +72,16 @@ layer(TestDatabase)('GitHub sign-in', it => {
 
   it.effect('the visitor cannot sign anyone in', () =>
     Effect.gen(function* () {
-      const failure = yield* withVisitorRole(
-        query.exec(db =>
-          db.selectNoFrom(
-            sql`hidden.link_or_register_github('itest-visitor', 'itest-visitor', null)`.as('u'),
+      const visitor = yield* Visitor
+      const failure = yield* visitor
+        .run(
+          query.exec(db =>
+            db.selectNoFrom(
+              sql`hidden.link_or_register_github('itest-visitor', 'itest-visitor', null)`.as('u'),
+            ),
           ),
-        ),
-      ).pipe(Effect.flip)
+        )
+        .pipe(Effect.provideService(RequestSession, Option.none()), Effect.flip)
 
       expect(failure).toBeInstanceOf(DatabaseError)
       expect(Option.map(failure.report, report => report.code)).toEqual(Option.some('42501'))

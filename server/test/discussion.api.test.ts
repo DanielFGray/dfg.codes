@@ -243,6 +243,22 @@ layer(TestApiWithGitHubConfiguration, { excludeTestServices: true })('discussion
     }),
   )
 
+  it.effect('each client address has its own like allowance', () =>
+    Effect.gen(function* () {
+      const http = yield* newSession
+      const slug = `itest-like-address-${randomHex(6)}`
+      const first = { 'cf-connecting-ip': '192.0.2.10' }
+      const second = { 'cf-connecting-ip': '192.0.2.20' }
+
+      yield* send(http, 'POST', '/api/likes', { post: slug, requested_votes: 4 }, first)
+
+      const forFirst = yield* send(http, 'GET', `/api/likes?slug=${slug}`, undefined, first)
+      const forSecond = yield* send(http, 'GET', `/api/likes?slug=${slug}`, undefined, second)
+      expect(forFirst.body).toEqual({ total: 4, available: 6, max: 10 })
+      expect(forSecond.body).toEqual({ total: 4, available: 10, max: 10 })
+    }),
+  )
+
   it.effect('top posts include a post with stars and no comments', () =>
     Effect.gen(function* () {
       const http = yield* newSession
