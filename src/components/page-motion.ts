@@ -13,12 +13,11 @@
  * every timing and every moment-wide name on it. A title takes its shared name in its own
  * component, from `useViewTransitionState` on its article's path.
  *
- * Only these moments request a transition. A link between two pages that are not articles
- * (the site nav off an article) navigates without one, so every transition that does not
- * touch an article is a tag-filter change.
+ * Only these moments request a transition. A replayed transition can also come from a
+ * page change, so the rows moment checks the transition's source and destination locations.
  */
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
-import { useLocation, useViewTransitionState } from 'react-router'
+import { useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
+import { UNSAFE_ViewTransitionContext, useLocation, useViewTransitionState } from 'react-router'
 import { ARTICLE_ROUTE, isArticlePath } from '#~/lib/article-paths.js'
 import { toggleDarkMode } from '#~/lib/theme.js'
 import './page-motion.css'
@@ -58,14 +57,21 @@ export function useRouteMoment(): void {
   const { pathname, key } = useLocation()
   const routing = useViewTransitionState('/*')
   const touchesArticle = useViewTransitionState(ARTICLE_ROUTE)
+  const transition = useContext(UNSAFE_ViewTransitionContext)
   const [running, setRunning] = useState<{ moment: Moment; from: string } | null>(null)
 
   // Latched during render, while the old page is still the one on screen: on Back the
   // router reports the two locations swapped, so the page on screen is what tells open
   // from return. The attribute must be on <html> before the router captures the old page,
   // which happens in an effect after this commit.
-  if (routing && running === null) {
-    setRunning({ moment: momentOf(touchesArticle, pathname), from: pathname })
+  if (routing && running === null && transition.isTransitioning) {
+    const moment = momentOf(
+      touchesArticle,
+      pathname,
+      transition.currentLocation,
+      transition.nextLocation,
+    )
+    if (moment) setRunning({ moment, from: pathname })
   } else if (!routing && running !== null) {
     setRunning(null)
   }
@@ -93,9 +99,19 @@ export function useRouteMoment(): void {
   }, [from, key])
 }
 
-/** The route moment of a transition that starts on `pathname`. */
-function momentOf(touchesArticle: boolean, pathname: string): Moment {
-  if (!touchesArticle) return 'rows'
+/** The route moment, classified from the transition's source and destination. */
+function momentOf(
+  touchesArticle: boolean,
+  pathname: string,
+  previousLocation: ReturnType<typeof useLocation>,
+  nextLocation: ReturnType<typeof useLocation>,
+): Moment | null {
+  if (!touchesArticle) {
+    const samePageSearchChange =
+      previousLocation.pathname === nextLocation.pathname &&
+      previousLocation.search !== nextLocation.search
+    return samePageSearchChange ? 'rows' : null
+  }
   return isArticlePath(pathname) ? 'return' : 'open'
 }
 
