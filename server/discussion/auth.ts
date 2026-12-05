@@ -14,7 +14,9 @@ import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } fr
 
 import { AuthSession, AuthUser } from '../../src/services/discussion.js'
 import { InvalidRedirect, OAuthFailed } from '../../src/services/discussion-errors.js'
-import { query, withVisitorRole } from '../db.js'
+import { sql } from 'kysely'
+
+import { ownerQuery, ownerTransaction } from '../db.js'
 import { GitHubTokenPayload, GitHubUserPayload } from './github-oauth-payload.js'
 
 class GitHubOAuthState extends Schema.Class<GitHubOAuthState, { readonly brand: unique symbol }>(
@@ -196,50 +198,41 @@ const signInGitHubUser = Effect.fnUntraced(function* (githubUser: GitHubUser) {
   const secret = randomHex(32)
   const secretHash = yield* hashSecret(secret)
   const expiresAt = yield* deadline(sessionTtl)
-  const user = yield* callSessionUserFunction('auth.sign_in_github', [
-    githubUser.id,
-    normalizeGitHubUsername(githubUser.login),
-    githubUser.avatar_url,
-    cookieId,
-    secretHash,
-    expiresAt,
-  ])
+  const user = yield* ownerTransaction(
+    Effect.gen(function* () {
+      const user = yield* ownerQuery.one(SessionUser, db =>
+        db
+          .selectFrom(
+            sql<LinkedUser>`hidden.link_or_register_github(${githubUser.id}, ${normalizeGitHubUsername(githubUser.login)}, ${githubUser.avatar_url})`.as(
+              'u',
+            ),
+          )
+          .select(['u.id as user_id', 'u.username', 'u.avatar_url']),
+      )
+      yield* ownerQuery.exec(db =>
+        db.insertInto('hidden.sessions').values({
+          cookie_id: cookieId,
+          secret_hash: secretHash,
+          user_id: user.user_id,
+          expires_at: expiresAt,
+        }),
+      )
+      return user
+    }),
+  )
 
-  if (Option.isNone(user)) {
-    return yield* new OAuthFailed({ message: 'GitHub authentication did not create a user' })
-  }
-
-  return { session: toAuthSession(user.value), token: `${cookieId}.${secret}` }
+  return { session: toAuthSession(user), token: `${cookieId}.${secret}` }
 })
 
+/** The `auth.users` row that `hidden.link_or_register_github` returns. */
+type LinkedUser = { id: string; username: string; avatar_url: string | null }
+
+/** A session's user, as the owner's pool reads it from the identity tables. */
 const SessionUser = Schema.Struct({
   avatar_url: Schema.NullOr(Schema.String),
   user_id: Schema.String,
   username: Schema.String,
 })
-
-const SessionUserRow = Schema.Struct({ user: Schema.NullOr(SessionUser) })
-
-/**
- * Calls an auth function as the visitor role. The function returns the session's user as JSON,
- * or null when there is none. Only these functions may read or write the identity tables.
- */
-const callSessionUserFunction = (
-  name: 'auth.sign_in_github' | 'auth.find_session',
-  args: ReadonlyArray<string | Date | null>,
-) =>
-  withVisitorRole(
-    query.one(SessionUserRow, db =>
-      db.selectNoFrom(eb =>
-        eb
-          .fn<typeof SessionUser.Encoded | null>(
-            name,
-            args.map(arg => eb.val(arg)),
-          )
-          .as('user'),
-      ),
-    ),
-  ).pipe(Effect.map(({ user }) => Option.fromNullOr(user)))
 
 const exchangeGitHubCode = Effect.fnUntraced(function* (rootUrl: string, code: string) {
   const { clientId, clientSecret } = yield* requireGitHubConfiguration
@@ -422,7 +415,16 @@ export const validateDiscussionSessionToken = Effect.fnUntraced(function* (
   }
 
   const secretHash = yield* hashSecret(parsed.secret)
-  const user = yield* callSessionUserFunction('auth.find_session', [parsed.cookieId, secretHash])
+  // The stored value is a SHA-256 of a random secret, so comparing hashes leaks nothing usable.
+  const user = yield* ownerQuery.maybe(SessionUser, db =>
+    db
+      .selectFrom('hidden.sessions as s')
+      .innerJoin('auth.users as u', 'u.id', 's.user_id')
+      .select(['u.id as user_id', 'u.username', 'u.avatar_url'])
+      .where('s.cookie_id', '=', parsed.cookieId)
+      .where('s.secret_hash', '=', secretHash)
+      .where('s.expires_at', '>', sql<Date>`now()`),
+  )
 
   return Option.map(user, (found): ValidatedSession => ({
     cookieId: parsed.cookieId,
@@ -430,10 +432,5 @@ export const validateDiscussionSessionToken = Effect.fnUntraced(function* (
   }))
 })
 
-export const deleteDiscussionSession = Effect.fnUntraced(function* (cookieId: string) {
-  return yield* withVisitorRole(
-    query.exec(db =>
-      db.selectNoFrom(eb => eb.fn<unknown>('auth.sign_out', [eb.val(cookieId)]).as('signed_out')),
-    ),
-  )
-})
+export const deleteDiscussionSession = (cookieId: string) =>
+  ownerQuery.exec(db => db.deleteFrom('hidden.sessions').where('cookie_id', '=', cookieId))

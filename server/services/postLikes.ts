@@ -1,10 +1,9 @@
 import { onSqlState } from '@danielfgray/stompbox/db'
 import { Context, Effect, Layer, Schema } from 'effect'
-import { SqlClient } from 'effect/sql/SqlClient'
 
 import { type ArticleSlug, Likes, type SendLikeInput } from '../../src/services/discussion.js'
 import { InvalidVoteCount } from '../../src/services/discussion-errors.js'
-import { query, withAuthContext } from '../db.js'
+import { PgAuthDB, query, withAuthContext } from '../db.js'
 
 // Each row is one function result: the function returns JSON the Schema decodes.
 const LikesRow = (name: 'get_likes' | 'like_post') => Schema.Struct({ [name]: Likes })
@@ -12,7 +11,7 @@ const LikesRow = (name: 'get_likes' | 'like_post') => Schema.Struct({ [name]: Li
 /** Likes on a post. Queries run as the request's visitor on the shared pool. */
 export class PostLikes extends Context.Service<PostLikes>()('dfg.codes/postLikes', {
   make: Effect.gen(function* () {
-    const authed = withAuthContext(yield* SqlClient)
+    const authed = withAuthContext(yield* PgAuthDB)
 
     return {
       getLikes: Effect.fn('PostLikes.getLikes')(function* (slug: ArticleSlug) {

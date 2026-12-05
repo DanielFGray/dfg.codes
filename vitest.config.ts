@@ -1,9 +1,9 @@
 import { defineConfig } from 'vitest/config'
 
-// Every test file that reads the database. The `unit` project excludes them, so
-// `test:unit` runs with no database. The `unit` project also picks up unit tests
+// A test file that reads the database is named `*.api.test.ts`. The `unit` project excludes
+// them, so `test:unit` runs with no database. The `unit` project also picks up unit tests
 // colocated with the app code.
-const API_TESTS = ['server/test/database-privileges.test.ts', 'server/test/discussion-api.test.ts']
+const API_TESTS = ['server/test/**/*.api.test.ts']
 
 export default defineConfig({
   test: {

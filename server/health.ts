@@ -2,26 +2,36 @@ import { Config, Effect, Layer } from 'effect'
 import { HttpMiddleware, HttpRouter, HttpServerResponse } from 'effect/http'
 import { sql } from 'kysely'
 
-import { query } from './db.js'
+import { SqlClient } from 'effect/sql/SqlClient'
 
-/** Answers the platform health contract using the database pool that serves the API. */
+import { PgAuthDB, PgRootDB, query } from './db.js'
+
+/** Answers the platform health contract: up when both database pools answer. */
 export const HealthLive = Layer.unwrap(
   Effect.gen(function* () {
     const commit = yield* Config.String('GIT_COMMIT').pipe(Config.withDefault('unknown'))
+    const ping = query.exec(db => db.selectNoFrom(sql<number>`1`.as('health_check')))
+    const clients = [yield* PgAuthDB, yield* PgRootDB]
+    const pools = Effect.forEach(
+      clients,
+      client => Effect.provideService(ping, SqlClient, client),
+      {
+        concurrency: 'unbounded',
+        discard: true,
+      },
+    )
 
     return HttpRouter.add(
       'GET',
       '/healthz',
       Effect.gen(function* () {
-        const databaseUp = yield* query
-          .exec(db => db.selectNoFrom(sql<number>`1`.as('health_check')))
-          .pipe(
-            Effect.timeout('2 seconds'),
-            Effect.as(true),
-            Effect.catch(error =>
-              Effect.logError('Health check: database unavailable', error).pipe(Effect.as(false)),
-            ),
-          )
+        const databaseUp = yield* pools.pipe(
+          Effect.timeout('2 seconds'),
+          Effect.as(true),
+          Effect.catch(error =>
+            Effect.logError('Health check: database unavailable', error).pipe(Effect.as(false)),
+          ),
+        )
 
         return yield* databaseUp
           ? HttpServerResponse.json({ status: 'ok', commit }, noStore).pipe(

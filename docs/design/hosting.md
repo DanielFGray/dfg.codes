@@ -12,8 +12,15 @@ only in the `Frontend` service, which finds the client files and the server buil
 
 ## Database pools
 
-The process builds its database layer once. The `/api` routes and every page loader use
-that one build. A page loader does not open a connection of its own. It calls the API
+The process builds its database layer (`DatabaseLive`, `server/db.ts`) once. It holds two
+pools:
+
+| Pool | Login | Used for |
+|---|---|---|
+| `PgAuthDB` | the API login (`AUTH_DATABASE_URL`) | every request query, in a transaction switched to the visitor role, so row-level security applies |
+| `PgRootDB` | the migration login (`DATABASE_URL`), the owner | signing in and sessions only: it writes `hidden.sessions`, which the visitor cannot reach |
+
+The `/api` routes and every page loader use that one build. A page loader does not open a connection of its own. It calls the API
 through `InProcessApi` (`server/inProcessApi.ts`), a typed client that answers each call
 with the API's own web handler in the same process, on the same services. So a loader's
 call takes the same path as a browser's `/api` request: request context, the visitor-role

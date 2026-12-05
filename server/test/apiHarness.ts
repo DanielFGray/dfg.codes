@@ -5,7 +5,7 @@ import { NodeHttpServer } from '@effect/platform-node'
 import { Effect, Layer, Ref } from 'effect'
 import { Cookies, FetchHttpClient, HttpClient, HttpRouter, HttpServer } from 'effect/http'
 
-import { connectedDatabaseName, DatabaseLive } from '../db.js'
+import { connectedDatabaseNames, DatabaseLive } from '../db.js'
 import { DiscussionServicesLive } from '../discussion/api.js'
 import { DiscussionApiLive } from '../routes.js'
 import { assertTestDatabaseName } from './testDatabase.js'
@@ -31,22 +31,25 @@ const Served = HttpRouter.serve(Layer.mergeAll(DiscussionApiLive, HealthLive), {
 }).pipe(Layer.provide(HealthUntraced), Layer.provideMerge(TestServer))
 
 /**
- * Fails the suite unless the API's own pool is connected to a `_test` database. The
- * name comes from the pool that serves the requests, not from the URL in the environment.
+ * Fails the suite unless both pools are connected to a `_test` database. The names come from
+ * the pools that serve the requests, not from the URLs in the environment.
  */
 const ConnectsToTestDatabase = Layer.effectDiscard(
-  connectedDatabaseName.pipe(
-    Effect.flatMap(name => Effect.sync(() => assertTestDatabaseName(name))),
+  connectedDatabaseNames.pipe(
+    Effect.flatMap(names => Effect.sync(() => names.forEach(assertTestDatabaseName))),
   ),
 )
+
+/** Both pools, refused unless they reach a `_test` database. */
+export const TestDatabase = ConnectsToTestDatabase.pipe(Layer.provideMerge(DatabaseLive))
 
 /**
  * The API served on a port, and its in-process client (`InProcessApi`), on one build of the
  * services, as the site runs them.
  */
-export const TestApi = Layer.mergeAll(Served, InProcessApi.layer, ConnectsToTestDatabase).pipe(
+export const TestApi = Layer.mergeAll(Served, InProcessApi.layer).pipe(
   Layer.provide(DiscussionServicesLive),
-  Layer.provide(DatabaseLive),
+  Layer.provideMerge(TestDatabase),
 )
 
 /**

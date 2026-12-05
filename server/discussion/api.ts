@@ -2,7 +2,6 @@ import { FailureBoundaryLayer } from '@danielfgray/stompbox/http/server'
 import { Effect, Layer, Option } from 'effect'
 import { HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HttpApiBuilder } from 'effect/http-api'
-import { SqlClient } from 'effect/sql/SqlClient'
 
 import {
   DiscussionApi,
@@ -11,6 +10,7 @@ import {
   DiscussionSuccess,
   FailureBoundary,
 } from '../../src/services/discussion-api.js'
+import { PgRootDB } from '../db.js'
 import { toHttpError } from '../dbErrors.js'
 import {
   completeGitHubAuthorization,
@@ -39,7 +39,7 @@ const getRequestUrl = (request: HttpServerRequest.HttpServerRequest) =>
 const DiscussionRequestContextMiddlewareLive = Layer.effect(
   DiscussionRequestContextMiddleware,
   Effect.gen(function* () {
-    const client = yield* Effect.service(SqlClient)
+    const owner = yield* PgRootDB
 
     return httpApp =>
       Effect.flatMap(HttpServerRequest.HttpServerRequest, request =>
@@ -47,7 +47,7 @@ const DiscussionRequestContextMiddlewareLive = Layer.effect(
           Effect.provideServiceEffect(
             DiscussionRequestContext,
             validateDiscussionSessionToken(request.cookies[getDiscussionSessionCookie()]).pipe(
-              Effect.provideService(SqlClient, client),
+              Effect.provideService(PgRootDB, owner),
               Effect.map(resolvedSession =>
                 makeDiscussionRequestContext(
                   request.headers,
@@ -194,8 +194,8 @@ const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, 'discussion', h
 
 /**
  * The discussion services the route handlers read. The entry points provide this layer, and
- * the `SqlClient` and `GitHubConfiguration` under it, to the served router. One build makes
- * each layer once, so every service shares one pool.
+ * the pools (`DatabaseLive`) and `GitHubConfiguration` under it, to the served router. One
+ * build makes each layer once, so every service shares the same two pools.
  */
 export const DiscussionServicesLive = Layer.mergeAll(Auth.layer, Comments.layer, PostLikes.layer)
 

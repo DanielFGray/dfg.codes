@@ -1,4 +1,4 @@
-import { Effect, Exit, Schema } from 'effect'
+import { Effect, Schema } from 'effect'
 import type { HttpApiClient } from 'effect/http-api'
 import { createContext, RouterContextProvider } from 'react-router'
 
@@ -27,17 +27,17 @@ export function makeLoadContext(api: DiscussionClient): RouterContextProvider {
  * Each post's stars, comments and newest comment, ranked, encoded for loader data. Null
  * when the API cannot answer within two seconds, so the landing page still renders.
  */
-export async function loadPostActivity(
+export const postActivity = (
   api: DiscussionClient,
-): Promise<typeof TopPostsList.Encoded | null> {
-  const exit = await Effect.runPromiseExit(
-    api.getTopPosts().pipe(
-      // The router serialises loader data, which a schema class instance would not survive.
-      Effect.flatMap(Schema.encodeEffect(TopPostsList)),
-      Effect.timeout('2 seconds'),
+): Effect.Effect<typeof TopPostsList.Encoded | null> =>
+  api.getTopPosts().pipe(
+    // The router serialises loader data, which a schema class instance would not survive.
+    Effect.flatMap(Schema.encodeEffect(TopPostsList)),
+    Effect.timeout('2 seconds'),
+    Effect.catchCause(cause =>
+      Effect.as(Effect.logWarning('post activity unavailable', cause), null),
     ),
   )
-  if (Exit.isSuccess(exit)) return exit.value
-  await Effect.runPromise(Effect.logWarning('post activity unavailable', exit.cause))
-  return null
-}
+
+/** `postActivity` for a React Router loader, which takes a promise. */
+export const loadPostActivity = (api: DiscussionClient) => Effect.runPromise(postActivity(api))

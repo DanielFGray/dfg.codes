@@ -1,12 +1,12 @@
 import { expect, layer } from '@effect/vitest'
-import pg from 'pg'
-import { Effect, Layer, Option, Redacted } from 'effect'
+import { Effect, Layer, Option, Redacted, Schema } from 'effect'
 import { Digest, SecureRandom } from 'effect/crypto'
 import { type HttpClient, HttpClientRequest } from 'effect/http'
 
 import { newSession, serverOrigin, TestApi } from './apiHarness.js'
+import { ownerQuery, ownerTransaction } from '../db.js'
 import { GitHubConfiguration } from '../discussion/auth.js'
-import { loadPostActivity } from '../../src/lib/discussion.server.js'
+import { postActivity } from '../../src/lib/discussion.server.js'
 import { InProcessApi } from '../inProcessApi.js'
 
 const randomHex = (bytes: number) =>
@@ -42,48 +42,48 @@ const send = Effect.fnUntraced(function* (
   return { status: res.status, headers: res.headers, body: parsed } satisfies Reply
 })
 
+const FixtureUser = Schema.Struct({ user_id: Schema.String, username: Schema.String })
+
 /**
- * A user and a session row written straight to the test database, so a test can act
- * as a signed-in user. `dispose` removes both.
+ * A user and a session row written straight to the test database on the owner's pool, so a
+ * test can act as a signed-in user. The scope's end removes both.
  */
 const createAuthenticatedFixture = Effect.gen(function* () {
   const secret = randomHex(32)
   const secretHash = yield* sha256Hex(secret)
+  const cookieId = randomHex(24)
 
-  return yield* Effect.acquireRelease(
-    Effect.tryPromise(async () => {
-      const client = new pg.Client({ connectionString: process.env.DATABASE_URL })
-      await client.connect()
-      const username = `itest-${randomHex(6)}`
-      const cookieId = randomHex(24)
-      const expiresAt = new Date(Date.now() + 1000 * 60 * 30)
-      const { rows } = await client.query<{ user_id: string; username: string }>(
-        `insert into auth.users (username, avatar_url)
-         values ($1, $2)
-         returning id as user_id, username`,
-        [username, 'https://example.com/avatar.png'],
-      )
-      const user = rows[0]
-      if (!user) throw new Error('Failed to create authenticated test user')
-      await client.query(
-        `insert into hidden.sessions (cookie_id, secret_hash, user_id, expires_at)
-         values ($1, $2, $3, $4)`,
-        [cookieId, secretHash, user.user_id, expiresAt],
-      )
-      return {
-        client,
-        token: `${cookieId}.${secret}`,
-        userId: user.user_id,
-        username: user.username,
-      }
-    }),
-    ({ client, userId }) =>
-      Effect.promise(async () => {
-        await client.query('delete from hidden.sessions where user_id = $1', [userId])
-        await client.query('delete from auth.users where id = $1', [userId])
-        await client.end()
+  const user = yield* Effect.acquireRelease(
+    ownerTransaction(
+      Effect.gen(function* () {
+        const user = yield* ownerQuery.one(FixtureUser, db =>
+          db
+            .insertInto('auth.users')
+            .values({
+              username: `itest-${randomHex(6)}`,
+              avatar_url: 'https://example.com/avatar.png',
+            })
+            .returning(['id as user_id', 'username']),
+        )
+        yield* ownerQuery.exec(db =>
+          db.insertInto('hidden.sessions').values({
+            cookie_id: cookieId,
+            secret_hash: secretHash,
+            user_id: user.user_id,
+            expires_at: new Date(Date.now() + 1000 * 60 * 30),
+          }),
+        )
+        return user
       }),
+    ),
+    // Deleting the user removes its sessions too (on delete cascade).
+    ({ user_id }) =>
+      ownerQuery
+        .exec(db => db.deleteFrom('auth.users').where('id', '=', user_id))
+        .pipe(Effect.orDie),
   )
+
+  return { token: `${cookieId}.${secret}`, userId: user.user_id, username: user.username }
 })
 
 const sessionHeaders = (token: string) => ({ Cookie: `discussion_session=${token}` })
@@ -293,7 +293,7 @@ layer(TestApiWithGitHubConfiguration)('discussion API', it => {
       expect(created.status).toBe(201)
 
       const api = yield* InProcessApi
-      const activity = yield* Effect.promise(() => loadPostActivity(api))
+      const activity = yield* postActivity(api)
       expect(activity?.find(post => post.slug === slug)).toMatchObject({
         comment_count: 1,
         latest_comment: { body, user: { username: fixture.username } },
