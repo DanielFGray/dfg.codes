@@ -1,32 +1,58 @@
-import { NodeHttpPlatform, NodeHttpServer, NodeRuntime } from '@effect/platform-node'
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- NodeHttpServer.layerConfig takes a node:http server factory
-import { createServer } from 'node:http'
-import { Config, Effect, Layer, Logger } from 'effect'
-import { HttpRouter } from 'effect/http'
+// @effect-diagnostics-next-line nodeBuiltinImport:off -- Vite's middleware stack takes Node's request and response
+import { IncomingMessage, ServerResponse } from 'node:http'
+import { NodeHttpServerRequest } from '@effect/platform-node'
+import { Effect, Layer, Option } from 'effect'
+import { HttpServerResponse } from 'effect/http'
+import type { ServerBuild } from 'react-router'
+import { createServer as createViteServer } from 'vite'
 
-import { DatabaseLive } from './db.js'
-import { DiscussionServicesLive } from './discussion/api.js'
-import { DiscussionApiLive } from './routes.js'
-import { GitHubConfiguration } from './discussion/auth.js'
-import { OtlpLive } from './tracing.js'
+import { Frontend, pagesOf, runSite, ServerError } from './site.js'
 
-const runtimeLayer = Layer.mergeAll(
-  Logger.layer([Logger.consolePretty()]),
-  NodeHttpPlatform.layer,
-  NodeHttpServer.layerConfig(
-    createServer,
-    Config.all({
-      host: Config.withDefault(Config.String('DISCUSSION_API_HOST'), '127.0.0.1'),
-      port: Config.withDefault(Config.Port('DISCUSSION_API_PORT'), 3001),
-    }),
-  ),
+/**
+ * The site from source: Vite compiles the client and the routes on request, and pushes edits
+ * to the browser over its own HMR socket. Start it with `--conditions=development`, as
+ * `react-router dev` would, so React Router resolves its development build.
+ */
+const ViteFrontend = Layer.effect(
+  Frontend,
+  Effect.gen(function* () {
+    const vite = yield* Effect.acquireRelease(
+      Effect.promise(() =>
+        createViteServer({ server: { middlewareMode: true }, appType: 'custom' }),
+      ),
+      server => Effect.promise(() => server.close()),
+    )
+
+    return Frontend.of({
+      // Vite writes its answer straight to Node's response, which the Effect server then
+      // leaves alone, since it has ended. The returned response only reports the status.
+      asset: request =>
+        Effect.callback<Option.Option<HttpServerResponse.HttpServerResponse>, ServerError>(
+          resume => {
+            const incoming = NodeHttpServerRequest.toIncomingMessage(request)
+            const response = NodeHttpServerRequest.toServerResponse(request)
+            // The site's server speaks HTTP/1, and Vite takes only HTTP/1 messages.
+            if (!(incoming instanceof IncomingMessage) || !(response instanceof ServerResponse)) {
+              return resume(Effect.die(new Error('Vite serves HTTP/1 requests only')))
+            }
+            response.once('finish', () =>
+              resume(Effect.succeedSome(HttpServerResponse.empty({ status: response.statusCode }))),
+            )
+            vite.middlewares(incoming, response, (error?: unknown) =>
+              resume(
+                error === undefined
+                  ? Effect.succeedNone
+                  : Effect.fail(new ServerError({ cause: error })),
+              ),
+            )
+          },
+        ),
+      pages: Effect.tryPromise({
+        try: () => vite.ssrLoadModule('virtual:react-router/server-build') as Promise<ServerBuild>,
+        catch: cause => new ServerError({ cause }),
+      }).pipe(Effect.flatMap(build => pagesOf(build, 'development'))),
+    })
+  }),
 )
 
-const serverLayer = HttpRouter.serve(DiscussionApiLive).pipe(
-  Layer.provide(DiscussionServicesLive),
-  Layer.provide(DatabaseLive),
-  Layer.provide(GitHubConfiguration.layer),
-  Layer.provideMerge(OtlpLive),
-)
-
-NodeRuntime.runMain(Layer.launch(serverLayer).pipe(Effect.provide(runtimeLayer)))
+runSite(ViteFrontend)

@@ -1,0 +1,47 @@
+# Hosting: one process, one set of pools
+
+The site runs as one Effect process (`server/site.ts`). It serves the discussion API
+(`/api`), `/healthz`, the client files, and the React Router pages. Production
+(`server/index.ts`) and development (`server/dev.ts`) run the same composition. They differ
+only in the `Frontend` service, which finds the client files and the server build:
+
+| | Client files | Server build |
+|---|---|---|
+| Production | `dist/client`, read from disk | `dist/server/index.js`, imported once |
+| Development | Vite in middleware mode, with HMR on its own socket | `vite.ssrLoadModule('virtual:react-router/server-build')` for each request |
+
+## Database pools
+
+The process builds its database layer once. The `/api` routes and every page loader use
+that one build. A page loader does not open a connection of its own. It calls the API
+through `InProcessApi` (`server/inProcessApi.ts`), a typed client that answers each call
+with the API's own web handler in the same process, on the same services. So a loader's
+call takes the same path as a browser's `/api` request: session, request context, the
+visitor-role switch that row-level security reads, and error decoding.
+
+Code under `src/` holds no Effect runtime with a database layer. A module-level runtime
+there would open a second set of pools.
+
+## Load context
+
+React Router passes a load context to every loader. The server builds it for each request
+with `makeLoadContext(api)` (`src/lib/discussion.server.ts`). A loader reads the client
+with `context.get(discussionApi)`.
+
+The server takes `makeLoadContext` from the build (`build.entry.module`), not from its own
+import of the module, because `src/entry.server.tsx` re-exports it. A context key matches
+only the object that the routes imported, and the server's import of the module is a
+different copy from the build's.
+
+Prerendered routes (`/blog/:slug`) render at build time, when no server exists. Their
+loaders, and the root loader, must not read the load context.
+
+## Development
+
+`bun run dev` starts `server/dev.ts` with `--conditions=development`, the flag that
+`react-router dev` adds itself, so that React Router resolves its development build. Vite's
+HMR socket listens on its default port, 24678, so two dev hosts on one machine collide
+there.
+
+`react-router dev` alone does not run this site: it passes loaders no load context, and the
+home loader fails with "No value found for context".

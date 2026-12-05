@@ -29,8 +29,8 @@ export const DiscussionNotFoundLive = HttpRouter.add(
 
 /**
  * The discussion API as one router: the API, its 404 for unknown `/api` paths, and the
- * cross-origin headers on both. `server/dev.ts` serves it alone, and the API tests serve it
- * in process, so both see the same routes.
+ * cross-origin headers on both. The site (`server/site.ts`) and the API tests serve it, so
+ * both see the same routes.
  */
 export const DiscussionApiLive = Layer.mergeAll(
   ApiLive,

@@ -1,43 +1,43 @@
-import { Effect, Exit, Layer, ManagedRuntime, Schema } from 'effect'
-import { HttpApiClient } from 'effect/http-api'
+import { Effect, Exit, Schema } from 'effect'
+import type { HttpApiClient } from 'effect/http-api'
+import { createContext, RouterContextProvider } from 'react-router'
 
-import { DatabaseLive } from '../../server/db.js'
-import { DiscussionServicesLive } from '../../server/discussion/api.js'
-import { GitHubConfiguration } from '../../server/discussion/auth.js'
-import { InProcessApi, InProcessOrigin } from '../../server/inProcessApi.js'
-import { DiscussionApi } from '#~/services/discussion-api.js'
+import type { DiscussionApi } from '#~/services/discussion-api.js'
 import { TopPostsList } from '#~/services/discussion.js'
 
-// One runtime for the page server process: the discussion services and their pools are
-// built once and shared by every loader. The same module runs under Vite in dev and in the
-// built server, so loaders reach the API the same way in both.
-const runtime = ManagedRuntime.make(
-  InProcessApi.pipe(
-    Layer.provideMerge(DiscussionServicesLive),
-    Layer.provideMerge(GitHubConfiguration.layer),
-    Layer.provideMerge(DatabaseLive),
-  ),
-)
+/** The discussion API's typed client. The server's is answered in its own process. */
+export type DiscussionClient = HttpApiClient.ForApi<typeof DiscussionApi>
 
-// Vite re-imports this module on an edit; close the old pools instead of leaking them.
-import.meta.hot?.dispose(() => runtime.dispose())
+/** The load-context key under which a loader finds the discussion client. */
+export const discussionApi = createContext<DiscussionClient>()
+
+/**
+ * The load context the server hands React Router for each request. A key matches only the
+ * object the routes imported, and the server runs a different copy of this module than the
+ * built routes do, so the server reaches this function through the build: entry.server
+ * re-exports it.
+ */
+export function makeLoadContext(api: DiscussionClient): RouterContextProvider {
+  const context = new RouterContextProvider()
+  context.set(discussionApi, api)
+  return context
+}
 
 /**
  * Each post's stars, comments and newest comment, ranked, encoded for loader data. Null
- * when the discussion database cannot answer in time, so the landing page still renders.
+ * when the API cannot answer within two seconds, so the landing page still renders.
  */
-export async function loadPostActivity(): Promise<typeof TopPostsList.Encoded | null> {
-  const exit = await runtime.runPromiseExit(
-    HttpApiClient.make(DiscussionApi, { baseUrl: InProcessOrigin }).pipe(
-      Effect.flatMap(client => client.getTopPosts()),
+export async function loadPostActivity(
+  api: DiscussionClient,
+): Promise<typeof TopPostsList.Encoded | null> {
+  const exit = await Effect.runPromiseExit(
+    api.getTopPosts().pipe(
       // The router serialises loader data, which a schema class instance would not survive.
       Effect.flatMap(Schema.encodeEffect(TopPostsList)),
       Effect.timeout('2 seconds'),
     ),
   )
   if (Exit.isSuccess(exit)) return exit.value
-  // runPromiseExit also carries a failure to build the runtime, such as an unreachable
-  // database, so this one branch covers every way the activity can be missing.
   await Effect.runPromise(Effect.logWarning('post activity unavailable', exit.cause))
   return null
 }

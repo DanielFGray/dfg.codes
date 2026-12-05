@@ -10,6 +10,7 @@ import { DiscussionServicesLive } from '../discussion/api.js'
 import { DiscussionApiLive } from '../routes.js'
 import { assertTestDatabaseName } from './testDatabase.js'
 import { HealthLive, HealthUntraced } from '../health.js'
+import { InProcessApi } from '../inProcessApi.js'
 
 /**
  * A server on a free port of 127.0.0.1, and an `HttpClient` aimed at it. The client
@@ -27,11 +28,7 @@ const TestServer = HttpServer.layerTestClient.pipe(
 const Served = HttpRouter.serve(Layer.mergeAll(DiscussionApiLive, HealthLive), {
   disableLogger: true,
   disableListenLog: true,
-}).pipe(
-  Layer.provide(HealthUntraced),
-  Layer.provide(DiscussionServicesLive),
-  Layer.provideMerge(TestServer),
-)
+}).pipe(Layer.provide(HealthUntraced), Layer.provideMerge(TestServer))
 
 /**
  * Fails the suite unless the API's own pool is connected to a `_test` database. The
@@ -43,7 +40,14 @@ const ConnectsToTestDatabase = Layer.effectDiscard(
   ),
 )
 
-export const TestApi = Layer.merge(Served, ConnectsToTestDatabase).pipe(Layer.provide(DatabaseLive))
+/**
+ * The API served on a port, and its in-process client (`InProcessApi`), on one build of the
+ * services, as the site runs them.
+ */
+export const TestApi = Layer.mergeAll(Served, InProcessApi.layer, ConnectsToTestDatabase).pipe(
+  Layer.provide(DiscussionServicesLive),
+  Layer.provide(DatabaseLive),
+)
 
 /**
  * A session with its own cookie jar: the `Set-Cookie` of a response is sent on this

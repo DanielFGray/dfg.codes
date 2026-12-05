@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import { reactRouter } from '@react-router/dev/vite'
 import mdx from '@mdx-js/rollup'
@@ -77,25 +77,11 @@ function crossOriginIsolation(): Plugin {
   }
 }
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '')
-  const discussionApiPort = env.DISCUSSION_API_PORT ?? '3001'
-  const appPort = Number(env.PORT || '3000')
-
+export default defineConfig(() => {
   return {
     server: {
-      port: appPort,
-      strictPort: true,
       hmr: {
         overlay: false, // Disable error overlay to prevent hydration mismatch
-      },
-      proxy: {
-        '/api': {
-          target: `http://127.0.0.1:${discussionApiPort}`,
-          changeOrigin: false,
-          secure: false,
-          xfwd: true,
-        },
       },
     },
     plugins: [

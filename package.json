@@ -10,9 +10,7 @@
   },
   "scripts": {
     "predev": "run-s db:ensure",
-    "dev": "run-p dev:app dev:discussion",
-    "dev:app": "react-router dev",
-    "dev:discussion": "bun --env-file=.env --watch server/dev.ts",
+    "dev": "bun --conditions=development --env-file=.env --watch server/dev.ts",
     "build": "react-router build",
     "env:init": "bun scripts/generateEnvFile.ts",
     "start": "bun server/index.ts",

@@ -6,10 +6,13 @@ import {
   HttpRouter,
   HttpServer,
 } from 'effect/http'
+import { HttpApiClient } from 'effect/http-api'
 
-import { DatabaseLive } from './db.js'
-import { DiscussionServicesLive } from './discussion/api.js'
-import { GitHubConfiguration } from './discussion/auth.js'
+import type { DiscussionClient } from '#~/lib/discussion.server.js'
+import { DiscussionApi } from '#~/services/discussion-api.js'
+import type { DatabaseLive } from './db.js'
+import type { DiscussionServicesLive } from './discussion/api.js'
+import type { GitHubConfiguration } from './discussion/auth.js'
 import { DiscussionApiLive } from './routes.js'
 
 /** What the API's handlers read: the discussion services, their database, and OAuth config. */
@@ -19,39 +22,45 @@ type ApiServices =
   | GitHubConfiguration
 
 /**
- * Where an in-process client addresses its requests. Nothing dials it; a `Request` needs
- * an absolute URL. It is https because a cookie jar sends a `Secure` cookie only to an
- * https URL.
+ * Where the in-process client addresses its requests. Nothing dials it; a `Request` needs an
+ * absolute URL. It is https because a cookie jar sends a `Secure` cookie only to an https URL.
  */
-export const InProcessOrigin = 'https://api.internal'
+const InProcessOrigin = 'https://api.internal'
 
 /**
- * The discussion API, answered in this process: an `HttpClient` that calls the API's own
- * web handler instead of dialing a socket. A page loader runs its calls through it, so a
- * request still takes the real path: encoding, the request context, the visitor-role
- * switch that row-level security reads, and error decoding.
+ * The discussion API's typed client, answered in this process: its calls go to the API's own
+ * web handler instead of a socket. A page loader's call still takes the real path: encoding,
+ * the request context, the visitor-role switch that row-level security reads, and error
+ * decoding.
  *
- * It requires what the API requires. The handler takes those services from the context
- * this layer is built in, so the loader and the handler share one set of pools.
+ * The handler takes its services from the context this layer is built in, so the server's
+ * `/api` routes and the page loaders share one set of database pools.
  */
-export const InProcessApi = Layer.effectContext(
-  Effect.gen(function* () {
-    // toWebHandler builds the handler in its own runtime; handing it this context keeps
-    // the handler on the caller's services instead of building a second set.
-    const context = yield* Effect.context<ApiServices>()
-    const web = HttpRouter.toWebHandler(
-      DiscussionApiLive.pipe(
-        // Merged, not only provided: a route's per-request requirements are met only by
-        // services the handler layer outputs.
-        Layer.provideMerge(Layer.succeedContext(context)),
-        Layer.provide(HttpServer.layerServices),
-      ),
-      { disableLogger: true },
-    )
-    yield* Effect.addFinalizer(() => Effect.promise(() => web.dispose()))
-    return Context.make(HttpClient.HttpClient, loopbackClient(web.handler))
-  }),
-)
+export class InProcessApi extends Context.Service<InProcessApi, DiscussionClient>()(
+  'dfg.codes/inProcessApi',
+) {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      // toWebHandler builds the handler in its own runtime; handing it this context keeps the
+      // handler on the caller's services instead of building a second set.
+      const context = yield* Effect.context<ApiServices>()
+      const web = HttpRouter.toWebHandler(
+        DiscussionApiLive.pipe(
+          // Merged, not only provided: a route's per-request requirements are met only by
+          // services the handler layer outputs.
+          Layer.provideMerge(Layer.succeedContext(context)),
+          Layer.provide(HttpServer.layerServices),
+        ),
+        { disableLogger: true },
+      )
+      yield* Effect.addFinalizer(() => Effect.promise(() => web.dispose()))
+      return yield* HttpApiClient.make(DiscussionApi, { baseUrl: InProcessOrigin }).pipe(
+        Effect.provideService(HttpClient.HttpClient, loopbackClient(web.handler)),
+      )
+    }),
+  )
+}
 
 /** An `HttpClient` that answers each request with `handler`: no socket, no fetch. */
 const loopbackClient = (handler: (request: Request) => Promise<Response>) =>

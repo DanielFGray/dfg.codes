@@ -1,6 +1,6 @@
 import { getArticles } from '#~/lib/articles.js'
 import { personMeta } from '#~/lib/person-meta.js'
-import { loadPostActivity } from '#~/lib/discussion.server.js'
+import { discussionApi, loadPostActivity } from '#~/lib/discussion.server.js'
 import { loadProjects } from '#~/lib/projects.server.js'
 import { Timeline } from '#~/components/timeline/Timeline.js'
 import type { Route } from './+types/home'
@@ -12,8 +12,11 @@ export const meta = (_args: Route.MetaArgs) =>
     path: '/',
   })
 
-export const loader = async () => {
-  const [projects, activity] = await Promise.all([loadProjects(), loadPostActivity()])
+export const loader = async ({ context }: Route.LoaderArgs) => {
+  const [projects, activity] = await Promise.all([
+    loadProjects(),
+    loadPostActivity(context.get(discussionApi)),
+  ])
   return { articles: getArticles(), projects, activity }
 }
 

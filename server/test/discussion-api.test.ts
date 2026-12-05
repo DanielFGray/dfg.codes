@@ -7,6 +7,7 @@ import { type HttpClient, HttpClientRequest } from 'effect/http'
 import { newSession, serverOrigin, TestApi } from './apiHarness.js'
 import { GitHubConfiguration } from '../discussion/auth.js'
 import { loadPostActivity } from '../../src/lib/discussion.server.js'
+import { InProcessApi } from '../inProcessApi.js'
 
 const randomHex = (bytes: number) =>
   Buffer.from(SecureRandom.randomBytesUnsafe(bytes)).toString('hex')
@@ -291,7 +292,8 @@ layer(TestApiWithGitHubConfiguration)('discussion API', it => {
       )
       expect(created.status).toBe(201)
 
-      const activity = yield* Effect.promise(() => loadPostActivity())
+      const api = yield* InProcessApi
+      const activity = yield* Effect.promise(() => loadPostActivity(api))
       expect(activity?.find(post => post.slug === slug)).toMatchObject({
         comment_count: 1,
         latest_comment: { body, user: { username: fixture.username } },
