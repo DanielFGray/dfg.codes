@@ -233,6 +233,47 @@ layer(TestApiWithGitHubConfiguration)('discussion API', it => {
     }),
   )
 
+  it.effect('top posts weigh a comment as five stars and carry the newest comment', () =>
+    Effect.gen(function* () {
+      const http = yield* newSession
+      const fixture = yield* createAuthenticatedFixture
+      const discussed = `itest-top-comment-${randomHex(6)}`
+      const fourStars = `itest-top-four-${randomHex(6)}`
+      const sixStars = `itest-top-six-${randomHex(6)}`
+      const body = `Top ${randomHex(6)}`
+
+      const created = yield* send(
+        http,
+        'POST',
+        '/api/comments',
+        { slug: discussed, body, parent_id: null },
+        sessionHeaders(fixture.token),
+      )
+      expect(created.status).toBe(201)
+      for (const [post, votes] of [
+        [fourStars, 4],
+        [sixStars, 6],
+      ] as const) {
+        const liked = yield* send(http, 'POST', '/api/likes', { post, requested_votes: votes })
+        expect(liked.status).toBe(200)
+      }
+
+      const top = yield* send(http, 'GET', '/api/top-posts')
+      expect(top.status).toBe(200)
+      const rows = top.body as ReadonlyArray<{ slug: string }>
+      const slugs = rows.map(row => row.slug)
+      // Other tests leave rows behind, so only the order of these three is checked.
+      const ranked = [sixStars, discussed, fourStars].map(slug => slugs.indexOf(slug))
+      expect(ranked).toEqual(ranked.toSorted((a, b) => a - b))
+      expect(ranked[0]).toBeGreaterThanOrEqual(0)
+      expect(rows.find(row => row.slug === discussed)).toMatchObject({
+        comment_count: 1,
+        total_votes: 0,
+        latest_comment: { slug: discussed, body, user: { username: fixture.username } },
+      })
+    }).pipe(Effect.scoped),
+  )
+
   it.effect('threaded comments return an empty list for a post without comments', () =>
     Effect.gen(function* () {
       const http = yield* newSession
