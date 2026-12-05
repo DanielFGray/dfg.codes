@@ -48,7 +48,7 @@ function ScrollycodingInner({ steps }: { steps: Step[] }) {
         ))}
       </div>
       {/* A phone pins the whole panel under the site nav; from md only its content sticks. */}
-      <div className="sticky top-14 z-10 order-first max-h-[45vh] overflow-auto bg-primary-100 md:static md:order-none md:max-h-none md:w-1/2 md:overflow-visible dark:bg-primary-800">
+      <div className="sticky top-nav z-10 order-first max-h-[45vh] overflow-auto bg-primary-100 md:static md:order-none md:max-h-none md:w-1/2 md:overflow-visible dark:bg-primary-800">
         <div className="md:sticky md:top-16 md:overflow-auto">
           <CodePanel
             codes={steps.map(step => step.code)}

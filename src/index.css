@@ -7,6 +7,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  /* The fixed site nav's bottom edge plus a gap: sticky things sit at top-nav to stay clear of it. */
+  --spacing-nav: 3.5rem;
+
   /* Primary = the Catppuccin neutral ramp. These are the light values; `.dark` flips the
      ramp further down, because the two flavours invert rather than merely swap. */
   --color-primary-50: var(--c-base);
@@ -340,7 +343,7 @@
 }
 /* Clear of the fixed site nav when a heading link or the table of contents scrolls to it. */
 .article-prose > :is(h2, h3, h4) {
-  scroll-margin-top: 5rem;
+  scroll-margin-top: calc(var(--spacing-nav) + 1.5rem);
 }
 .article-prose > pre {
   border: 1px solid var(--page-line);

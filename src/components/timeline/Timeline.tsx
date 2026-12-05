@@ -73,8 +73,8 @@ function YearSection({ year, entries }: { year: number; entries: readonly Entry[
       aria-labelledby={`y${year}-title`}
       className="grid grid-cols-1 gap-x-4 border-t border-page-line md:grid-cols-[7rem_1fr]"
     >
-      {/* top-14: the year label holds below the fixed site nav. */}
-      <div className="pt-4 md:sticky md:top-14 md:self-start md:pb-4">
+      {/* top-nav: the year label holds below the fixed site nav. */}
+      <div className="pt-4 md:sticky md:top-nav md:self-start md:pb-4">
         <h2
           id={`y${year}-title`}
           className="font-mono text-3xl font-light text-page-strong md:text-4xl"
