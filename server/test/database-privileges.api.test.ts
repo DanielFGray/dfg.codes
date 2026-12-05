@@ -1,7 +1,7 @@
+import { OwnerPool } from '@danielfgray/stompbox/visitor'
 import { expect, layer } from '@effect/vitest'
 import { Effect, Schema } from 'effect'
 
-import { OwnerPool } from '@danielfgray/stompbox/visitor'
 import { TestDatabase } from './apiHarness.js'
 
 // Catalog checks over every function the app's owner defines. The stompbox checker is not

@@ -1,3 +1,4 @@
+import { OwnerPool } from '@danielfgray/stompbox/visitor'
 import { Context, Effect, Layer, Option } from 'effect'
 
 import {
@@ -6,7 +7,6 @@ import {
   GitHubConfiguration,
 } from '../discussion/auth.js'
 import { DiscussionRequestContext, requireSession } from '../discussion/request-context.js'
-import { OwnerPool } from '@danielfgray/stompbox/visitor'
 
 /**
  * The visitor's session and sign-in/out. The session itself is per request, so each method

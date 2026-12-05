@@ -1,4 +1,5 @@
 import { FailureBoundaryLayer } from '@danielfgray/stompbox/http/server'
+import { OwnerPool } from '@danielfgray/stompbox/visitor'
 import { Effect, Layer, Option } from 'effect'
 import { HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HttpApiBuilder } from 'effect/http-api'
@@ -10,7 +11,6 @@ import {
   DiscussionSuccess,
   FailureBoundary,
 } from '../../src/services/discussion-api.js'
-import { OwnerPool } from '@danielfgray/stompbox/visitor'
 import { toHttpError } from '../dbErrors.js'
 import {
   completeGitHubAuthorization,
