@@ -8,12 +8,12 @@ import { formatFull, formatMonthDay } from './dates.js'
 import { timelineEntries, timelineYears, type Entry, type Kind } from './entries.js'
 
 const kinds: Record<Kind, { label: string; dot: string }> = {
-  post: { label: 'Post', dot: 'bg-stack-accent' },
+  post: { label: 'Post', dot: 'bg-page-accent' },
   started: { label: 'Started', dot: 'bg-[var(--c-green)]' },
   worked: { label: 'Worked on', dot: 'bg-[var(--c-teal)]' },
 }
 
-const titleLink = 'text-stack-strong hover:text-stack-accent'
+const titleLink = 'text-page-strong hover:text-page-accent'
 
 export function Timeline({
   articles,
@@ -31,17 +31,17 @@ export function Timeline({
   return (
     <div className="mx-auto max-w-5xl px-4 pb-32 sm:px-8">
       <header className="pt-8 md:pt-12">
-        <h1 className="text-[clamp(2rem,6vw,3.5rem)] font-light tracking-tight text-stack-strong">
+        <h1 className="text-[clamp(2rem,6vw,3.5rem)] font-light tracking-tight text-page-strong">
           Daniel F. Gray
         </h1>
-        <p className="mt-2 max-w-[60ch] text-lg text-stack-text">
+        <p className="mt-2 max-w-[60ch] text-lg text-page-text">
           Full-stack developer and music teacher in Houston. Everything I have written and built,
           newest first.{' '}
-          <a href="https://dfg.rocks" className="text-stack-accent hover:text-stack-strong">
+          <a href="https://dfg.rocks" className="text-page-accent hover:text-page-strong">
             Music lessons at dfg.rocks ↗︎
           </a>
         </p>
-        <p className="mt-3 font-mono text-xs text-stack-faint">
+        <p className="mt-3 font-mono text-xs text-page-faint">
           {articles.length} posts · {datedProjects} projects
           {years.length > 0 && ` · ${years.at(-1)}–${years[0]}`}
           {projects === null && ' · GitHub did not answer, so no projects are shown'}
@@ -53,7 +53,7 @@ export function Timeline({
           block.kind === 'gap' ? (
             <p
               key={`gap-${block.from}`}
-              className="grid grid-cols-[4.5rem_1fr] gap-4 border-t border-dashed border-stack-line py-2 font-mono text-xs text-stack-faint md:grid-cols-[7rem_1fr]"
+              className="grid grid-cols-[4.5rem_1fr] gap-4 border-t border-dashed border-page-line py-2 font-mono text-xs text-page-faint md:grid-cols-[7rem_1fr]"
             >
               <span>{block.from === block.to ? block.from : `${block.from}–${block.to}`}</span>
               <span>Nothing dated.</span>
@@ -71,17 +71,17 @@ function YearSection({ year, entries }: { year: number; entries: readonly Entry[
   return (
     <section
       aria-labelledby={`y${year}-title`}
-      className="grid grid-cols-1 gap-x-4 border-t border-stack-line md:grid-cols-[7rem_1fr]"
+      className="grid grid-cols-1 gap-x-4 border-t border-page-line md:grid-cols-[7rem_1fr]"
     >
       {/* top-14: the year label holds below the fixed site nav. */}
       <div className="pt-4 md:sticky md:top-14 md:self-start md:pb-4">
         <h2
           id={`y${year}-title`}
-          className="font-mono text-3xl font-light text-stack-strong md:text-4xl"
+          className="font-mono text-3xl font-light text-page-strong md:text-4xl"
         >
           {year}
         </h2>
-        <p className="font-mono text-xs text-stack-faint">
+        <p className="font-mono text-xs text-page-faint">
           {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
         </p>
       </div>
@@ -104,11 +104,11 @@ function TimelineRow({ entry }: { entry: Entry }) {
       <time
         dateTime={entry.date}
         title={formatFull(entry.date)}
-        className="pt-0.5 font-mono text-xs text-stack-faint"
+        className="pt-0.5 font-mono text-xs text-page-faint"
       >
         {formatMonthDay(entry.date)}
       </time>
-      <span className="flex items-center gap-1.5 self-start pt-0.5 text-xs text-stack-muted max-sm:col-start-2 max-sm:row-start-2">
+      <span className="flex items-center gap-1.5 self-start pt-0.5 text-xs text-page-muted max-sm:col-start-2 max-sm:row-start-2">
         <span className={`h-2 w-2 flex-none rounded-full ${kind.dot}`} />
         {kind.label}
       </span>
@@ -122,9 +122,9 @@ function TimelineRow({ entry }: { entry: Entry }) {
             {entry.title}
           </a>
         ) : (
-          <span className="text-stack-strong">{entry.title}</span>
+          <span className="text-page-strong">{entry.title}</span>
         )}
-        {entry.detail && <span className="ml-2 text-xs text-stack-faint">{entry.detail}</span>}
+        {entry.detail && <span className="ml-2 text-xs text-page-faint">{entry.detail}</span>}
       </div>
     </li>
   )

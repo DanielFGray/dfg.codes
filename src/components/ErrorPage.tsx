@@ -21,23 +21,23 @@ export function ErrorPage({
 }) {
   return (
     // pt-16: the room the site layout leaves for the fixed nav.
-    <div className="min-h-full w-full self-start bg-stack-bg pt-16 text-stack-text">
+    <div className="min-h-full w-full self-start bg-page-bg pt-16 text-page-text">
       <RailSection id="error" title={String(status)}>
         <div className="max-w-prose space-y-8">
           <p className="text-lg leading-relaxed">
-            <strong className="text-stack-strong">{title}.</strong> {message}
+            <strong className="text-page-strong">{title}.</strong> {message}
           </p>
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
             {sitePages.map(p => (
               <li key={p.id}>
-                <Link to={p.route} className="text-stack-strong hover:text-stack-accent">
+                <Link to={p.route} className="text-page-strong hover:text-page-accent">
                   {p.label}
                 </Link>
               </li>
             ))}
           </ul>
           {detail && (
-            <pre className="overflow-x-auto rounded border border-stack-line p-4 font-mono text-xs text-stack-muted">
+            <pre className="overflow-x-auto rounded border border-page-line p-4 font-mono text-xs text-page-muted">
               {detail}
             </pre>
           )}

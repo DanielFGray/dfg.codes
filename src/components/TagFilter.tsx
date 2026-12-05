@@ -54,7 +54,7 @@ export function TagFilter({
       aria-labelledby={labelId}
       className="mb-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-xs"
     >
-      <span id={labelId} className="text-stack-faint">
+      <span id={labelId} className="text-page-faint">
         filter by:{' '}
       </span>
       {allTags.map(tag => (
@@ -67,9 +67,9 @@ export function TagFilter({
               'rounded px-1 pb-0.5 outline outline-1 outline-transparent transition-opacity duration-200',
               isDisabled && 'opacity-20',
               !isDisabled && 'cursor-pointer',
-              !isDisabled && !isSelected && 'hover:text-stack-accent',
-              !isDisabled && isFocusVisible && 'outline-2 outline-offset-2 outline-stack-accent',
-              isSelected ? 'bg-stack-accent text-stack-bg' : 'text-stack-muted',
+              !isDisabled && !isSelected && 'hover:text-page-accent',
+              !isDisabled && isFocusVisible && 'outline-2 outline-offset-2 outline-page-accent',
+              isSelected ? 'bg-page-accent text-page-bg' : 'text-page-muted',
             )
           }
         >

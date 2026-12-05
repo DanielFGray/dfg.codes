@@ -4,7 +4,7 @@ import { formatDate, type ArticleMeta, type TocEntry } from '#~/lib/articles.js'
 import { TableOfContents } from './TableOfContents.js'
 import { ARTICLE_TITLE, useRouteMotion } from '#~/components/page-motion.js'
 
-const faint = 'font-mono text-stack-faint'
+const faint = 'font-mono text-page-faint'
 
 /**
  * The article's rail: a link back to the blog, the title, date and tags, and the table of
@@ -29,13 +29,13 @@ export function ArticleRail({
       <Link
         to="/blog"
         viewTransition={motion}
-        className={`${faint} text-xs hover:text-stack-accent`}
+        className={`${faint} text-xs hover:text-page-accent`}
       >
         ← blog
       </Link>
       <h1
         style={{ viewTransitionName: morphing ? ARTICLE_TITLE : undefined }}
-        className="mt-6 w-fit text-2xl leading-tight font-semibold text-stack-strong"
+        className="mt-6 w-fit text-2xl leading-tight font-semibold text-page-strong"
       >
         {meta.title}
       </h1>
@@ -44,7 +44,7 @@ export function ArticleRail({
       </time>
       {meta.tags && meta.tags.length > 0 && (
         <div className="mt-1 flex flex-wrap items-baseline gap-x-3 font-mono text-xs">
-          <span className="text-stack-faint">tagged:</span>
+          <span className="text-page-faint">tagged:</span>
           {/* contents: the <li>s join the label's row, so the first tag follows the label. */}
           <ul className="contents">
             {meta.tags.map(tag => (
@@ -52,7 +52,7 @@ export function ArticleRail({
                 <Link
                   to={`/blog?tag=${encodeURIComponent(tag)}`}
                   viewTransition={motion}
-                  className="text-stack-muted hover:text-stack-accent"
+                  className="text-page-muted hover:text-page-accent"
                 >
                   {tag}
                 </Link>

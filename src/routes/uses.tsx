@@ -21,8 +21,8 @@ export default function Uses() {
             <dl className="space-y-4">
               {group.items.map(item => (
                 <div key={item.name} className="grid gap-1 sm:grid-cols-[16rem_1fr] sm:gap-6">
-                  <dt className="text-stack-strong">{item.name}</dt>
-                  <dd className="text-sm text-stack-muted">{item.desc}</dd>
+                  <dt className="text-page-strong">{item.name}</dt>
+                  <dd className="text-sm text-page-muted">{item.desc}</dd>
                 </div>
               ))}
             </dl>

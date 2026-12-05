@@ -18,7 +18,7 @@ export function TableOfContents({
   if (headings.length === 0) return null
   return (
     <nav aria-label="Contents" className={className}>
-      <ul className="space-y-1.5 border-l border-stack-line">
+      <ul className="space-y-1.5 border-l border-page-line">
         {headings.map(heading => (
           <li key={heading.id}>
             <a
@@ -29,8 +29,8 @@ export function TableOfContents({
                 '-ml-px block border-l py-0.5 leading-snug motion-safe:transition-colors',
                 heading.level === 3 ? 'pl-6 text-xs' : 'pl-3 text-sm',
                 heading.id === activeId
-                  ? 'border-stack-accent text-stack-accent'
-                  : 'border-transparent text-stack-muted hover:text-stack-strong',
+                  ? 'border-page-accent text-page-accent'
+                  : 'border-transparent text-page-muted hover:text-page-strong',
               )}
             >
               {heading.text}

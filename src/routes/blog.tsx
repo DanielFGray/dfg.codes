@@ -33,7 +33,7 @@ export default function Blog({ loaderData: { articles, tags } }: Route.Component
   return (
     <RailSection {...railLabel('blog')}>
       <TagFilter allTags={tags} selectedTags={selectedTags} intersectingTags={intersectingTags} />
-      <ul className={`divide-y border-y ${rail.divider} divide-stack-line`}>
+      <ul className={`divide-y border-y ${rail.divider} divide-page-line`}>
         {shown.map(article => (
           <BlogRow key={article.slug} article={article} />
         ))}

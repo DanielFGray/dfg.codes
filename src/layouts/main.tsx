@@ -6,7 +6,7 @@ import { QueryProvider } from '#~/lib/comments.js'
 export default function MainLayout() {
   return (
     <QueryProvider>
-      <div className="relative min-h-full w-full self-start bg-stack-bg pt-16 text-stack-text">
+      <div className="relative min-h-full w-full self-start bg-page-bg pt-16 text-page-text">
         <SiteNav />
         <main>
           <Outlet />

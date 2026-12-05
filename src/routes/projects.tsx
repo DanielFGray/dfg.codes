@@ -22,7 +22,7 @@ export default function Projects({ loaderData: { projects } }: Route.ComponentPr
   return (
     <RailSection {...railLabel('projects')}>
       {projects === null ? (
-        <p className="text-stack-muted">
+        <p className="text-page-muted">
           The project list is unavailable right now. The code is on{' '}
           <a href={GITHUB_PROFILE} className={rail.link}>
             GitHub
@@ -37,7 +37,7 @@ export default function Projects({ loaderData: { projects } }: Route.ComponentPr
             return (
               <div key={category.id}>
                 <h2 className={`mb-2 text-xs ${rail.faint}`}>{category.label}</h2>
-                <ul className={`divide-y border-y ${rail.divider} divide-stack-line`}>
+                <ul className={`divide-y border-y ${rail.divider} divide-page-line`}>
                   {inCategory.map(project => (
                     <ProjectRow key={project.name} project={project} />
                   ))}
@@ -64,7 +64,7 @@ function ProjectRow({ project }: { project: ProjectEncoded }) {
             {project.name}
           </a>
         ) : (
-          <span className="text-stack-strong">{project.name}</span>
+          <span className="text-page-strong">{project.name}</span>
         )}
         {project.liveUrl && (
           <IconLink href={project.liveUrl} label={`${project.name} live site`}>
@@ -77,7 +77,7 @@ function ProjectRow({ project }: { project: ProjectEncoded }) {
           </IconLink>
         )}
       </div>
-      <div className="text-sm text-stack-muted">
+      <div className="text-sm text-page-muted">
         {project.description}
         {facts && <span className={`mt-1 block text-xs ${rail.faint}`}>{facts}</span>}
       </div>
@@ -99,7 +99,7 @@ function IconLink({
       href={href}
       aria-label={label}
       title={label}
-      className="ml-2 inline-flex size-4 align-[-0.125em] text-stack-faint hover:text-stack-accent [&>svg]:size-full [&>svg]:fill-current"
+      className="ml-2 inline-flex size-4 align-[-0.125em] text-page-faint hover:text-page-accent [&>svg]:size-full [&>svg]:fill-current"
     >
       {children}
     </a>

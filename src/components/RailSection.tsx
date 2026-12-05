@@ -3,9 +3,9 @@
 
 /** Colour roles for the rail look, so a re-theme edits this block and the CSS variables. */
 export const rail = {
-  link: 'text-stack-strong hover:text-stack-accent',
-  faint: 'font-mono text-stack-faint',
-  divider: 'border-stack-line',
+  link: 'text-page-strong hover:text-page-accent',
+  faint: 'font-mono text-page-faint',
+  divider: 'border-page-line',
 }
 
 /** A page in the rail look. Its title is the page's heading. */
@@ -25,7 +25,7 @@ export function RailSection({
       className="grid grid-cols-1 gap-x-10 px-6 sm:px-12 md:grid-cols-[14rem_1fr]"
     >
       <div className="pt-8 md:sticky md:top-16 md:self-start md:py-12">
-        <h1 id={`${id}-title`} className="text-5xl font-light break-words text-stack-strong">
+        <h1 id={`${id}-title`} className="text-5xl font-light break-words text-page-strong">
           {title}
         </h1>
       </div>

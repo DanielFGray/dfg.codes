@@ -15,7 +15,7 @@ export function SiteNav() {
   return (
     <nav
       aria-label="Site"
-      className="page-motion-nav fixed top-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded bg-stack-nav-bg px-3 py-1.5 text-[0.7rem] font-medium tracking-[0.14em] uppercase backdrop-blur sm:gap-4"
+      className="page-motion-nav fixed top-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded bg-page-nav-bg px-3 py-1.5 text-[0.7rem] font-medium tracking-[0.14em] uppercase backdrop-blur sm:gap-4"
     >
       {sitePages.map(p => {
         const active = isCurrent(p, pathname)
@@ -26,9 +26,9 @@ export function SiteNav() {
             viewTransition={motion && isArticlePath(pathname)}
             aria-current={active ? 'page' : undefined}
             className={clsx(
-              'hover:text-stack-accent',
+              'hover:text-page-accent',
               // The current item is in the accent.
-              active ? 'text-stack-accent' : 'text-stack-muted',
+              active ? 'text-page-accent' : 'text-page-muted',
             )}
           >
             {p.label}
@@ -46,7 +46,7 @@ function ThemeToggle() {
       type="button"
       aria-label="Toggle dark mode"
       onClick={toggleThemeWithWipe}
-      className="text-stack-muted hover:text-stack-accent"
+      className="text-page-muted hover:text-page-accent"
     >
       <SunIcon className="h-4 w-4 fill-none stroke-current dark:hidden" />
       <MoonIcon className="hidden h-4 w-4 fill-none stroke-current dark:block" />

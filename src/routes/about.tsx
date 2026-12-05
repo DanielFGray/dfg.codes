@@ -41,7 +41,7 @@ export default function About() {
             {socials.map(s => (
               <li key={s.label}>
                 <a href={s.href} className={`group flex items-center gap-3 ${rail.link}`}>
-                  <s.icon className="h-5 w-5 flex-none fill-stack-faint group-hover:fill-stack-accent" />
+                  <s.icon className="h-5 w-5 flex-none fill-page-faint group-hover:fill-page-accent" />
                   <span>{s.label}</span>
                   <span className={rail.faint}>{handle(s.href)}</span>
                 </a>
