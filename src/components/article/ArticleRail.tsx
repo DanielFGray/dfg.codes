@@ -2,14 +2,15 @@ import { Link, useViewTransitionState } from 'react-router'
 import { articlePath } from '#~/lib/article-paths.js'
 import { formatDate, type ArticleMeta, type TocEntry } from '#~/lib/articles.js'
 import { TableOfContents } from './TableOfContents.js'
+import { RailSlot } from './rail-slot.js'
 import { ARTICLE_TITLE, useRouteMotion } from '#~/components/page-motion.js'
 
 const faint = 'font-mono text-page-faint'
 
 /**
- * The article's rail: a link back to the blog, the title, date and tags, and the table of
- * contents. Sticky beside the prose from `md` up; on a phone it stacks above the prose and
- * the contents fold into a disclosure.
+ * The article's rail: a link back to the blog, the title, date and tags, a slot the
+ * article's own components may fill, and the table of contents. Sticky beside the prose
+ * from `md` up; on a phone it stacks above the prose without the slot or the contents.
  */
 export function ArticleRail({
   meta,
@@ -61,13 +62,8 @@ export function ArticleRail({
           </ul>
         </div>
       )}
+      <RailSlot className="hidden md:block" />
       <TableOfContents headings={headings} activeId={activeId} className="mt-8 hidden md:block" />
-      {headings.length > 0 && (
-        <details className="mt-6 md:hidden">
-          <summary className={`${faint} cursor-pointer text-xs`}>contents</summary>
-          <TableOfContents headings={headings} activeId={activeId} className="mt-3" />
-        </details>
-      )}
     </header>
   )
 }

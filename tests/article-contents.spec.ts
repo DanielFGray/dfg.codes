@@ -18,7 +18,7 @@ const slugs = fs
   .map(file => file.replace(/\.mdx$/, ''))
 
 // The table of contents comes from the build, not from the page, so the server HTML
-// already holds it. The rail and the phone disclosure each render a copy.
+// already holds it in the rail. On a phone the contents are a menu behind a button.
 const contents = (page: Page) =>
   page.getByRole('navigation', { name: 'Contents', includeHidden: true })
 
@@ -85,43 +85,47 @@ test.describe('before hydration', () => {
     })
   }
 
-  test('rest-js has its contents list in both the rail and the phone disclosure', async ({
+  test('rest-js has its contents list in the rail and its phone contents button', async ({
     page,
   }) => {
     await gotoUnhydrated(page, '/blog/rest-js')
-    await expect(contents(page)).toHaveCount(2)
-    await expect(contents(page).locator('a[href="#the-server"]')).toHaveCount(2)
+    await expect(contents(page)).toHaveCount(1)
+    await expect(contents(page).locator('a[href="#the-server"]')).toHaveCount(1)
+    await expect(
+      page.getByRole('button', { name: 'Jump to section', includeHidden: true }),
+    ).toHaveCount(1)
   })
 })
 
-async function firstParagraphY(page: Page) {
-  await page.evaluate(() => document.fonts.ready)
-  return page
-    .locator('.article-prose > p')
-    .first()
-    .evaluate(p => p.getBoundingClientRect().y)
-}
-
-// On a phone the "contents" disclosure sits above the prose. It is in the server HTML, so
-// the first paragraph has the same y before hydration and after it.
-test('the phone contents line does not move the prose on hydration', async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 375, height: 800 } })
-
-  const before = await context.newPage()
-  await gotoUnhydrated(before, '/blog/rest-js')
-  await expect(before.getByText('contents', { exact: true })).toBeVisible()
-  const unhydratedY = await firstParagraphY(before)
-
-  const after = await context.newPage()
+// On a phone the contents are a menu in the corner, named for the section in view. A
+// section picked from it lands at the top, as a rail link does.
+test('the phone contents menu jumps to a section', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 800 },
+    hasTouch: true,
+  })
+  const page = await context.newPage()
   // A production build reports a hydration mismatch as an uncaught (minified) page error.
   const pageErrors: string[] = []
-  after.on('pageerror', error => pageErrors.push(error.message))
-  await after.goto('/blog/rest-js')
-  await waitForHydration(after.getByText('contents', { exact: true }))
-  const hydratedY = await firstParagraphY(after)
-  await context.close()
+  page.on('pageerror', error => pageErrors.push(error.message))
+  await page.goto('/blog/rest-js')
+  const menuButton = page.getByRole('button', { name: 'Jump to section' })
+  await waitForHydration(menuButton)
+  await menuButton.click()
+  await page.getByRole('menuitem', { name: 'The database' }).click()
 
-  expect(hydratedY).toBe(unhydratedY)
+  const heading = page.locator('#the-database')
+  await expect
+    .poll(() =>
+      heading.evaluate(h => {
+        const margin = parseFloat(getComputedStyle(h).scrollMarginTop)
+        return Math.abs(h.getBoundingClientRect().top - margin) <= 1
+      }),
+    )
+    .toBe(true)
+  await expect(page).toHaveURL(/#the-database$/)
+  await expect(menuButton).toContainText('The database')
+  await context.close()
   expect(pageErrors).toEqual([])
 })
 

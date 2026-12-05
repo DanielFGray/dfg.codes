@@ -43,19 +43,24 @@ export function TableOfContents({
 }
 
 /**
- * A plain click scrolls to the heading, smoothly unless the reader asks for reduced motion,
- * and puts its hash in the address without a new history entry. A modified click (new tab,
- * new window) is left to the browser.
+ * Scrolls to a heading, smoothly unless the reader asks for reduced motion, and puts its
+ * hash in the address without a new history entry. The router's own history state is
+ * kept, so Back and Forward still line up with it.
  */
+export function jumpToHeading(id: string) {
+  const heading = document.getElementById(id)
+  if (!heading) return
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  heading.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' })
+  window.history.replaceState(window.history.state, '', `#${id}`)
+}
+
+/** A plain click jumps to the heading; a modified click (new tab, new window) is the browser's. */
 function scrollToHeading(id: string) {
   return (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return
-    const heading = document.getElementById(id)
-    if (!heading) return
+    if (!document.getElementById(id)) return
     event.preventDefault()
-    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    heading.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' })
-    // The router's own history state is kept, so Back and Forward still line up with it.
-    window.history.replaceState(window.history.state, '', `#${id}`)
+    jumpToHeading(id)
   }
 }

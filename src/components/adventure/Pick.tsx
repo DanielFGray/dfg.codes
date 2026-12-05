@@ -7,7 +7,7 @@ import { useAdventure } from './context'
  * <Pick dimension="server" label="Choose your server:" />
  */
 export function Pick({ dimension, label }: { dimension: string; label?: string }) {
-  const { choices, setChoice, dimensions } = useAdventure()
+  const { choices, setChoice, dimensions, introduce } = useAdventure()
   const options = dimensions[dimension]
   if (!options) {
     console.warn(`<Pick>: unknown dimension "${dimension}"`)
@@ -17,7 +17,10 @@ export function Pick({ dimension, label }: { dimension: string; label?: string }
   const current = choices[dimension]
 
   return (
-    <div className="not-prose my-4 flex flex-wrap items-center gap-2">
+    <div
+      ref={el => (el ? introduce(dimension, el) : undefined)}
+      className="not-prose my-4 flex flex-wrap items-center gap-2"
+    >
       {label && (
         <span className="text-sm font-medium text-primary-600 dark:text-primary-400">{label}</span>
       )}

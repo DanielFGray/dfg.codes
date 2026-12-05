@@ -10,6 +10,15 @@
   /* The fixed site nav's bottom edge plus a gap: sticky things sit at top-nav to stay clear of it. */
   --spacing-nav: 3.5rem;
 
+  /* A docked control slides in from the right as the reader reaches it. */
+  --animate-dock-in: dock-in 200ms ease-out;
+  @keyframes dock-in {
+    from {
+      opacity: 0;
+      transform: translateX(1rem);
+    }
+  }
+
   /* Primary = the Catppuccin neutral ramp. These are the light values; `.dark` flips the
      ramp further down, because the two flavours invert rather than merely swap. */
   --color-primary-50: var(--c-base);
