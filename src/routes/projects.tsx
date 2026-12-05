@@ -52,30 +52,41 @@ export default function Projects({ loaderData: { projects } }: Route.ComponentPr
 }
 
 function ProjectRow({ project }: { project: ProjectEncoded }) {
-  const href = project.liveUrl ?? project.repoUrl
+  // The name links to the first of these, and carries that link's icon; the
+  // others follow as icon-only links.
+  const [primary, ...others] = [
+    project.liveUrl && { href: project.liveUrl, label: 'live site', icon: <ExternalLinkIcon /> },
+    project.repoUrl && { href: project.repoUrl, label: 'source on GitHub', icon: <GitHubIcon /> },
+  ].filter(link => !!link)
   const facts = [project.language, project.stars != null ? `${project.stars}★` : null]
     .filter(Boolean)
     .join(' · ')
   return (
     <li className="grid gap-1 py-3 sm:grid-cols-[13rem_1fr] sm:gap-6">
       <div className="font-mono text-sm break-words">
-        {href ? (
-          <a href={href} className={rail.link}>
+        {primary ? (
+          <a
+            href={primary.href}
+            title={`${project.name} ${primary.label}`}
+            className={`group ${rail.link}`}
+          >
             {project.name}
+            <Icon className="text-page-faint group-hover:text-page-accent">{primary.icon}</Icon>
           </a>
         ) : (
           <span className="text-page-strong">{project.name}</span>
         )}
-        {project.liveUrl && (
-          <IconLink href={project.liveUrl} label={`${project.name} live site`}>
-            <ExternalLinkIcon />
-          </IconLink>
-        )}
-        {project.repoUrl && (
-          <IconLink href={project.repoUrl} label={`${project.name} source on GitHub`}>
-            <GitHubIcon />
-          </IconLink>
-        )}
+        {others.map(link => (
+          <a
+            key={link.href}
+            href={link.href}
+            aria-label={`${project.name} ${link.label}`}
+            title={`${project.name} ${link.label}`}
+            className="text-page-faint hover:text-page-accent"
+          >
+            <Icon>{link.icon}</Icon>
+          </a>
+        ))}
       </div>
       <div className="text-sm text-page-muted">
         {project.description}
@@ -85,24 +96,14 @@ function ProjectRow({ project }: { project: ProjectEncoded }) {
   )
 }
 
-function IconLink({
-  href,
-  label,
-  children,
-}: {
-  href: string
-  label: string
-  children: React.ReactElement
-}) {
+function Icon({ className = '', children }: { className?: string; children: React.ReactElement }) {
   return (
-    <a
-      href={href}
-      aria-label={label}
-      title={label}
-      className="ml-2 inline-flex size-4 align-[-0.125em] text-page-faint hover:text-page-accent [&>svg]:size-full [&>svg]:fill-current"
+    <span
+      aria-hidden="true"
+      className={`ml-2 inline-flex size-4 align-[-0.125em] [&>svg]:size-full [&>svg]:fill-current ${className}`}
     >
       {children}
-    </a>
+    </span>
   )
 }
 
