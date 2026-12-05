@@ -81,10 +81,12 @@ export const pagesOf = (build: ServerBuild, mode: string): Effect.Effect<Pages, 
 /**
  * Runs the site: the discussion API, the pages, and `/healthz`, in one process on one set of
  * database pools. A page loader calls the API through the in-process client in its load
- * context, so it takes the same pools as a browser's `/api` request.
+ * context, so it takes the same pools as a browser's `/api` request. `host` is where the
+ * server listens when HOST is unset.
  */
 export const runSite = <E>(
   frontend: Layer.Layer<Frontend, E, FileSystem.FileSystem | Path.Path | HttpPlatform.HttpPlatform>,
+  defaults: { readonly host: string },
 ) => {
   const app = Layer.mergeAll(DiscussionApiLive, PagesLive).pipe(
     Layer.provide(CrossOriginHeadersLive),
@@ -109,7 +111,7 @@ export const runSite = <E>(
     NodeHttpServer.layerConfig(
       createServer,
       Config.all({
-        host: Config.withDefault(Config.String('HOST'), '0.0.0.0'),
+        host: Config.withDefault(Config.String('HOST'), defaults.host),
         port: Config.withDefault(Config.Port('PORT'), 3000),
       }),
     ),

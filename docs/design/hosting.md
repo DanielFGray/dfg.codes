@@ -16,8 +16,13 @@ The process builds its database layer once. The `/api` routes and every page loa
 that one build. A page loader does not open a connection of its own. It calls the API
 through `InProcessApi` (`server/inProcessApi.ts`), a typed client that answers each call
 with the API's own web handler in the same process, on the same services. So a loader's
-call takes the same path as a browser's `/api` request: session, request context, the
-visitor-role switch that row-level security reads, and error decoding.
+call takes the same path as a browser's `/api` request: request context, the visitor-role
+switch that row-level security reads, and error decoding.
+
+The client does not forward the browser's cookies or address. Every loader call runs as an
+anonymous visitor, so a loader reads only what any visitor may read. A loader that needs
+the reader's session must first forward the request's cookies, as effect-web-template's
+`makeRequestCookies` does.
 
 Code under `src/` holds no Effect runtime with a database layer. A module-level runtime
 there would open a second set of pools.

@@ -35,7 +35,8 @@ const ViteFrontend = Layer.effect(
             if (!(incoming instanceof IncomingMessage) || !(response instanceof ServerResponse)) {
               return resume(Effect.die(new Error('Vite serves HTTP/1 requests only')))
             }
-            response.once('finish', () =>
+            // `close` follows the end of the response, and also a client that hangs up.
+            response.once('close', () =>
               resume(Effect.succeedSome(HttpServerResponse.empty({ status: response.statusCode }))),
             )
             vite.middlewares(incoming, response, (error?: unknown) =>
@@ -55,4 +56,5 @@ const ViteFrontend = Layer.effect(
   }),
 )
 
-runSite(ViteFrontend)
+// A dev host serves source and the dev database, so it stays on loopback unless HOST says.
+runSite(ViteFrontend, { host: '127.0.0.1' })

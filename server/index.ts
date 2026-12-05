@@ -59,4 +59,4 @@ const BuiltFrontend = Layer.effect(
   }),
 )
 
-runSite(BuiltFrontend)
+runSite(BuiltFrontend, { host: '0.0.0.0' })
