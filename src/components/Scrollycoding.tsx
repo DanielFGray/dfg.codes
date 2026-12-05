@@ -1,23 +1,7 @@
-import { z } from 'zod/v4'
-import { Selectable, SelectionProvider, useSelectedIndex } from 'codehike/utils/selection'
-import { Block, HighlightedCodeBlock, parseRoot, parseProps } from 'codehike/blocks'
-import { HighlightedCode, Pre } from 'codehike/code'
-import { tokenTransitions } from '#~/components/token-transitions.js'
-import { focus } from '#~/components/focus.js'
-import { mark } from '#~/components/mark.js'
-import { ReactNode, useMemo } from 'react'
-
-// The MDX plugin highlights each step's code at build time (`syntaxHighlighting` in
-// vite.config.ts), so the server HTML holds the highlighted panel.
-const Schema = Block.extend({
-  steps: z.array(Block.extend({ code: HighlightedCodeBlock })),
-})
-
-type Step = {
-  title: string
-  children: ReactNode
-  code: HighlightedCode
-}
+import { Selectable, SelectionProvider } from 'codehike/utils/selection'
+import { parseProps, parseRoot } from 'codehike/blocks'
+import { CodePanel, Schema, Step } from '#~/components/steps.js'
+import { useMemo } from 'react'
 
 /**
  * Root-level Scrollycoding component.
@@ -66,21 +50,12 @@ function ScrollycodingInner({ steps }: { steps: Step[] }) {
       {/* A phone pins the whole panel under the site nav; from md only its content sticks. */}
       <div className="sticky top-14 z-10 order-first max-h-[45vh] overflow-auto bg-primary-100 md:static md:order-none md:max-h-none md:w-1/2 md:overflow-visible dark:bg-primary-800">
         <div className="md:sticky md:top-16 md:overflow-auto">
-          <CodePanel codes={steps.map(step => step.code)} />
+          <CodePanel
+            codes={steps.map(step => step.code)}
+            className="overflow-auto rounded-lg p-4 md:min-h-[40rem]"
+          />
         </div>
       </div>
     </SelectionProvider>
-  )
-}
-
-/** The selected step's code. */
-function CodePanel({ codes }: { codes: HighlightedCode[] }) {
-  const [selectedIndex] = useSelectedIndex()
-  return (
-    <Pre
-      code={codes[selectedIndex] ?? codes[0]}
-      handlers={[focus, mark, tokenTransitions]}
-      className="overflow-auto rounded-lg p-4 md:min-h-[40rem]"
-    />
   )
 }
