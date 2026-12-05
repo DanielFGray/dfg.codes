@@ -71,7 +71,6 @@ export function useCreateComment() {
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: ['discussion', 'comments', variables.slug] }),
         queryClient.invalidateQueries({ queryKey: ['discussion', 'stats'] }),
-        queryClient.invalidateQueries({ queryKey: ['discussion', 'top-posts'] }),
       ])
     },
   })
@@ -88,7 +87,6 @@ export function useDeleteComment(slug: string) {
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: ['discussion', 'comments', slug] }),
         queryClient.invalidateQueries({ queryKey: ['discussion', 'stats'] }),
-        queryClient.invalidateQueries({ queryKey: ['discussion', 'top-posts'] }),
       ])
     },
   })
@@ -106,16 +104,6 @@ export function useLogout() {
         queryClient.invalidateQueries({ queryKey: ['discussion', 'comments'] }),
       ])
     },
-  })
-}
-
-export function useTopPosts() {
-  return useQuery({
-    queryKey: ['discussion', 'top-posts'],
-    enabled: canQueryDiscussionApi,
-    queryFn: () => Effect.runPromise(client.getTopPosts()),
-    refetchOnMount: true,
-    staleTime: 60000,
   })
 }
 

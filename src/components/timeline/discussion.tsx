@@ -1,20 +1,16 @@
 // What readers did with each post, shown on the timeline: star and comment counts beside a
 // post, its newest comment under it, and the top posts under the header. All of it comes
-// from one /top-posts call, which ranks the posts (a comment counts five times a star).
-// The call runs in the browser only, so the server render shows none of it.
+// from the home loader's one top-posts call, which ranks the posts (a comment counts five
+// times a star), so the server render already holds it.
 import { Link } from 'react-router'
 import ago from 's-ago'
 import { ArticleLink } from '#~/components/ArticleLink.js'
 import { articlePath } from '#~/lib/article-paths.js'
 import type { ArticleMeta } from '#~/lib/articles.js'
-import { useTopPosts } from '#~/lib/comments.js'
 import type { TopPosts } from '#~/services/discussion.js'
 
-/** Each post's activity by slug; empty until the API answers, or when it fails. */
-export function usePostActivity(): ReadonlyMap<string, TopPosts> {
-  const { data } = useTopPosts()
-  return new Map(data?.map(post => [post.slug, post]))
-}
+/** One post's stars, comments and newest comment, as loader data carries it. */
+export type PostActivity = typeof TopPosts.Encoded
 
 /** The highest-ranked posts that still exist as articles, in the API's order. */
 export function TopPostsLine({
@@ -22,7 +18,7 @@ export function TopPostsLine({
   activity,
 }: {
   articles: readonly ArticleMeta[]
-  activity: ReadonlyMap<string, TopPosts>
+  activity: ReadonlyMap<string, PostActivity>
 }) {
   const bySlug = new Map(articles.map(a => [a.slug, a]))
   const top = [...activity.keys()].flatMap(slug => bySlug.get(slug) ?? []).slice(0, 4)
@@ -44,7 +40,7 @@ export function TopPostsLine({
 }
 
 /** "★ 14 · 💬 6", read aloud as "14 stars, 6 comments"; nothing for a quiet post. */
-export function PostCounts({ post }: { post: TopPosts | undefined }) {
+export function PostCounts({ post }: { post: PostActivity | undefined }) {
   if (!post) return null
   const { total_votes: stars, comment_count: comments } = post
   const parts = [
@@ -64,7 +60,7 @@ export function PostCounts({ post }: { post: TopPosts | undefined }) {
 }
 
 /** A post's newest comment as one quiet line under its row, linking to the comment. */
-export function LatestComment({ post }: { post: TopPosts | undefined }) {
+export function LatestComment({ post }: { post: PostActivity | undefined }) {
   const comment = post?.latest_comment
   if (!comment) return null
   return (
@@ -74,7 +70,8 @@ export function LatestComment({ post }: { post: TopPosts | undefined }) {
     >
       <span aria-hidden="true">↳</span>
       <span className="flex-none text-page-muted">{comment.user.username}</span>
-      <time dateTime={comment.created_at} className="flex-none font-mono">
+      {/* The age can tick over between the server render and hydration. */}
+      <time dateTime={comment.created_at} className="flex-none font-mono" suppressHydrationWarning>
         {ago(new Date(comment.created_at))}
       </time>
       <span className="truncate">“{comment.body}”</span>

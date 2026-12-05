@@ -4,9 +4,8 @@
 import type { ArticleMeta } from '#~/lib/articles.js'
 import type { ProjectEncoded } from '#~/services/projects.js'
 import { ArticleLink } from '#~/components/ArticleLink.js'
-import type { TopPosts } from '#~/services/discussion.js'
 import { formatFull, formatMonthDay } from './dates.js'
-import { LatestComment, PostCounts, TopPostsLine, usePostActivity } from './discussion.js'
+import { LatestComment, PostCounts, TopPostsLine, type PostActivity } from './discussion.js'
 import { timelineEntries, timelineYears, type Entry, type Kind } from './entries.js'
 
 const kinds: Record<Kind, { label: string; dot: string }> = {
@@ -20,16 +19,19 @@ const titleLink = 'text-page-strong hover:text-page-accent'
 export function Timeline({
   articles,
   projects,
+  activity: ranked,
 }: {
   articles: readonly ArticleMeta[]
   /** Null when GitHub could not answer; the timeline then shows posts only. */
   projects: readonly ProjectEncoded[] | null
+  /** Ranked by the API; null when it could not answer, and the timeline shows none. */
+  activity: readonly PostActivity[] | null
 }) {
   const entries = timelineEntries(articles, projects ?? [])
   const blocks = timelineYears(entries)
   const datedProjects = new Set(entries.flatMap(e => (e.kind === 'post' ? [] : [e.title]))).size
   const years = blocks.flatMap(b => (b.kind === 'year' ? [b.year] : []))
-  const activity = usePostActivity()
+  const activity = new Map(ranked?.map(post => [post.slug, post]))
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-32 sm:px-8">
@@ -83,7 +85,7 @@ function YearSection({
 }: {
   year: number
   entries: readonly Entry[]
-  activity: ReadonlyMap<string, TopPosts>
+  activity: ReadonlyMap<string, PostActivity>
 }) {
   return (
     <section
@@ -115,7 +117,7 @@ function YearSection({
   )
 }
 
-function TimelineRow({ entry, activity }: { entry: Entry; activity: TopPosts | undefined }) {
+function TimelineRow({ entry, activity }: { entry: Entry; activity: PostActivity | undefined }) {
   const kind = kinds[entry.kind]
   return (
     <li className="grid grid-cols-[4.5rem_1fr] gap-x-3 py-1.5 sm:grid-cols-[4.5rem_6.5rem_1fr]">

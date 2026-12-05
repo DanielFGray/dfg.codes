@@ -6,6 +6,7 @@ import { type HttpClient, HttpClientRequest } from 'effect/http'
 
 import { newSession, serverOrigin, TestApi } from './apiHarness.js'
 import { GitHubConfiguration } from '../discussion/auth.js'
+import { loadPostActivity } from '../../src/lib/discussion.server.js'
 
 const randomHex = (bytes: number) =>
   Buffer.from(SecureRandom.randomBytesUnsafe(bytes)).toString('hex')
@@ -270,6 +271,30 @@ layer(TestApiWithGitHubConfiguration)('discussion API', it => {
         comment_count: 1,
         total_votes: 0,
         latest_comment: { slug: discussed, body, user: { username: fixture.username } },
+      })
+    }).pipe(Effect.scoped),
+  )
+
+  it.effect('the home loader reads post activity through the in-process API', () =>
+    Effect.gen(function* () {
+      const http = yield* newSession
+      const fixture = yield* createAuthenticatedFixture
+      const slug = `itest-loader-${randomHex(6)}`
+      const body = `Loader ${randomHex(6)}`
+
+      const created = yield* send(
+        http,
+        'POST',
+        '/api/comments',
+        { slug, body, parent_id: null },
+        sessionHeaders(fixture.token),
+      )
+      expect(created.status).toBe(201)
+
+      const activity = yield* Effect.promise(() => loadPostActivity())
+      expect(activity?.find(post => post.slug === slug)).toMatchObject({
+        comment_count: 1,
+        latest_comment: { body, user: { username: fixture.username } },
       })
     }).pipe(Effect.scoped),
   )
