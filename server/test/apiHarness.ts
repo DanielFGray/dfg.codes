@@ -9,6 +9,7 @@ import { connectedDatabaseName, DatabaseLive } from '../db.js'
 import { DiscussionServicesLive } from '../discussion/api.js'
 import { DiscussionApiLive } from '../routes.js'
 import { assertTestDatabaseName } from './testDatabase.js'
+import { HealthLive, HealthUntraced } from '../health.js'
 
 /**
  * A server on a free port of 127.0.0.1, and an `HttpClient` aimed at it. The client
@@ -23,10 +24,14 @@ const TestServer = HttpServer.layerTestClient.pipe(
 )
 
 /** The discussion API served on `TestServer`, with paths such as `/api/session`. */
-const Served = HttpRouter.serve(DiscussionApiLive, {
+const Served = HttpRouter.serve(Layer.mergeAll(DiscussionApiLive, HealthLive), {
   disableLogger: true,
   disableListenLog: true,
-}).pipe(Layer.provide(DiscussionServicesLive), Layer.provideMerge(TestServer))
+}).pipe(
+  Layer.provide(HealthUntraced),
+  Layer.provide(DiscussionServicesLive),
+  Layer.provideMerge(TestServer),
+)
 
 /**
  * Fails the suite unless the API's own pool is connected to a `_test` database. The

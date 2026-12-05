@@ -8,7 +8,7 @@
       "image": "registry.cluster:5000/dfg-codes",
       "hostPort": "dynamic",
       "containerPort": 3000,
-      "healthCheck": { "type": "http", "path": "/" },
+      "healthCheck": { "type": "http", "path": "/healthz" },
       "cpu": 200,
       "memoryMB": 384,
       "networkMode": "bridge",
