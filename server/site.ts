@@ -30,7 +30,7 @@ import {
 import type * as EntryServer from '#~/entry.server.js'
 import { DatabaseLive } from './db.js'
 import { DiscussionServicesLive } from './discussion/api.js'
-import { GitHubConfiguration } from './discussion/auth.js'
+import { GitHubConfiguration, GitHubHttpClient } from './discussion/auth.js'
 import { HealthLive, HealthUntraced } from './health.js'
 import { InProcessApi } from './inProcessApi.js'
 import { CrossOriginHeadersLive, DiscussionApiLive } from './routes.js'
@@ -97,7 +97,7 @@ export const runSite = <E>(
     Layer.provide(InProcessApi.layer),
     Layer.provide(DiscussionServicesLive),
     Layer.provide(DatabaseLive),
-    Layer.provide(GitHubConfiguration.layer),
+    Layer.provide(Layer.mergeAll(GitHubConfiguration.layer, GitHubHttpClient.layer)),
     Layer.provideMerge(OtlpLive),
     Layer.provide(HealthUntraced),
   )

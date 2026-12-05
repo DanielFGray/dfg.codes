@@ -101,6 +101,17 @@ export class GitHubConfiguration extends Context.Service<
   static readonly layer = Layer.effect(this, this.make)
 }
 
+/**
+ * The HTTP client that reaches GitHub for the OAuth code exchange and the user lookup. The
+ * site provides `fetch`; a test provides a stand-in for GitHub.
+ */
+export class GitHubHttpClient extends Context.Service<GitHubHttpClient, HttpClient.HttpClient>()(
+  'dfg.codes/auth/GitHubHttpClient',
+  { make: Effect.service(HttpClient.HttpClient) },
+) {
+  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(FetchHttpClient.layer))
+}
+
 const requireGitHubConfiguration = Effect.gen(function* () {
   const { credentials } = yield* GitHubConfiguration
   return yield* Effect.fromOption(
@@ -125,10 +136,9 @@ const executeGitHubRequest = <E, R>(
   request: Effect.Effect<HttpClientRequest.HttpClientRequest, E, R>,
   failureMessage: string,
 ) =>
-  request.pipe(
-    Effect.flatMap(HttpClient.execute),
+  Effect.all([request, Effect.service(GitHubHttpClient)]).pipe(
+    Effect.flatMap(([req, client]) => client.execute(req)),
     Effect.catch(oauthFailed(failureMessage)),
-    Effect.provide(FetchHttpClient.layer),
   )
 
 const readGitHubPayload = <A>(

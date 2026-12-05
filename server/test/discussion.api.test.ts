@@ -1,11 +1,12 @@
 import { expect, layer } from '@effect/vitest'
 import { Effect, Layer, Option, Redacted, Schema } from 'effect'
 import { Digest, SecureRandom } from 'effect/crypto'
-import { type HttpClient, HttpClientRequest } from 'effect/http'
+import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http'
+import { sql } from 'kysely'
 
 import { newSession, serverOrigin, TestApi } from './apiHarness.js'
 import { ownerQuery, ownerTransaction } from '../db.js'
-import { GitHubConfiguration } from '../discussion/auth.js'
+import { GitHubConfiguration, GitHubHttpClient } from '../discussion/auth.js'
 import { postActivity } from '../../src/lib/discussion.server.js'
 import { InProcessApi } from '../inProcessApi.js'
 
@@ -41,6 +42,8 @@ const send = Effect.fnUntraced(function* (
   )
   return { status: res.status, headers: res.headers, body: parsed } satisfies Reply
 })
+
+const SessionCount = Schema.Struct({ n: Schema.Finite })
 
 const FixtureUser = Schema.Struct({ user_id: Schema.String, username: Schema.String })
 
@@ -88,6 +91,24 @@ const createAuthenticatedFixture = Effect.gen(function* () {
 
 const sessionHeaders = (token: string) => ({ Cookie: `discussion_session=${token}` })
 
+/** The GitHub account the stand-in GitHub signs in. Unique per run of this file. */
+const githubAccount = { id: Number.parseInt(randomHex(3), 16), login: `itest-gh-${randomHex(4)}` }
+
+/** Answers the OAuth code exchange with a token and the user lookup with `githubAccount`. */
+const StandInGitHub = Layer.succeed(
+  GitHubHttpClient,
+  HttpClient.make(request =>
+    Effect.succeed(
+      HttpClientResponse.fromWeb(
+        request,
+        new URL(request.url).hostname === 'github.com'
+          ? Response.json({ access_token: 'test-access-token', token_type: 'bearer' })
+          : Response.json({ ...githubAccount, avatar_url: null }),
+      ),
+    ),
+  ),
+)
+
 const TestApiWithGitHubConfiguration = TestApi.pipe(
   Layer.provide(
     Layer.succeed(GitHubConfiguration, {
@@ -98,9 +119,12 @@ const TestApiWithGitHubConfiguration = TestApi.pipe(
       rootUrl: Option.none(),
     }),
   ),
+  Layer.provide(StandInGitHub),
 )
 
-layer(TestApiWithGitHubConfiguration)('discussion API', it => {
+// Live services: the server dates sessions by its clock and the database compares them with its
+// own now(), so a test clock (which starts at 1970) would expire every new session.
+layer(TestApiWithGitHubConfiguration, { excludeTestServices: true })('discussion API', it => {
   it.effect('health reports the commit when the database answers', () =>
     Effect.gen(function* () {
       const http = yield* newSession
@@ -319,6 +343,53 @@ layer(TestApiWithGitHubConfiguration)('discussion API', it => {
       expect(reply.status).toBe(404)
       expect(reply.body).toBe('Not found')
     }),
+  )
+
+  it.effect('GitHub sign-in starts a session that sign-out ends', () =>
+    Effect.gen(function* () {
+      const http = yield* newSession
+      yield* Effect.addFinalizer(() =>
+        ownerQuery
+          .exec(db =>
+            db
+              .deleteFrom('auth.users')
+              .where(
+                'id',
+                'in',
+                db
+                  .selectFrom('auth.oauth_accounts')
+                  .select('user_id')
+                  .where('provider', '=', 'github')
+                  .where('provider_user_id', '=', String(githubAccount.id)),
+              ),
+          )
+          .pipe(Effect.orDie),
+      )
+
+      const start = yield* send(http, 'GET', '/api/auth/github?redirect=%2Fblog')
+      const state = new URL(start.headers['location'] ?? '').searchParams.get('state')
+      const callback = yield* send(
+        http,
+        'GET',
+        `/api/auth/github/callback?code=test-code&state=${state}`,
+      )
+      expect(callback.status).toBe(302)
+      expect(callback.headers['location']).toBe('/blog')
+
+      const signedIn = yield* send(http, 'GET', '/api/session')
+      expect(signedIn.body).toMatchObject({ session: { user: { username: githubAccount.login } } })
+
+      const signedOut = yield* send(http, 'POST', '/api/auth/signout')
+      expect(signedOut.status).toBe(200)
+      const sessions = yield* ownerQuery.one(SessionCount, db =>
+        db
+          .selectFrom('hidden.sessions as s')
+          .innerJoin('auth.oauth_accounts as o', 'o.user_id', 's.user_id')
+          .where('o.provider_user_id', '=', String(githubAccount.id))
+          .select(sql<number>`count(*)::int`.as('n')),
+      )
+      expect(sessions.n).toBe(0)
+    }).pipe(Effect.scoped),
   )
 
   it.effect('sign out succeeds without an absolute request URL', () =>

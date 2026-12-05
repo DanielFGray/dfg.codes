@@ -12,14 +12,15 @@ import type { DiscussionClient } from '#~/lib/discussion.server.js'
 import { DiscussionApi } from '#~/services/discussion-api.js'
 import type { DatabaseLive } from './db.js'
 import type { DiscussionServicesLive } from './discussion/api.js'
-import type { GitHubConfiguration } from './discussion/auth.js'
+import type { GitHubConfiguration, GitHubHttpClient } from './discussion/auth.js'
 import { DiscussionApiLive } from './routes.js'
 
-/** What the API's handlers read: the discussion services, their database, and OAuth config. */
+/** What the API's handlers read: the discussion services, their database, and GitHub OAuth. */
 type ApiServices =
   | Layer.Success<typeof DiscussionServicesLive>
   | Layer.Success<typeof DatabaseLive>
   | GitHubConfiguration
+  | GitHubHttpClient
 
 /**
  * Where the in-process client addresses its requests. Nothing dials it; a `Request` needs an
