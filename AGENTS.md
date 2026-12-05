@@ -15,6 +15,8 @@ server on Postgres in `server/`, migrations in `migrations/`.
   `dfg_codes_dev` (it is not a database drop), so run it only on purpose.
 - Never run `ops dev db drop` or `ops dev db reset` on `dfg_codes_dev` from agent
   work. `bun run test:api` resets only the `_test` databases.
+- `bun run dev` runs server/dev.ts: the site's one process with Vite. Design (one
+  runtime, one set of pools, loader load context): docs/design/hosting.md.
 
 ## Backend reference
 
