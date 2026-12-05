@@ -17,8 +17,8 @@ pools:
 
 | Pool | Login | Used for |
 |---|---|---|
-| `PgAuthDB` | the API login (`AUTH_DATABASE_URL`) | every request query, in a transaction switched to the visitor role, so row-level security applies |
-| `PgRootDB` | the migration login (`DATABASE_URL`), the owner | signing in and sessions only: it writes `hidden.sessions`, which the visitor cannot reach |
+| `ApiPool` (stompbox) | the API login (`AUTH_DATABASE_URL`) | every request query, in a transaction switched to the visitor role, so row-level security applies |
+| `OwnerPool` (stompbox) | the migration login (`DATABASE_URL`), the owner | signing in and sessions only: it writes `hidden.sessions`, which the visitor cannot reach |
 
 The `/api` routes and every page loader use that one build. A page loader does not open a connection of its own. It calls the API
 through `InProcessApi` (`server/inProcessApi.ts`), a typed client that answers each call

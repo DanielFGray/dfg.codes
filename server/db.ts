@@ -1,6 +1,6 @@
-import { type DatabaseError, db, runnerOn, toDatabaseError } from '@danielfgray/stompbox/db'
-import { PgClient } from '@effect/sql-pg'
-import { Config, Context, Effect, Layer, Option, Schema } from 'effect'
+import { type DatabaseError, db, toDatabaseError } from '@danielfgray/stompbox/db'
+import { ApiPool, OwnerPool, ownerDb } from '@danielfgray/stompbox/visitor'
+import { Config, Effect, Layer, Option, Schema } from 'effect'
 import type { SqlError } from 'effect/sql/SqlError'
 import { SqlClient } from 'effect/sql/SqlClient'
 import { sql } from 'kysely'
@@ -9,43 +9,21 @@ import type { DB } from '../generated/DB.js'
 import { DiscussionRequestContext, type RequestContextValue } from './discussion/request-context.js'
 
 /**
- * The API login's pool (`AUTH_DATABASE_URL`). Every query on it runs in `withVisitorRole`,
- * which switches the transaction to the visitor role, so row-level security applies.
+ * The site's two pools, from stompbox: `ApiPool` on the API login (`AUTH_DATABASE_URL`), whose
+ * queries run in `withVisitorRole` so row-level security applies, and `OwnerPool` on the
+ * migration login (`DATABASE_URL`), which acts as the owner. Only signing in and sessions use
+ * the owner's pool, through `ownerQuery`. Build this layer once per process.
  */
-export class PgAuthDB extends Context.Service<PgAuthDB, SqlClient>()('dfg.codes/db/PgAuthDB', {
-  make: Effect.service(SqlClient),
-}) {
-  static readonly layer = Layer.effect(this, this.make).pipe(
-    Layer.provide(PgClient.layerConfig({ url: Config.Redacted('AUTH_DATABASE_URL') })),
-  )
-}
-
-/**
- * The migration login's pool (`DATABASE_URL`). It acts as the owner, which row-level security
- * does not limit. Only signing in and sessions use it, through `ownerQuery`.
- */
-export class PgRootDB extends Context.Service<PgRootDB, SqlClient>()('dfg.codes/db/PgRootDB', {
-  make: Effect.service(SqlClient),
-}) {
-  static readonly layer = Layer.effect(this, this.make).pipe(
-    Layer.provide(PgClient.layerConfig({ url: Config.Redacted('DATABASE_URL') })),
-  )
-}
-
-/** The site's two pools. Build this layer once per process. */
-export const DatabaseLive = Layer.mergeAll(PgAuthDB.layer, PgRootDB.layer)
+export const DatabaseLive = Layer.mergeAll(ApiPool.layer, OwnerPool.layer)
 
 /** Queries typed by the generated tables, run on the transaction `withVisitorRole` opens. */
 export const query = db<DB>()
 
-/** Queries typed by the generated tables, run on the owner's pool (`PgRootDB`). */
-export const ownerQuery = runnerOn<DB, PgRootDB>(Effect.service(PgRootDB))
-
-/** Runs `effect` in one transaction on the owner's pool. */
-export const ownerTransaction = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-  Effect.flatMap(Effect.service(PgRootDB), root => root.withTransaction(effect)).pipe(
-    toDatabaseError,
-  )
+/**
+ * Queries typed by the generated tables, run on the owner's pool. `ownerQuery.withTransaction`
+ * runs an effect in one owner transaction.
+ */
+export const ownerQuery = ownerDb<DB>()
 
 const visitorRole = Config.String('DATABASE_VISITOR').pipe(Config.withDefault('visitor'))
 
@@ -77,7 +55,7 @@ export const withAuthContext =
         'dfgcodes.ip_address': requestIpAddress(context),
         'dfgcodes.session_id': requestSessionId(context),
       }),
-    ).pipe(Effect.provideService(PgAuthDB, auth))
+    ).pipe(Effect.provideService(ApiPool, auth))
 
 /**
  * Runs `effect` in one transaction that switches to the visitor role and sets `settings` until
@@ -86,9 +64,9 @@ export const withAuthContext =
 export const withVisitorRole = <A, E, R>(
   effect: Effect.Effect<A, E, R>,
   settings: Readonly<Record<string, string>> = {},
-): Effect.Effect<A, Exclude<E, SqlError> | DatabaseError, Exclude<R, SqlClient> | PgAuthDB> =>
+): Effect.Effect<A, Exclude<E, SqlError> | DatabaseError, Exclude<R, SqlClient> | ApiPool> =>
   Effect.gen(function* () {
-    const client = yield* PgAuthDB
+    const client = yield* ApiPool
     const role = yield* visitorRole.pipe(Effect.orDie)
     const configs = Object.entries({ role, ...settings })
     const applySettings = query.exec(k =>

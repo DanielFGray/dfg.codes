@@ -5,7 +5,7 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http'
 import { sql } from 'kysely'
 
 import { newSession, serverOrigin, TestApi } from './apiHarness.js'
-import { ownerQuery, ownerTransaction } from '../db.js'
+import { ownerQuery } from '../db.js'
 import { GitHubConfiguration, GitHubHttpClient } from '../discussion/auth.js'
 import { postActivity } from '../../src/lib/discussion.server.js'
 import { InProcessApi } from '../inProcessApi.js'
@@ -57,7 +57,7 @@ const createAuthenticatedFixture = Effect.gen(function* () {
   const cookieId = randomHex(24)
 
   const user = yield* Effect.acquireRelease(
-    ownerTransaction(
+    ownerQuery.withTransaction(
       Effect.gen(function* () {
         const user = yield* ownerQuery.one(FixtureUser, db =>
           db

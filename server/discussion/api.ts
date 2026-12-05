@@ -10,7 +10,7 @@ import {
   DiscussionSuccess,
   FailureBoundary,
 } from '../../src/services/discussion-api.js'
-import { PgRootDB } from '../db.js'
+import { OwnerPool } from '@danielfgray/stompbox/visitor'
 import { toHttpError } from '../dbErrors.js'
 import {
   completeGitHubAuthorization,
@@ -39,7 +39,7 @@ const getRequestUrl = (request: HttpServerRequest.HttpServerRequest) =>
 const DiscussionRequestContextMiddlewareLive = Layer.effect(
   DiscussionRequestContextMiddleware,
   Effect.gen(function* () {
-    const owner = yield* PgRootDB
+    const owner = yield* OwnerPool
 
     return httpApp =>
       Effect.flatMap(HttpServerRequest.HttpServerRequest, request =>
@@ -47,7 +47,7 @@ const DiscussionRequestContextMiddlewareLive = Layer.effect(
           Effect.provideServiceEffect(
             DiscussionRequestContext,
             validateDiscussionSessionToken(request.cookies[getDiscussionSessionCookie()]).pipe(
-              Effect.provideService(PgRootDB, owner),
+              Effect.provideService(OwnerPool, owner),
               Effect.map(resolvedSession =>
                 makeDiscussionRequestContext(
                   request.headers,

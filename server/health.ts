@@ -2,16 +2,17 @@ import { Config, Effect, Layer } from 'effect'
 import { HttpMiddleware, HttpRouter, HttpServerResponse } from 'effect/http'
 import { sql } from 'kysely'
 
+import { ApiPool, OwnerPool } from '@danielfgray/stompbox/visitor'
 import { SqlClient } from 'effect/sql/SqlClient'
 
-import { PgAuthDB, PgRootDB, query } from './db.js'
+import { query } from './db.js'
 
 /** Answers the platform health contract: up when both database pools answer. */
 export const HealthLive = Layer.unwrap(
   Effect.gen(function* () {
     const commit = yield* Config.String('GIT_COMMIT').pipe(Config.withDefault('unknown'))
     const ping = query.exec(db => db.selectNoFrom(sql<number>`1`.as('health_check')))
-    const clients = [yield* PgAuthDB, yield* PgRootDB]
+    const clients = [yield* ApiPool, yield* OwnerPool]
     const pools = Effect.forEach(
       clients,
       client => Effect.provideService(ping, SqlClient, client),

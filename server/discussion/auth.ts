@@ -16,7 +16,7 @@ import { AuthSession, AuthUser } from '../../src/services/discussion.js'
 import { InvalidRedirect, OAuthFailed } from '../../src/services/discussion-errors.js'
 import { sql } from 'kysely'
 
-import { ownerQuery, ownerTransaction } from '../db.js'
+import { ownerQuery } from '../db.js'
 import { GitHubTokenPayload, GitHubUserPayload } from './github-oauth-payload.js'
 
 class GitHubOAuthState extends Schema.Class<GitHubOAuthState, { readonly brand: unique symbol }>(
@@ -208,9 +208,9 @@ const signInGitHubUser = Effect.fnUntraced(function* (githubUser: GitHubUser) {
   const secret = randomHex(32)
   const secretHash = yield* hashSecret(secret)
   const expiresAt = yield* deadline(sessionTtl)
-  const user = yield* ownerTransaction(
+  const user = yield* ownerQuery.withTransaction(
     Effect.gen(function* () {
-      const user = yield* ownerQuery.one(SessionUser, db =>
+      const linked = yield* ownerQuery.one(SessionUser, db =>
         db
           .selectFrom(
             sql<LinkedUser>`hidden.link_or_register_github(${githubUser.id}, ${normalizeGitHubUsername(githubUser.login)}, ${githubUser.avatar_url})`.as(
@@ -223,11 +223,11 @@ const signInGitHubUser = Effect.fnUntraced(function* (githubUser: GitHubUser) {
         db.insertInto('hidden.sessions').values({
           cookie_id: cookieId,
           secret_hash: secretHash,
-          user_id: user.user_id,
+          user_id: linked.user_id,
           expires_at: expiresAt,
         }),
       )
-      return user
+      return linked
     }),
   )
 

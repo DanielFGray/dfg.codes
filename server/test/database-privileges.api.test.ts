@@ -1,7 +1,7 @@
 import { expect, layer } from '@effect/vitest'
 import { Effect, Schema } from 'effect'
 
-import { PgRootDB } from '../db.js'
+import { OwnerPool } from '@danielfgray/stompbox/visitor'
 import { TestDatabase } from './apiHarness.js'
 
 // Catalog checks over every function the app's owner defines. The stompbox checker is not
@@ -26,7 +26,7 @@ class ProbeRolledBack extends Schema.TaggedError<
 layer(TestDatabase)('database privileges', it => {
   it.effect('a function the owner creates is not executable by PUBLIC', () =>
     Effect.gen(function* () {
-      const root = yield* PgRootDB
+      const root = yield* OwnerPool
       const publicMayRun = yield* root
         .withTransaction(
           Effect.gen(function* () {
@@ -44,7 +44,7 @@ layer(TestDatabase)('database privileges', it => {
 
   it.effect('no app function is executable by PUBLIC', () =>
     Effect.gen(function* () {
-      const root = yield* PgRootDB
+      const root = yield* OwnerPool
       const rows = yield* root.unsafe(`
         select p.oid::regprocedure::text as fn ${APP_FUNCTIONS_FROM}
           and has_function_privilege('public', p.oid, 'execute')
@@ -55,7 +55,7 @@ layer(TestDatabase)('database privileges', it => {
 
   it.effect('every security definer function ends its search_path with pg_temp', () =>
     Effect.gen(function* () {
-      const root = yield* PgRootDB
+      const root = yield* OwnerPool
       const rows = yield* root.unsafe(`
         select p.oid::regprocedure::text as fn ${APP_FUNCTIONS_FROM}
           and p.prosecdef

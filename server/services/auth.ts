@@ -6,7 +6,7 @@ import {
   GitHubConfiguration,
 } from '../discussion/auth.js'
 import { DiscussionRequestContext, requireSession } from '../discussion/request-context.js'
-import { PgRootDB } from '../db.js'
+import { OwnerPool } from '@danielfgray/stompbox/visitor'
 
 /**
  * The visitor's session and sign-in/out. The session itself is per request, so each method
@@ -14,7 +14,7 @@ import { PgRootDB } from '../db.js'
  */
 export class Auth extends Context.Service<Auth>()('dfg.codes/auth', {
   make: Effect.gen(function* () {
-    const owner = yield* PgRootDB
+    const owner = yield* OwnerPool
     const githubConfiguration = yield* GitHubConfiguration
 
     return {
@@ -30,7 +30,7 @@ export class Auth extends Context.Service<Auth>()('dfg.codes/auth', {
       signOut: Effect.flatMap(DiscussionRequestContext, ({ sessionCookieId }) =>
         Option.match(sessionCookieId, {
           onSome: cookieId =>
-            deleteDiscussionSession(cookieId).pipe(Effect.provideService(PgRootDB, owner)),
+            deleteDiscussionSession(cookieId).pipe(Effect.provideService(OwnerPool, owner)),
           onNone: () => Effect.void,
         }),
       ),

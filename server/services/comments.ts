@@ -15,7 +15,9 @@ import {
   CommentNotFound,
   ParentCommentNotFound,
 } from '../../src/services/discussion-errors.js'
-import { PgAuthDB, query, withAuthContext } from '../db.js'
+import { ApiPool } from '@danielfgray/stompbox/visitor'
+
+import { query, withAuthContext } from '../db.js'
 import { requireSession } from '../discussion/request-context.js'
 
 // Each row is one function result. The functions return JSON, so the row's declared type names
@@ -38,7 +40,7 @@ const DeletedCommentRow = Schema.Struct({ comment_id: Schema.Finite })
 /** Comment threads, stats and moderation. Queries run as the request's visitor on the shared pool. */
 export class Comments extends Context.Service<Comments>()('dfg.codes/comments', {
   make: Effect.gen(function* () {
-    const authed = withAuthContext(yield* PgAuthDB)
+    const authed = withAuthContext(yield* ApiPool)
 
     return {
       getThreadedComments: Effect.fn('Comments.getThreadedComments')(function* (slug: ArticleSlug) {
