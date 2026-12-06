@@ -114,3 +114,15 @@ export function useGetLikes(slug: string) {
     queryFn: () => Effect.runPromise(client.getLikes({ query: { slug } })),
   })
 }
+
+/** Slugs ranked by reader activity (a comment counts five times a star). */
+export function useTopPostSlugs() {
+  return useQuery({
+    queryKey: ['discussion', 'top-posts'],
+    enabled: canQueryDiscussionApi,
+    queryFn: async () => {
+      const posts = await Effect.runPromise(client.getTopPosts())
+      return posts.map(post => post.slug)
+    },
+  })
+}

@@ -2,15 +2,15 @@
 // the DOM, so the grouping rules are unit-tested on their own.
 import type { ArticleMeta } from '#~/lib/articles.js'
 import type { ProjectEncoded } from '#~/services/projects.js'
-import { formatMonthDay, yearOf } from './dates.js'
+import { yearOf } from './dates.js'
 
-export type Kind = 'post' | 'started' | 'worked'
+export type Kind = Entry['kind']
 
 /** One row. `date` is an ISO date or date-time; rows sort by it as text. */
 export type Entry =
   | { kind: 'post'; date: string; title: string; slug: string; detail?: string }
   | {
-      kind: 'started' | 'worked'
+      kind: 'started'
       date: string
       title: string
       /** The live site, else the repository. */
@@ -23,7 +23,7 @@ export type YearBlock =
   | { kind: 'year'; year: number; entries: readonly Entry[] }
   | { kind: 'gap'; from: number; to: number }
 
-/** Every row: each post at its date, and each project's rows (see `projectEntries`). */
+/** Every row: each post at its date, and each project at its start (see `projectEntries`). */
 export function timelineEntries(
   articles: readonly ArticleMeta[],
   projects: readonly ProjectEncoded[],
@@ -41,26 +41,20 @@ export function timelineEntries(
 }
 
 /**
- * A project's rows: "started" at its creation date, and "worked on" at its last push when
- * that falls in a later year. A push in the start's year folds into the start row's detail,
- * so a busy year lists each project once. A project with no creation date (no public
- * repository) has no rows; the Projects page still lists it.
+ * A project's row, at its repository's creation date. A project with no creation date (no
+ * public repository) has no row; the Projects page still lists it.
  */
 export function projectEntries(project: ProjectEncoded): Entry[] {
-  const { createdAt, pushedAt } = project
-  if (createdAt === null) return []
-  const href = project.liveUrl ?? project.repoUrl
-  const sameYear = pushedAt !== null && yearOf(pushedAt) === yearOf(createdAt)
-  const laterDay = sameYear && pushedAt.slice(0, 10) !== createdAt.slice(0, 10)
-  const detail = [
-    project.description,
-    laterDay ? `last worked on ${formatMonthDay(pushedAt)}` : null,
+  if (project.createdAt === null) return []
+  return [
+    {
+      kind: 'started',
+      date: project.createdAt,
+      title: project.name,
+      href: project.liveUrl ?? project.repoUrl,
+      detail: project.description ?? undefined,
+    },
   ]
-    .filter(Boolean)
-    .join(' · ')
-  const started: Entry = { kind: 'started', date: createdAt, title: project.name, href, detail }
-  if (pushedAt === null || sameYear) return [started]
-  return [started, { kind: 'worked', date: pushedAt, title: project.name, href }]
 }
 
 /**

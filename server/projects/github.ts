@@ -50,7 +50,6 @@ const GraphqlReposResponse = Schema.Struct({
             isFork: Schema.Boolean,
             isArchived: Schema.Boolean,
             createdAt: Schema.DateTimeUtcFromString,
-            pushedAt: Schema.NullOr(Schema.DateTimeUtcFromString),
           }),
         ),
       }),
@@ -78,7 +77,6 @@ const ReposQuery = `
           homepageUrl
           isFork
           isArchived
-          pushedAt
           createdAt
         }
       }
@@ -154,7 +152,6 @@ export class GitHub extends Context.Service<
         fork: node.isFork,
         archived: node.isArchived,
         created_at: node.createdAt,
-        pushed_at: node.pushedAt,
       }))
     }).pipe(Effect.withSpan('GitHub.fetchReposGraphql'))
 

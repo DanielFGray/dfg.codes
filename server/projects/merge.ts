@@ -20,7 +20,6 @@ export const mergeProjects = (repos: readonly RepoInfo[]): readonly Project[] =>
       liveUrl: entry.liveUrl ?? null,
       repoUrl: repo?.html_url ?? null,
       createdAt: repo?.created_at ?? null,
-      pushedAt: repo?.pushed_at ?? null,
     })
   })
 }

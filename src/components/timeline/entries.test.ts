@@ -11,7 +11,6 @@ const project = (fields: Partial<ProjectEncoded>): ProjectEncoded => ({
   liveUrl: null,
   repoUrl: 'https://github.com/example/tool',
   createdAt: '2020-03-01T00:00:00.000Z',
-  pushedAt: null,
   ...fields,
 })
 
@@ -19,21 +18,19 @@ const post = (date: string, title = date): Entry => ({ kind: 'post', date, title
 
 describe('projectEntries', () => {
   it('has no rows for a project without a creation date', () => {
-    expect(projectEntries(project({ createdAt: null, pushedAt: null }))).toEqual([])
+    expect(projectEntries(project({ createdAt: null }))).toEqual([])
   })
 
-  it('adds a "worked on" row when the last push falls in a later year', () => {
-    const rows = projectEntries(project({ pushedAt: '2024-06-10T00:00:00.000Z' }))
-    expect(rows.map(r => [r.kind, r.date.slice(0, 10)])).toEqual([
-      ['started', '2020-03-01'],
-      ['worked', '2024-06-10'],
+  it('has one row, at the creation date, with the description', () => {
+    expect(projectEntries(project({}))).toEqual([
+      {
+        kind: 'started',
+        date: '2020-03-01T00:00:00.000Z',
+        title: 'tool',
+        href: 'https://github.com/example/tool',
+        detail: 'A tool.',
+      },
     ])
-  })
-
-  it('folds a push in the start year into the start row', () => {
-    const rows = projectEntries(project({ pushedAt: '2020-11-20T00:00:00.000Z' }))
-    expect(rows).toHaveLength(1)
-    expect(rows[0]?.detail).toBe('A tool. · last worked on Nov 20')
   })
 
   it('links the live site before the repository', () => {

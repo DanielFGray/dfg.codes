@@ -1,17 +1,15 @@
 // The landing page: everything written and built, by date and grouped by year. Posts sit
-// at their article dates; projects at their GitHub creation ("Started") and last push
-// ("Worked on") dates.
+// at their article dates; projects at their GitHub creation dates ("Started").
 import type { ArticleMeta } from '#~/lib/articles.js'
 import type { ProjectEncoded } from '#~/services/projects.js'
 import { ArticleLink } from '#~/components/ArticleLink.js'
 import { formatFull, formatMonthDay } from './dates.js'
-import { LatestComment, PostCounts, TopPostsLine, type PostActivity } from './discussion.js'
+import { LatestComment, PostCounts, type PostActivity } from './discussion.js'
 import { timelineEntries, timelineYears, type Entry, type Kind } from './entries.js'
 
 const kinds: Record<Kind, { label: string; dot: string }> = {
   post: { label: 'Post', dot: 'bg-page-accent' },
   started: { label: 'Started', dot: 'bg-[var(--c-green)]' },
-  worked: { label: 'Worked on', dot: 'bg-[var(--c-teal)]' },
 }
 
 const titleLink = 'text-page-strong hover:text-page-accent'
@@ -51,7 +49,6 @@ export function Timeline({
           {years.length > 0 && ` · ${years.at(-1)}–${years[0]}`}
           {projects === null && ' · GitHub did not answer, so no projects are shown'}
         </p>
-        <TopPostsLine articles={articles} activity={activity} />
       </header>
 
       <div className="mt-10">
