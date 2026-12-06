@@ -18,6 +18,12 @@ server on Postgres in `server/`, migrations in `migrations/`.
 - `bun run dev` runs server/dev.ts: the site's one process with Vite. Design (one
   runtime, one set of pools, loader load context): docs/design/hosting.md.
 
+## Previewing changes
+
+After a change the user can see, commit it and run `ops stage --yes .`, which deploys
+the committed HEAD to the tailnet staging instance. Then give the user the staging URL,
+or the URL of a running `bun run dev`. The user allows this restage without asking.
+
 ## Backend reference
 
 The backend follows ~/build/effect-web-template. Before you add or change a
