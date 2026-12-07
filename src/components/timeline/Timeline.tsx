@@ -43,11 +43,7 @@ export function Timeline({
           Daniel F. Gray
         </h1>
         <p className="mt-2 max-w-[60ch] text-lg text-page-text">
-          Full-stack developer and music teacher in Houston. Everything I have written and built,
-          newest first.{' '}
-          <a href="https://dfg.rocks" className="text-page-accent hover:text-page-strong">
-            Music lessons at dfg.rocks ↗︎
-          </a>
+          Full-stack developer and music teacher in Houston.
         </p>
         <p className="mt-3 font-mono text-xs text-page-faint">{counts.join(' · ')}</p>
       </header>
