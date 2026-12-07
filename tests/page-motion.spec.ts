@@ -76,12 +76,13 @@ async function finishedTransitions(page: Page, count: number): Promise<Recorded[
 const isDark = (page: Page) =>
   page.evaluate(() => document.documentElement.classList.contains('dark'))
 
-const blogRows = (page: Page) => page.locator('#blog ul.divide-y > li a')
+/** The title link of the Blog page's last row; the title is each row's first link. */
+const lastRowTitle = (page: Page) => page.locator('#blog ol > li').last().getByRole('link').first()
 
 /** Opens /blog and the article of the last row, which sits below the fold. */
 async function openLastArticle(page: Page) {
   await page.goto('/blog')
-  const row = blogRows(page).last()
+  const row = lastRowTitle(page)
   await waitForHydration(row)
   const href = (await row.getAttribute('href'))!
   await row.click()

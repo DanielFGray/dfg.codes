@@ -6,7 +6,7 @@ import { yearOf } from './dates.js'
 
 /** One row. `date` is an ISO date or date-time; rows sort by it as text. */
 export type Entry =
-  | { kind: 'post'; date: string; title: string; slug: string; detail?: string }
+  | { kind: 'post'; date: string; article: ArticleMeta }
   | { kind: 'project'; date: string; project: ProjectEncoded }
 
 /** A year with rows, or a run of years with none (`from` is the newer end). */
@@ -20,13 +20,7 @@ export function timelineEntries(
   projects: readonly ProjectEncoded[],
 ): Entry[] {
   return [
-    ...articles.map((a): Entry => ({
-      kind: 'post',
-      date: a.date,
-      title: a.title,
-      slug: a.slug,
-      detail: a.tags?.slice(0, 3).join(', '),
-    })),
+    ...articles.map((article): Entry => ({ kind: 'post', date: article.date, article })),
     ...projects.flatMap(projectEntries),
   ]
 }

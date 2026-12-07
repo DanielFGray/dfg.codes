@@ -14,7 +14,11 @@ const project = (fields: Partial<ProjectEncoded>): ProjectEncoded => ({
   ...fields,
 })
 
-const post = (date: string, title = date): Entry => ({ kind: 'post', date, title, slug: title })
+const post = (date: string): Entry => ({
+  kind: 'post',
+  date,
+  article: { slug: date, title: date, date, readingTime: 1, wordCount: 100 },
+})
 
 describe('projectEntries', () => {
   it('has no rows for a project without a creation date', () => {

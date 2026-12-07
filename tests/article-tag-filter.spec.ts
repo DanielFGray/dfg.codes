@@ -8,7 +8,7 @@ import { tagButton, tagFilter, toggleTag, waitForHydration } from './helpers'
 
 test('selecting and clearing tags updates ?tag= and the filtered list', async ({ page }) => {
   await page.goto('/blog')
-  const cards = page.locator('#blog ul.divide-y > li')
+  const cards = page.locator('#blog ol > li')
   const unfiltered = await cards.count()
 
   // One tag narrows the list and is marked pressed. aria-pressed only flips in
@@ -51,7 +51,7 @@ test('a tag toggles selection from the keyboard', async ({ page }) => {
 
 test('an empty intersection leaves the filter usable', async ({ page }) => {
   await page.goto('/blog?tag=vim&tag=nonexistent-tag-xyz')
-  const cards = page.locator('#blog ul.divide-y > li')
+  const cards = page.locator('#blog ol > li')
 
   // The selection matches no article: nothing may be disabled, or the user could
   // not undo the very selection that emptied the list.
