@@ -21,21 +21,11 @@ describe('projectEntries', () => {
     expect(projectEntries(project({ createdAt: null }))).toEqual([])
   })
 
-  it('has one row, at the creation date, with the description', () => {
-    expect(projectEntries(project({}))).toEqual([
-      {
-        kind: 'started',
-        date: '2020-03-01T00:00:00.000Z',
-        title: 'tool',
-        href: 'https://github.com/example/tool',
-        detail: 'A tool.',
-      },
+  it('has one row, at the creation date', () => {
+    const tool = project({})
+    expect(projectEntries(tool)).toEqual([
+      { kind: 'project', date: '2020-03-01T00:00:00.000Z', project: tool },
     ])
-  })
-
-  it('links the live site before the repository', () => {
-    const [row] = projectEntries(project({ liveUrl: 'https://tool.example.com' }))
-    expect(row?.kind === 'started' && row.href).toBe('https://tool.example.com')
   })
 })
 

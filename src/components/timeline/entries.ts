@@ -4,19 +4,10 @@ import type { ArticleMeta } from '#~/lib/articles.js'
 import type { ProjectEncoded } from '#~/services/projects.js'
 import { yearOf } from './dates.js'
 
-export type Kind = Entry['kind']
-
 /** One row. `date` is an ISO date or date-time; rows sort by it as text. */
 export type Entry =
   | { kind: 'post'; date: string; title: string; slug: string; detail?: string }
-  | {
-      kind: 'started'
-      date: string
-      title: string
-      /** The live site, else the repository. */
-      href: string | null
-      detail?: string
-    }
+  | { kind: 'project'; date: string; project: ProjectEncoded }
 
 /** A year with rows, or a run of years with none (`from` is the newer end). */
 export type YearBlock =
@@ -46,15 +37,7 @@ export function timelineEntries(
  */
 export function projectEntries(project: ProjectEncoded): Entry[] {
   if (project.createdAt === null) return []
-  return [
-    {
-      kind: 'started',
-      date: project.createdAt,
-      title: project.name,
-      href: project.liveUrl ?? project.repoUrl,
-      detail: project.description ?? undefined,
-    },
-  ]
+  return [{ kind: 'project', date: project.createdAt, project }]
 }
 
 /**

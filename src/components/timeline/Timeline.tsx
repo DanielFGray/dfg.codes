@@ -1,16 +1,12 @@
 // The landing page: everything written and built, by date and grouped by year. Posts sit
-// at their article dates; projects at their GitHub creation dates ("Started").
+// at their article dates; projects at their GitHub creation dates.
 import type { ArticleMeta } from '#~/lib/articles.js'
 import type { ProjectEncoded } from '#~/services/projects.js'
 import { ArticleLink } from '#~/components/ArticleLink.js'
+import { ProjectName } from '#~/components/ProjectName.js'
 import { formatFull, formatMonthDay } from './dates.js'
 import { LatestComment, PostCounts, type PostActivity } from './discussion.js'
-import { timelineEntries, timelineYears, type Entry, type Kind } from './entries.js'
-
-const kinds: Record<Kind, { label: string; dot: string }> = {
-  post: { label: 'Post', dot: 'bg-page-accent' },
-  started: { label: 'Started', dot: 'bg-[var(--c-green)]' },
-}
+import { timelineEntries, timelineYears, type Entry } from './entries.js'
 
 const titleLink = 'text-page-strong hover:text-page-accent'
 
@@ -27,7 +23,7 @@ export function Timeline({
 }) {
   const entries = timelineEntries(articles, projects ?? [])
   const blocks = timelineYears(entries)
-  const datedProjects = new Set(entries.flatMap(e => (e.kind === 'post' ? [] : [e.title]))).size
+  const datedProjects = entries.filter(e => e.kind === 'project').length
   const years = blocks.flatMap(b => (b.kind === 'year' ? [b.year] : []))
   const activity = new Map(ranked?.map(post => [post.slug, post]))
 
@@ -104,7 +100,7 @@ function YearSection({
       <ol className="pt-2 pb-4 md:pt-4">
         {entries.map(entry => (
           <TimelineRow
-            key={`${entry.kind}:${entry.kind === 'post' ? entry.slug : entry.title}`}
+            key={entry.kind === 'post' ? `post:${entry.slug}` : `project:${entry.project.name}`}
             entry={entry}
             activity={entry.kind === 'post' ? activity.get(entry.slug) : undefined}
           />
@@ -115,9 +111,8 @@ function YearSection({
 }
 
 function TimelineRow({ entry, activity }: { entry: Entry; activity: PostActivity | undefined }) {
-  const kind = kinds[entry.kind]
   return (
-    <li className="grid grid-cols-[4.5rem_1fr] gap-x-3 py-1.5 sm:grid-cols-[4.5rem_6.5rem_1fr]">
+    <li className="grid grid-cols-[4.5rem_1fr] gap-x-3 py-1.5">
       <time
         dateTime={entry.date}
         title={formatFull(entry.date)}
@@ -125,25 +120,24 @@ function TimelineRow({ entry, activity }: { entry: Entry; activity: PostActivity
       >
         {formatMonthDay(entry.date)}
       </time>
-      <span className="flex items-center gap-1.5 self-start pt-0.5 text-xs text-page-muted max-sm:col-start-2 max-sm:row-start-2">
-        <span className={`h-2 w-2 flex-none rounded-full ${kind.dot}`} />
-        {kind.label}
-      </span>
-      <div className="min-w-0 text-sm break-words max-sm:col-start-2 max-sm:row-start-1">
+      <div className="min-w-0 text-sm break-words">
         {entry.kind === 'post' ? (
-          <ArticleLink slug={entry.slug} className={titleLink}>
-            {entry.title}
-          </ArticleLink>
-        ) : entry.href ? (
-          <a href={entry.href} className={titleLink}>
-            {entry.title}
-          </a>
+          <>
+            <ArticleLink slug={entry.slug} className={titleLink}>
+              {entry.title}
+            </ArticleLink>
+            <PostCounts post={activity} />
+            {entry.detail && <span className="ml-2 text-xs text-page-faint">{entry.detail}</span>}
+            <LatestComment post={activity} />
+          </>
         ) : (
-          <span className="text-page-strong">{entry.title}</span>
+          <>
+            <ProjectName project={entry.project} />
+            {entry.project.description && (
+              <span className="ml-2 text-xs text-page-faint">{entry.project.description}</span>
+            )}
+          </>
         )}
-        <PostCounts post={activity} />
-        {entry.detail && <span className="ml-2 text-xs text-page-faint">{entry.detail}</span>}
-        <LatestComment post={activity} />
       </div>
     </li>
   )
