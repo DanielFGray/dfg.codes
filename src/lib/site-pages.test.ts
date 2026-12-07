@@ -6,7 +6,7 @@ const page = (label: string) => sitePages.find(p => p.label === label)!
 describe('isCurrent', () => {
   it('marks a page current on its own route', () => {
     expect(isCurrent(page('About'), '/about')).toBe(true)
-    expect(isCurrent(page('About'), '/uses')).toBe(false)
+    expect(isCurrent(page('About'), '/projects')).toBe(false)
   })
 
   it('marks Blog current on an article under it', () => {

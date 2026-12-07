@@ -9,7 +9,6 @@ export default [
     index('./routes/home.tsx'),
     route('about', './routes/about.tsx'),
     route('projects', './routes/projects.tsx'),
-    route('uses', './routes/uses.tsx'),
     route('blog', './routes/blog.tsx'),
     route('blog/:slug', './routes/article.tsx'),
   ]),

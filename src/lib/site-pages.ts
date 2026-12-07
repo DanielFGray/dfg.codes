@@ -7,7 +7,6 @@ export const sitePages = [
   { id: 'about', route: '/about', label: 'About' },
   { id: 'projects', route: '/projects', label: 'Projects' },
   { id: 'blog', route: '/blog', label: 'Blog' },
-  { id: 'uses', route: '/uses', label: 'Uses' },
 ] as const
 
 export type SitePage = (typeof sitePages)[number]
