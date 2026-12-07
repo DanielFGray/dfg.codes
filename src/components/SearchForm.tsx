@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Form } from 'react-router'
 
 /**
@@ -13,8 +14,8 @@ export function SearchForm({
   className,
 }: {
   query?: string
-  /** Visible text before the box. The box has its own accessible name either way. */
-  label?: string
+  /** Shown before the box. The box has its own accessible name either way. */
+  label?: ReactNode
   placeholder?: string
   autoFocus?: boolean
   className?: string

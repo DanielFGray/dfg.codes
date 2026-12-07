@@ -49,7 +49,11 @@ export function SiteNav() {
 function NavSearch() {
   return (
     <>
-      <SearchForm className="hidden w-28 border-b border-page-line font-mono text-[0.7rem] tracking-normal normal-case focus-within:w-44 sm:block" />
+      <SearchForm
+        label={<SearchIcon className="h-3.5 w-3.5 shrink-0 text-page-muted" />}
+        placeholder="search"
+        className="hidden w-32 border-b border-page-line font-mono text-[0.7rem] tracking-normal normal-case focus-within:w-48 sm:block"
+      />
       <Link
         to="/search"
         aria-label="Search"
