@@ -11,10 +11,8 @@ export type Entry =
   | { kind: 'post'; date: string; article: ArticleMeta }
   | { kind: 'project'; date: string; project: ProjectEncoded }
 
-/** A year with rows, or a run of years with none (`from` is the newer end). */
-export type YearBlock =
-  | { kind: 'year'; year: number; entries: readonly Entry[] }
-  | { kind: 'gap'; from: number; to: number }
+/** A year and its rows. */
+export type YearGroup = { year: number; entries: readonly Entry[] }
 
 /** Every row: each post at its date, and each project at its start (see `projectEntries`). */
 export function timelineEntries(
@@ -56,30 +54,19 @@ export function projectEntries(project: ProjectEncoded): Entry[] {
 }
 
 /**
- * The rows grouped by year, newest year first and newest row first within a year. Every
- * year from the newest row to the oldest appears, and each run of consecutive years with
- * no rows is one gap block, so the stream shows the quiet stretches without a block apiece.
+ * The rows grouped by year, newest year first and newest row first within a year. A year
+ * with no rows has no group.
  */
-export function timelineYears(entries: readonly Entry[]): YearBlock[] {
+export function timelineYears(entries: readonly Entry[]): YearGroup[] {
   const byYear = new Map<number, Entry[]>()
   for (const entry of entries) {
     const year = yearOf(entry.date)
     byYear.set(year, [...(byYear.get(year) ?? []), entry])
   }
-  const years = [...byYear.keys()]
-  if (years.length === 0) return []
-  const blocks: YearBlock[] = []
-  for (let year = Math.max(...years); year >= Math.min(...years); year--) {
-    const group = byYear.get(year)
-    const previous = blocks.at(-1)
-    if (group) {
-      const newestFirst = group.toSorted((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
-      blocks.push({ kind: 'year', year, entries: newestFirst })
-    } else if (previous?.kind === 'gap') {
-      previous.to = year
-    } else {
-      blocks.push({ kind: 'gap', from: year, to: year })
-    }
-  }
-  return blocks
+  return [...byYear]
+    .toSorted(([a], [b]) => b - a)
+    .map(([year, group]) => ({
+      year,
+      entries: group.toSorted((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
+    }))
 }

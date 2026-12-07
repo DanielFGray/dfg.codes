@@ -35,20 +35,11 @@ describe('projectEntries', () => {
 })
 
 describe('timelineYears', () => {
-  it('orders years and their rows newest first', () => {
-    const blocks = timelineYears([post('2020-01-05'), post('2021-02-01'), post('2020-09-01')])
+  it('orders years and their rows newest first, leaving out years with none', () => {
+    const blocks = timelineYears([post('2020-01-05'), post('2023-02-01'), post('2020-09-01')])
     expect(blocks).toEqual([
-      { kind: 'year', year: 2021, entries: [post('2021-02-01')] },
-      { kind: 'year', year: 2020, entries: [post('2020-09-01'), post('2020-01-05')] },
-    ])
-  })
-
-  it('collapses a run of empty years into one gap', () => {
-    const blocks = timelineYears([post('2025-01-01'), post('2021-01-01')])
-    expect(blocks.map(b => (b.kind === 'gap' ? `gap ${b.from}-${b.to}` : b.year))).toEqual([
-      2025,
-      'gap 2024-2022',
-      2021,
+      { year: 2023, entries: [post('2023-02-01')] },
+      { year: 2020, entries: [post('2020-09-01'), post('2020-01-05')] },
     ])
   })
 

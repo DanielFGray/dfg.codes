@@ -66,8 +66,8 @@ export function Timeline({
 const count = (n: number, noun: string) => (n === 0 ? null : `${n} ${noun}${n === 1 ? '' : 's'}`)
 
 /**
- * Rows grouped by year, newest first, with a run of empty years as one line. Each row and
- * each year block carries `page-motion-row`, so a change of view or filter slides the ones
+ * Rows grouped by year, newest first; a year with no rows is left out. Each row and each
+ * year carries `page-motion-row`, so a change of view or filter slides the ones
  * that stay and fades the rest.
  */
 export function TimelineList({
@@ -84,24 +84,9 @@ export function TimelineList({
   const activity = new Map(ranked?.map(post => [post.slug, post]))
   return (
     <div id={id} className={className}>
-      {timelineYears(entries).map(block =>
-        block.kind === 'gap' ? (
-          <p
-            key={`gap-${block.from}`}
-            className="page-motion-row grid grid-cols-[4.5rem_1fr] gap-4 border-t border-dashed border-page-line py-2 font-mono text-xs text-page-faint md:grid-cols-[7rem_1fr]"
-          >
-            <span>{block.from === block.to ? block.from : `${block.from}–${block.to}`}</span>
-            <span>Nothing dated.</span>
-          </p>
-        ) : (
-          <YearSection
-            key={block.year}
-            year={block.year}
-            entries={block.entries}
-            activity={activity}
-          />
-        ),
-      )}
+      {timelineYears(entries).map(({ year, entries }) => (
+        <YearSection key={year} year={year} entries={entries} activity={activity} />
+      ))}
     </div>
   )
 }
