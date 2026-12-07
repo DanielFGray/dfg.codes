@@ -43,6 +43,7 @@ export const projects: readonly ProjectEntry[] = [
     liveUrl: 'https://dfg.rocks',
     description: 'Music lesson scheduling and billing.',
   },
+  { name: 'doot', category: 'apps' },
   { name: 'pg-sourcerer', category: 'dev-tools', liveUrl: 'https://sourcerer.dfg.rocks' },
   { name: 'effect-stompbox', category: 'dev-tools' },
   {
