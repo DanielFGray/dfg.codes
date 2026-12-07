@@ -1,7 +1,7 @@
 /**
  * Page motion: the view transitions the site runs, one per moment.
  *
- *   open   - an article's row (on a timeline view or the search page) to its article: the
+ *   open   - an article's row (on a timeline view) to its article: the
  *            row's title glides into the rail heading
  *   return - an article to another page: the heading shrinks back into its row when that
  *            page lists the article, and the page crossfades

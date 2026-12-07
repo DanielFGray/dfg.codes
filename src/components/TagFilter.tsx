@@ -31,7 +31,9 @@ export function TagFilter({
   const motion = useRouteMotion()
 
   const onSelectionChange = (selection: Set<Key>) => {
-    const params = new URLSearchParams()
+    // The other filters (?q=) stay as they are.
+    const params = new URLSearchParams(location.search)
+    params.delete('tag')
     for (const key of selection) params.append('tag', String(key))
     const search = params.size ? `?${params}` : ''
     void navigate(`${location.pathname}${search}`, {

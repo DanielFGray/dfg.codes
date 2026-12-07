@@ -11,9 +11,9 @@ const pages = [
   { path: '/about', heading: 'About', own: 'about' },
   { path: '/projects', heading: 'Daniel F. Gray', own: null },
   { path: '/blog', heading: 'Daniel F. Gray', own: null },
-  { path: '/search?q=postgres', heading: 'Search', own: 'search' },
+  { path: '/?q=postgres', heading: 'Daniel F. Gray', own: null },
 ] as const
-const railIds = ['about', 'search'] as const
+const railIds = ['about'] as const
 
 for (const width of [1280, 390]) {
   for (const colorScheme of ['light', 'dark'] as const) {

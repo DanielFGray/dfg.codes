@@ -1,10 +1,9 @@
 // Posts and projects by date, grouped by year: the Home, Blog and Projects views
-// (routes/timeline.tsx), and the search page's results. Posts sit at their article dates;
-// projects at their GitHub creation dates.
+// (routes/timeline.tsx). Posts sit at their article dates; projects at their GitHub
+// creation dates.
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import type { ArticleMeta } from '#~/lib/articles.js'
-import { timelineView } from '#~/lib/site-pages.js'
 import { ArticleLink } from '#~/components/ArticleLink.js'
 import { ProjectName } from '#~/components/ProjectName.js'
 import { useRouteMotion } from '#~/components/page-motion.js'
@@ -16,15 +15,15 @@ import { timelineYears, type Entry } from './entries.js'
 export function Timeline({
   entries,
   activity,
-  note,
+  notes = [],
   filter,
   empty,
 }: {
   entries: readonly Entry[]
   /** Ranked by the API; null when it could not answer, and the rows show none. */
   activity: readonly PostActivity[] | null
-  /** Appended to the count line: why something is missing. */
-  note?: string
+  /** Appended to the count line, such as the query or why something is missing. */
+  notes?: readonly (string | null)[]
   filter?: ReactNode
   /** Said in place of the rows when there are none. */
   empty: string
@@ -34,7 +33,7 @@ export function Timeline({
     count(entries.filter(e => e.kind === 'post').length, 'post'),
     count(entries.filter(e => e.kind === 'project').length, 'project'),
     years.length > 0 ? `${Math.min(...years)}–${Math.max(...years)}` : null,
-    note,
+    ...notes,
   ].filter(Boolean)
 
   return (
@@ -56,7 +55,7 @@ export function Timeline({
       {entries.length === 0 ? (
         <p className="py-4 font-mono text-xs text-page-faint">{empty}</p>
       ) : (
-        <TimelineList id="timeline" entries={entries} activity={activity} className="mt-2" />
+        <TimelineList entries={entries} activity={activity} />
       )}
     </div>
   )
@@ -70,20 +69,16 @@ const count = (n: number, noun: string) => (n === 0 ? null : `${n} ${noun}${n ==
  * year carries `page-motion-row`, so a change of view or filter slides the ones
  * that stay and fades the rest.
  */
-export function TimelineList({
-  id,
+function TimelineList({
   entries,
   activity: ranked,
-  className,
 }: {
-  id?: string
   entries: readonly Entry[]
   activity: readonly PostActivity[] | null
-  className?: string
 }) {
   const activity = new Map(ranked?.map(post => [post.slug, post]))
   return (
-    <div id={id} className={className}>
+    <div id="timeline" className="mt-2">
       {timelineYears(entries).map(({ year, entries }) => (
         <YearSection key={year} year={year} entries={entries} activity={activity} />
       ))}
@@ -176,21 +171,25 @@ function PostRow({
 }
 
 /**
- * A post's tags, each a link that filters the timeline view on screen to that tag. The
- * search page is not a view, so its rows filter Blog.
+ * A post's tags, each a link that filters the timeline view on screen to that tag alone.
+ * The search, if any, stays.
  */
 function TagLinks({ tags }: { tags: readonly string[] }) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const motion = useRouteMotion()
-  const target = timelineView(pathname) === undefined ? '/blog' : pathname
+  const withTag = (tag: string) => {
+    const params = new URLSearchParams(search)
+    params.set('tag', tag)
+    return `${pathname}?${params}`
+  }
   return (
     <ul className="mt-0.5 flex flex-wrap gap-x-2 font-mono text-xs">
       {tags.map(tag => (
         <li key={tag}>
           <Link
-            to={`${target}?tag=${encodeURIComponent(tag)}`}
+            to={withTag(tag)}
             preventScrollReset
-            viewTransition={motion && target === pathname}
+            viewTransition={motion}
             className="text-page-faint hover:text-page-accent"
           >
             {tag}

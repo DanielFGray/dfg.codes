@@ -60,7 +60,7 @@ describe('shownEntries', () => {
   const articles = [article('sql-post', ['sql']), article('vim-post', ['vim'])]
   const projects = [project({ name: 'tool' })]
   const shown = (view: 'all' | 'posts' | 'projects', tags: string[] = []) =>
-    shownEntries(articles, projects, { view, tags }).entries.map(e =>
+    shownEntries(articles, projects, { view, tags, matches: null }).entries.map(e =>
       e.kind === 'post' ? e.article.slug : e.project.name,
     )
 
@@ -68,6 +68,15 @@ describe('shownEntries', () => {
     expect(shown('all').toSorted()).toEqual(['sql-post', 'tool', 'vim-post'])
     expect(shown('posts').toSorted()).toEqual(['sql-post', 'vim-post'])
     expect(shown('projects')).toEqual(['tool'])
+  })
+
+  it('keeps only what the search matched, and combines it with the tags', () => {
+    const matches = { posts: ['sql-post'], projects: [] }
+    const found = (view: 'all' | 'projects', tags: string[] = []) =>
+      shownEntries(articles, projects, { view, tags, matches }).entries.map(e => e.kind)
+    expect(found('all')).toEqual(['post'])
+    expect(found('projects')).toEqual([])
+    expect(found('all', ['vim'])).toEqual([])
   })
 
   it('keeps the posts with every selected tag and hides the projects', () => {

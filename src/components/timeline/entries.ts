@@ -27,17 +27,34 @@ export function timelineEntries(
 
 /**
  * The rows a timeline view shows, and the tags that still narrow them (see `filterByTags`).
- * A post must carry every selected tag. A project carries no tags, so any selected tag
- * hides the projects.
+ * With a search, only what it matched. A post must carry every selected tag. A project
+ * carries no tags, so any selected tag hides the projects.
  */
 export function shownEntries(
   articles: readonly ArticleMeta[],
   projects: readonly ProjectEncoded[],
-  { view, tags }: { view: TimelineView; tags: readonly string[] },
+  {
+    view,
+    tags,
+    matches,
+  }: {
+    view: TimelineView
+    tags: readonly string[]
+    /** What the search matched, or null with no search. */
+    matches: { readonly posts: readonly string[]; readonly projects: readonly string[] } | null
+  },
 ): { entries: Entry[]; intersectingTags: string[] } {
+  const found = <T>(items: readonly T[], key: (item: T) => string, keys?: readonly string[]) =>
+    keys === undefined ? items : items.filter(item => keys.includes(key(item)))
   const posts =
-    view === 'projects' ? { articles: [], intersectingTags: [] } : filterByTags(articles, tags)
-  const shownProjects = view === 'posts' || tags.length > 0 ? [] : projects
+    view === 'projects'
+      ? { articles: [], intersectingTags: [] }
+      : filterByTags(
+          found(articles, a => a.slug, matches?.posts),
+          tags,
+        )
+  const shownProjects =
+    view === 'posts' || tags.length > 0 ? [] : found(projects, p => p.name, matches?.projects)
   return {
     entries: timelineEntries(posts.articles, shownProjects),
     intersectingTags: posts.intersectingTags,

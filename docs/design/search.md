@@ -1,8 +1,14 @@
 # Search
 
-`/search?q=` lists the posts and projects that match a query, as the year-grouped
-timeline list. The nav holds a search box on wider screens and a link to `/search` on a
-phone. Both are plain GET forms, so they work before the page hydrates.
+Search is the `?q=` filter of the timeline (docs/design/timeline.md): `/?q=`,
+`/blog?q=` and `/projects?q=` show the entries of that view that match, and it combines
+with `?tag=`. The old `/search?q=` answers 301 to `/?q=`.
+
+The nav's search box (`src/components/NavSearch.tsx`) writes `?q=` 250 ms after typing
+pauses. On a timeline view it keeps the view and its tags; on any other page it opens
+Home. The first query of a search adds a history entry and later ones replace it, so Back
+leaves the search in one step. On a phone a magnifier opens the box under the nav. The
+box is a GET form, so Enter works before the page hydrates.
 
 ## Where the index lives
 
@@ -23,7 +29,8 @@ A post's indexed body is its MDX after the frontmatter, plus the text of each fi
 imports with `?raw`, since the page shows that text.
 
 The visitor reads only through `public.search(query)`, which returns `(kind, key)` rows:
-post slugs and project names. The page loader filters its post and project lists by them.
+post slugs and project names. The timeline loader (`src/routes/timeline.tsx`) asks for
+them when `?q=` changes and filters its post and project lists by them.
 
 ## The matching rule
 

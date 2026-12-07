@@ -21,13 +21,15 @@ site does not show it.
 
 ## Filters
 
-`?tag=` works on every view, and a post must carry every selected tag.
+`?q=` (search, docs/design/search.md) and `?tag=` work on every view, and
+they combine. A search keeps only what it matched. A post must carry every
+selected tag.
 Projects carry no tags, so any selected tag hides them. The tag filter is drawn
 on the views that list posts. A tag link in a row filters the view on screen.
 `shownEntries` (`src/components/timeline/entries.ts`) holds the rule.
 
 The count line counts what the view shows, so it changes with the view and the
-filter.
+filters, and names the query.
 
 ## Motion
 
@@ -36,7 +38,8 @@ row and each year block is matched by element identity, so one that both
 views show slides to its new place, and the others fade in or out. Identity
 holds because the layout stays mounted across the three addresses and the
 rows keep their keys. The layout's `shouldRevalidate` skips the loader for
-these moves, so the transition starts without a server round trip.
+these moves, so the transition starts without a server round trip. A new
+query is the exception: it needs the search API, so the loader runs first.
 
 A nav move between a timeline view and any other page (About) runs the fade
 moment instead: the whole page fades out and in over 150 ms.

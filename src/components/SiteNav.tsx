@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router'
 import { clsx } from 'clsx'
 import { isCurrent, sitePages } from '#~/lib/site-pages.js'
 import { toggleThemeWithWipe, useRouteMotion } from './page-motion.js'
-import { SearchForm, SearchIcon } from './SearchForm.js'
+import { NavSearch } from './NavSearch.js'
 import { MoonIcon, SunIcon } from './SocialIcons.js'
 
 /**
@@ -35,32 +35,9 @@ export function SiteNav() {
           </Link>
         )
       })}
-      {pathname !== '/search' && <NavSearch />}
+      <NavSearch />
       <ThemeToggle />
     </nav>
-  )
-}
-
-/**
- * A box on wider screens; on a phone, where the nav has no room for one, a link to the
- * search page. The search page has its own box, so the nav leaves this out there.
- */
-function NavSearch() {
-  return (
-    <>
-      <SearchForm
-        label={<SearchIcon className="h-3.5 w-3.5 shrink-0 text-page-muted" />}
-        placeholder="search"
-        className="hidden w-32 border-b border-page-line font-mono text-[0.7rem] tracking-normal normal-case focus-within:w-48 sm:block"
-      />
-      <Link
-        to="/search"
-        aria-label="Search"
-        className="text-page-muted hover:text-page-accent sm:hidden"
-      >
-        <SearchIcon className="h-4 w-4" />
-      </Link>
-    </>
   )
 }
 

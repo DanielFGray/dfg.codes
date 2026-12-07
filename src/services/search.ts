@@ -12,3 +12,7 @@ export class SearchMatches extends S.Class<SearchMatches, { readonly brand: uniq
   posts: S.Array(ArticleSlug),
   projects: S.Array(S.String),
 }) {}
+
+/** The query a URL asks for: `?q=` trimmed and cut to the length the API accepts. */
+export const queryFrom = (params: URLSearchParams): string =>
+  (params.get('q') ?? '').trim().slice(0, 200)
