@@ -83,7 +83,6 @@ export interface Profiles {
 }
 
 export interface Projects {
-  category: string;
   description: string | null;
   name: string;
   search: Generated<string>;

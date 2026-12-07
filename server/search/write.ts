@@ -15,12 +15,7 @@ export const replaceProjects = (projects: readonly Project[]) =>
   ownerQuery.exec(db =>
     db.selectNoFrom(
       sql`hidden.replace_projects(${JSON.stringify(
-        projects.map(({ name, description, category, tags }) => ({
-          name,
-          description,
-          category,
-          tags,
-        })),
+        projects.map(({ name, description, tags }) => ({ name, description, tags })),
       )}::jsonb)`.as('done'),
     ),
   )

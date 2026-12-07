@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectEncoded } from '#~/services/projects.js'
 import type { ArticleMeta } from '#~/lib/articles.js'
-import { projectEntries, shownEntries, timelineYears, type Entry } from './entries.js'
+import { shownEntries, timelineYears, type Entry } from './entries.js'
 
 const project = (fields: Partial<ProjectEncoded>): ProjectEncoded => ({
   name: 'tool',
   description: 'A tool.',
-  category: 'dev-tools',
-  stars: null,
-  language: null,
   liveUrl: null,
   repoUrl: 'https://github.com/example/tool',
   tags: [],
@@ -20,19 +17,6 @@ const post = (date: string): Entry => ({
   kind: 'post',
   date,
   article: { slug: date, title: date, date, readingTime: 1, wordCount: 100 },
-})
-
-describe('projectEntries', () => {
-  it('has no rows for a project without a creation date', () => {
-    expect(projectEntries(project({ createdAt: null }))).toEqual([])
-  })
-
-  it('has one row, at the creation date', () => {
-    const tool = project({})
-    expect(projectEntries(tool)).toEqual([
-      { kind: 'project', date: '2020-03-01T00:00:00.000Z', project: tool },
-    ])
-  })
 })
 
 describe('timelineYears', () => {

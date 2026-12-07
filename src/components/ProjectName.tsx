@@ -10,7 +10,7 @@ const link = 'text-page-strong hover:text-page-accent'
 export function ProjectName({ project }: { project: ProjectEncoded }) {
   const [primary, ...others] = [
     project.liveUrl && { href: project.liveUrl, label: 'live site', icon: <ExternalLinkIcon /> },
-    project.repoUrl && { href: project.repoUrl, label: 'source on GitHub', icon: <GitHubIcon /> },
+    { href: project.repoUrl, label: 'source on GitHub', icon: <GitHubIcon /> },
   ].filter(link => !!link)
   return (
     <span className="font-mono">

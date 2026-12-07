@@ -1,39 +1,18 @@
 import { Schema as S } from 'effect'
 
-export const Category = S.Literals(['apps', 'dev-tools', 'agent-tooling', 'sites'] as const)
-export type Category = S.Schema.Type<typeof Category>
-
+/** A public GitHub repository of the site's owner, as the timeline shows it. */
 export class Project extends S.Class<Project, { readonly brand: unique symbol }>('Project')({
   name: S.String,
   description: S.NullOr(S.String),
-  category: Category,
-  stars: S.NullOr(S.Finite),
-  language: S.NullOr(S.String),
+  /** The repository's homepage, when it has one. */
   liveUrl: S.NullOr(S.String),
-  repoUrl: S.NullOr(S.String),
+  repoUrl: S.String,
   /** The repository's GitHub topics; they share the post tags' names (src/lib/tag-filter.ts). */
   tags: S.Array(S.String),
-  /** When the GitHub repository was created; null for a project with no public repository. */
-  createdAt: S.NullOr(S.DateTimeUtcFromString),
+  createdAt: S.DateTimeUtcFromString,
 }) {}
 
 export const ProjectList = S.Array(Project)
 
 /** The project as it crosses the loader boundary: the schema's encoded representation. */
 export type ProjectEncoded = (typeof Project)['Encoded']
-
-/** A GitHub repository as fetched, before it is merged with the registry. */
-export const RepoInfo = S.Struct({
-  name: S.String,
-  description: S.NullOr(S.String),
-  stargazers_count: S.Finite,
-  language: S.NullOr(S.String),
-  topics: S.Array(S.String),
-  html_url: S.String,
-  homepage: S.NullOr(S.String),
-  fork: S.Boolean,
-  archived: S.Boolean,
-  created_at: S.DateTimeUtcFromString,
-})
-
-export type RepoInfo = S.Schema.Type<typeof RepoInfo>

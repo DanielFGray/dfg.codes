@@ -14,14 +14,14 @@ export type Entry =
 /** A year and its rows. */
 export type YearGroup = { year: number; entries: readonly Entry[] }
 
-/** Every row: each post at its date, and each project at its start (see `projectEntries`). */
+/** Every row: each post at its date, and each project at its repository's creation date. */
 export function timelineEntries(
   articles: readonly ArticleMeta[],
   projects: readonly ProjectEncoded[],
 ): Entry[] {
   return [
     ...articles.map((article): Entry => ({ kind: 'post', date: article.date, article })),
-    ...projects.flatMap(projectEntries),
+    ...projects.map((project): Entry => ({ kind: 'project', date: project.createdAt, project })),
   ]
 }
 
@@ -68,15 +68,6 @@ export function shownEntries(
 /** A row's tags: a post's own, or a project's GitHub topics. */
 export const entryTags = (entry: Entry): readonly string[] =>
   entry.kind === 'post' ? (entry.article.tags ?? []) : entry.project.tags
-
-/**
- * A project's row, at its repository's creation date. A project with no creation date (no
- * public repository) has no row, so the site does not show it.
- */
-export function projectEntries(project: ProjectEncoded): Entry[] {
-  if (project.createdAt === null) return []
-  return [{ kind: 'project', date: project.createdAt, project }]
-}
 
 /**
  * The rows grouped by year, newest year first and newest row first within a year. A year

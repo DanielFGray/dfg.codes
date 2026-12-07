@@ -1,7 +1,7 @@
 import { Config, Context, Effect, Layer, Option, Redacted, Schema } from 'effect'
 import { HttpClientRequest } from 'effect/http'
 
-import { RepoInfo, type RepoInfo as RepoInfoType } from '../../src/services/projects.js'
+import { Project } from '../../src/services/projects.js'
 import { GitHubHttpClient } from '../discussion/auth.js'
 
 /** GitHub could not answer the projects list. The cache retries after 30 seconds. */
@@ -13,6 +13,21 @@ export class GitHubError extends Schema.TaggedError<
 >()('GitHubError', { message: Schema.String }) {}
 
 const GitHubUser = 'DanielFGray'
+
+/** GitHub's largest page. A page shorter than this is the last one. */
+const PageSize = 100
+
+/** A GitHub repository as the REST API lists it: the fields the site reads. */
+const Repo = Schema.Struct({
+  name: Schema.String,
+  description: Schema.NullOr(Schema.String),
+  topics: Schema.Array(Schema.String),
+  html_url: Schema.String,
+  homepage: Schema.NullOr(Schema.String),
+  fork: Schema.Boolean,
+  archived: Schema.Boolean,
+  created_at: Schema.DateTimeUtcFromString,
+})
 
 /** The REST endpoint works without a token, but a token raises the rate limit. */
 const baseHeaders = (token: Option.Option<Redacted.Redacted>) => ({
@@ -33,130 +48,62 @@ const failed = (message: string) => Effect.fail(new GitHubError({ message }))
 const readStatus = (response: { readonly status: number }) =>
   response.status === 200 ? Effect.void : failed(`GitHub responded ${response.status}`)
 
-const GraphqlReposResponse = Schema.Struct({
-  data: Schema.Struct({
-    user: Schema.Struct({
-      repositories: Schema.Struct({
-        nodes: Schema.Array(
-          Schema.Struct({
-            name: Schema.String,
-            description: Schema.NullOr(Schema.String),
-            stargazerCount: Schema.Finite,
-            primaryLanguage: Schema.NullOr(Schema.Struct({ name: Schema.String })),
-            repositoryTopics: Schema.Struct({
-              nodes: Schema.Array(Schema.Struct({ topic: Schema.Struct({ name: Schema.String }) })),
-            }),
-            url: Schema.String,
-            homepageUrl: Schema.NullOr(Schema.String),
-            isFork: Schema.Boolean,
-            isArchived: Schema.Boolean,
-            createdAt: Schema.DateTimeUtcFromString,
-          }),
-        ),
-      }),
-    }),
-  }),
-})
-
-const ReposQuery = `
-  query Repos {
-    user(login: "${GitHubUser}") {
-      repositories(
-        first: 100
-        ownerAffiliations: OWNER
-        isFork: false
-        isArchived: false
-        orderBy: { field: STARGAZERS, direction: DESC }
-      ) {
-        nodes {
-          name
-          description
-          stargazerCount
-          primaryLanguage { name }
-          repositoryTopics(first: 10) { nodes { topic { name } } }
-          url
-          homepageUrl
-          isFork
-          isArchived
-          createdAt
-        }
-      }
-    }
-  }
-`
-
 export class GitHub extends Context.Service<
   GitHub,
   {
-    readonly fetchRepos: Effect.Effect<readonly RepoInfoType[], GitHubError>
-    readonly fetchReposGraphql: Effect.Effect<readonly RepoInfoType[], GitHubError>
+    /**
+     * Every public repository of the site's owner that is neither a fork nor archived, as
+     * a project. The owner hides a repository from the site by archiving it.
+     */
+    readonly fetchProjects: Effect.Effect<readonly Project[], GitHubError>
   }
 >()('dfg.codes/github', {
   make: Effect.gen(function* () {
     const token = yield* Config.Redacted('GITHUB_TOKEN').pipe(Config.option)
     const http = yield* GitHubHttpClient
 
-    const fetchRepos = Effect.gen(function* () {
-      const response = yield* http
-        .execute(
-          HttpClientRequest.get(
-            `https://api.github.com/users/${GitHubUser}/repos?per_page=100&type=public`,
-          ).pipe(HttpClientRequest.setHeaders(baseHeaders(token))),
+    const fetchPage = (page: number) =>
+      Effect.gen(function* () {
+        const response = yield* http
+          .execute(
+            HttpClientRequest.get(
+              `https://api.github.com/users/${GitHubUser}/repos?type=public&per_page=${PageSize}&page=${page}`,
+            ).pipe(HttpClientRequest.setHeaders(baseHeaders(token))),
+          )
+          .pipe(Effect.catch(toGitHubError('GitHub REST fetch failed')))
+        yield* readStatus(response)
+        const json = yield* response.json.pipe(
+          Effect.catch(toGitHubError('GitHub REST body failed')),
         )
-        .pipe(Effect.catch(toGitHubError('GitHub REST fetch failed')))
+        return yield* Schema.decodeUnknownEffect(Schema.Array(Repo))(json).pipe(
+          Effect.catch(toGitHubError('GitHub REST decode failed')),
+        )
+      })
 
-      yield* readStatus(response)
-      const json = yield* response.json.pipe(Effect.catch(toGitHubError('GitHub REST body failed')))
-      const repos = yield* Schema.decodeUnknownEffect(Schema.Array(RepoInfo))(json).pipe(
-        Effect.catch(toGitHubError('GitHub REST decode failed')),
-      )
-
+    const fetchProjects = Effect.gen(function* () {
+      const repos: (typeof Repo.Type)[] = []
+      for (let page = 1; ; page++) {
+        const batch = yield* fetchPage(page)
+        repos.push(...batch)
+        if (batch.length < PageSize) break
+      }
       return repos
         .filter(repo => !repo.fork && !repo.archived)
-        .toSorted((a, b) => b.stargazers_count - a.stargazers_count)
-    }).pipe(Effect.withSpan('GitHub.fetchRepos'))
-
-    const fetchReposGraphql = Effect.gen(function* () {
-      yield* Effect.fromOption(
-        token,
-        () => new GitHubError({ message: 'GitHub GraphQL requires GITHUB_TOKEN' }),
-      )
-
-      const response = yield* http
-        .execute(
-          HttpClientRequest.post('https://api.github.com/graphql').pipe(
-            HttpClientRequest.setHeaders({
-              ...baseHeaders(token),
-              'Content-Type': 'application/json',
+        .map(
+          repo =>
+            new Project({
+              name: repo.name,
+              description: repo.description,
+              // GitHub keeps an emptied homepage as an empty string.
+              liveUrl: repo.homepage || null,
+              repoUrl: repo.html_url,
+              tags: repo.topics,
+              createdAt: repo.created_at,
             }),
-            HttpClientRequest.bodyJsonUnsafe({ query: ReposQuery }),
-          ),
         )
-        .pipe(Effect.catch(toGitHubError('GitHub GraphQL fetch failed')))
+    }).pipe(Effect.withSpan('GitHub.fetchProjects'))
 
-      yield* readStatus(response)
-      const json = yield* response.json.pipe(
-        Effect.catch(toGitHubError('GitHub GraphQL body failed')),
-      )
-      const decoded = yield* Schema.decodeUnknownEffect(GraphqlReposResponse)(json).pipe(
-        Effect.catch(toGitHubError('GitHub GraphQL decode failed')),
-      )
-
-      return decoded.data.user.repositories.nodes.map(node => ({
-        name: node.name,
-        description: node.description,
-        stargazers_count: node.stargazerCount,
-        language: node.primaryLanguage?.name ?? null,
-        topics: node.repositoryTopics.nodes.map(topic => topic.topic.name),
-        html_url: node.url,
-        homepage: node.homepageUrl,
-        fork: node.isFork,
-        archived: node.isArchived,
-        created_at: node.createdAt,
-      }))
-    }).pipe(Effect.withSpan('GitHub.fetchReposGraphql'))
-
-    return { fetchRepos, fetchReposGraphql }
+    return { fetchProjects }
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make)

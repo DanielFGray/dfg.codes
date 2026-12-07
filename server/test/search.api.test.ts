@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node'
 import { expect, layer } from '@effect/vitest'
-import { Effect, Layer, Option } from 'effect'
+import { DateTime, Effect, Layer, Option } from 'effect'
 
 import { TestApi } from './apiHarness.js'
 import { GitHubConfiguration, GitHubHttpClient } from '../discussion/auth.js'
@@ -18,22 +18,14 @@ const post = (slug: string, title: string, tags: string[], body: string) => ({
   body,
 })
 
-const project = (
-  name: string,
-  description: string,
-  category: Project['category'],
-  tags: string[] = [],
-) =>
+const project = (name: string, description: string, tags: string[] = []) =>
   new Project({
     name,
     description,
-    category,
-    stars: null,
-    language: null,
     liveUrl: null,
-    repoUrl: null,
+    repoUrl: `https://github.com/example/${name}`,
     tags,
-    createdAt: null,
+    createdAt: DateTime.makeUnsafe('2024-01-01'),
   })
 
 const fixturePosts = [
@@ -47,8 +39,8 @@ const fixturePosts = [
 ]
 
 const fixtureProjects = [
-  project('postgres.garden', 'run postgres in your browser', 'apps'),
-  project('effect-stompbox', 'Effect backend framework', 'dev-tools', ['typescript']),
+  project('postgres.garden', 'run postgres in your browser'),
+  project('effect-stompbox', 'Effect backend framework', ['typescript']),
 ]
 
 /** What `q` matches, as `kind:key` strings in order, so a table of cases reads at a glance. */
@@ -90,7 +82,6 @@ layer(SearchApi, { excludeTestServices: true })('search API', it => {
         ['prototype', ['post:postgres-auth']],
         ['app.module.css', ['post:postgres-auth']],
         ['Row-Level', ['post:postgres-auth']],
-        ['dev tools', ['project:effect-stompbox']],
         ['garden', ['project:postgres.garden']],
         // A project's tags are searched, as a post's are.
         ['typescript', ['project:effect-stompbox']],

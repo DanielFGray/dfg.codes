@@ -16,8 +16,11 @@ header, the count line, the tag filter and the rows. The child routes hold
 only each address's meta, and an empty component, since React Router treats a
 leaf route without one as a resource route.
 
-A project with no creation date (no public repository) has no row, so the
-site does not show it.
+The projects are every public repository on GitHub that is neither a fork nor
+archived (`GitHub.fetchProjects` in `server/projects/github.ts`), read through
+the server's 30-minute cache. The site keeps no list of its own: to take a
+project off the site, archive its repository. A repository's homepage is its
+live link.
 
 ## Filters
 
