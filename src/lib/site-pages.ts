@@ -4,9 +4,9 @@
  */
 export const sitePages = [
   { id: 'home', route: '/', label: 'Home', shows: 'all' },
-  { id: 'about', route: '/about', label: 'About' },
   { id: 'projects', route: '/projects', label: 'Projects', shows: 'projects' },
   { id: 'blog', route: '/blog', label: 'Blog', shows: 'posts' },
+  { id: 'about', route: '/about', label: 'About' },
 ] as const
 
 export type SitePage = (typeof sitePages)[number]
@@ -15,6 +15,12 @@ export type SitePageId = SitePage['id']
 /** Whether `pathname` is the page's route or a page under it. Home owns only `/`. */
 export const isCurrent = (page: Pick<SitePage, 'route'>, pathname: string): boolean =>
   pathname === page.route || (page.route !== '/' && pathname.startsWith(`${page.route}/`))
+
+/** The nav position of the page that owns `pathname`, or undefined for a page outside the nav. */
+export const navPosition = (pathname: string): number | undefined => {
+  const position = sitePages.findIndex(p => isCurrent(p, pathname))
+  return position === -1 ? undefined : position
+}
 
 /**
  * What a timeline view lists. Home, Blog and Projects are one timeline (routes/timeline.tsx)

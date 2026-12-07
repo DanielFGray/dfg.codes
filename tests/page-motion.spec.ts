@@ -5,13 +5,14 @@ import { tagButton, waitForHydration } from './helpers'
 // The page motion (src/components/page-motion.ts): each moment starts a view transition
 // whose animations come from page-motion.css. A recorder wraps startViewTransition and
 // lists, for each transition, the moment on <html> and the view-transition pseudo-elements
-// that run an animation once they exist (`ready`). Under reduced motion that list must be
+// that run an animation once they exist (`ready`), with the keyframes each runs. Under reduced motion that list must be
 // empty. It also keeps the first prose paragraph as the DOM holds it when the update
 // callback is done (`updateCallbackDone`): the browser captures the new view from that DOM.
 
 type Recorded = {
   moment: string | null
   animations: string[] | null
+  keyframes: string[] | null
   firstParagraph: string | null
   finished: boolean
 }
@@ -31,6 +32,7 @@ test.beforeEach(async ({ page }) => {
       const recorded: Recorded = {
         moment: document.documentElement.dataset.moment ?? null,
         animations: null,
+        keyframes: null,
         firstParagraph: null,
         finished: false,
       }
@@ -43,13 +45,19 @@ test.beforeEach(async ({ page }) => {
         () => {
           // Only the moment's own animations: the tag filter's pills fade their opacity
           // with a CSS transition of their own, which is not part of any moment.
-          recorded.animations = document
+          const running = document
             .getAnimations()
-            .map(a => (a.effect instanceof KeyframeEffect ? (a.effect.pseudoElement ?? '') : ''))
-            .filter(pseudo => pseudo.startsWith('::view-transition'))
+            .filter(
+              a =>
+                a.effect instanceof KeyframeEffect &&
+                (a.effect.pseudoElement ?? '').startsWith('::view-transition'),
+            )
+          recorded.animations = running.map(a => (a.effect as KeyframeEffect).pseudoElement ?? '')
+          recorded.keyframes = running.map(a => (a instanceof CSSAnimation ? a.animationName : ''))
         },
         () => {
           recorded.animations = []
+          recorded.keyframes = []
         },
       )
       void transition.finished.finally(() => {
@@ -140,17 +148,27 @@ test('a timeline post opens its article with the title morph', async ({ page }) 
   expect(open?.animations).toContain('::view-transition-group(article-title)')
 })
 
-test('a nav link to a page outside the timeline fades the page', async ({ page }) => {
+test('About slides in from the right, and the page after it from the left', async ({ page }) => {
+  const nav = page.getByRole('navigation', { name: 'Site' })
   await page.goto('/blog')
-  const about = page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'About' })
-  await waitForHydration(about)
-  await about.click()
+  await waitForHydration(nav.getByRole('link', { name: 'About' }))
+  await nav.getByRole('link', { name: 'About' }).click()
   await page.waitForURL(/\/about$/)
   await expect(page.getByRole('heading', { level: 1, name: 'About' })).toBeVisible()
-  const [fade] = await finishedTransitions(page, 1)
-  expect(fade?.moment).toBe('fade')
-  expect(fade?.animations).toContain('::view-transition-old(root)')
-  expect(fade?.animations).not.toContain('::view-transition-group(match-element)')
+  const [toAbout] = await finishedTransitions(page, 1)
+  expect(toAbout?.moment).toBe('slide-left')
+  expect(toAbout?.keyframes).toEqual(
+    expect.arrayContaining(['page-slide-to-left', 'page-slide-from-right']),
+  )
+  expect(toAbout?.animations).not.toContain('::view-transition-group(match-element)')
+
+  await nav.getByRole('link', { name: 'Home' }).click()
+  await page.waitForURL(/\/$/)
+  const [fromAbout] = await finishedTransitions(page, 1)
+  expect(fromAbout?.moment).toBe('slide-right')
+  expect(fromAbout?.keyframes).toEqual(
+    expect.arrayContaining(['page-slide-to-right', 'page-slide-from-left']),
+  )
 })
 
 test('a nav link between two timeline views slides the rows they share', async ({ page }) => {
@@ -179,12 +197,12 @@ test('Back from a page to a filtered blog does not run the rows moment', async (
   await waitForHydration(about)
   await about.click()
   await page.waitForURL(/\/about$/)
-  expect((await finishedTransitions(page, 1))[0]?.moment).toBe('fade')
+  expect((await finishedTransitions(page, 1))[0]?.moment).toBe('slide-left')
 
   await page.goBack()
   await page.waitForURL(/\/blog\?tag=vim$/)
   const replayed = await finishedTransitions(page, 1)
-  expect(replayed[0]?.moment, JSON.stringify(replayed[0])).not.toBe('rows')
+  expect(replayed[0]?.moment, JSON.stringify(replayed[0])).toBe('slide-right')
   expect(replayed[0]?.animations).not.toContain('::view-transition-new(match-element)')
 
   await page.goto('/blog')

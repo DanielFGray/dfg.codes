@@ -20,6 +20,26 @@
     opacity: 0;
   }
 }
+@keyframes page-slide-to-left {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes page-slide-from-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes page-slide-to-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes page-slide-from-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
 @keyframes theme-wipe {
   from {
     clip-path: inset(0 0 100% 0);
@@ -38,7 +58,13 @@
  * The nav holds still in every route moment. Named, it paints above the moving rows,
  * which would otherwise cover it: the rows' groups sit above the whole page.
  */
-html:is([data-moment='open'], [data-moment='return'], [data-moment='rows'], [data-moment='fade'])
+html:is(
+    [data-moment='open'],
+    [data-moment='return'],
+    [data-moment='rows'],
+    [data-moment='slide-left'],
+    [data-moment='slide-right']
+  )
   .page-motion-nav {
   view-transition-name: site-nav;
 }
@@ -118,13 +144,21 @@ html[data-moment='rows'] {
   }
 }
 
-/* fade: a quick crossfade of the whole page. */
-html[data-moment='fade'] {
+/* slide-left and slide-right: the new page pushes the old one out, side by side. */
+html[data-moment='slide-left'] {
   &::view-transition-old(root) {
-    animation: page-fade-out 150ms ease both;
+    animation: page-slide-to-left 350ms var(--ease-out-quint) both;
   }
   &::view-transition-new(root) {
-    animation: page-fade-in 150ms ease both;
+    animation: page-slide-from-right 350ms var(--ease-out-quint) both;
+  }
+}
+html[data-moment='slide-right'] {
+  &::view-transition-old(root) {
+    animation: page-slide-to-right 350ms var(--ease-out-quint) both;
+  }
+  &::view-transition-new(root) {
+    animation: page-slide-from-left 350ms var(--ease-out-quint) both;
   }
 }
 

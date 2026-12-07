@@ -7,8 +7,10 @@
  *            page lists the article, and the page crossfades
  *   rows   - a change of timeline view (Home, Blog, Projects) or of its tag filter: rows
  *            and year blocks that stay slide, the others fade
- *   fade   - any other move between two pages through the nav (About to or from a
- *            timeline view): the old page fades out and the new one fades in
+ *   slide-left, slide-right
+ *          - any other move between two nav pages (About to or from a timeline view):
+ *            the pages sit in a row in nav order, and the new page pushes the old one
+ *            out from its side. slide-left brings in a page further right in the nav
  *   theme  - the theme toggle: the new theme wipes down from the top
  *
  * Route moments are React Router `viewTransition` navigations; the theme moment starts its
@@ -22,11 +24,11 @@
 import { useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { UNSAFE_ViewTransitionContext, useLocation, useViewTransitionState } from 'react-router'
 import { ARTICLE_ROUTE, isArticlePath } from '#~/lib/article-paths.js'
-import { timelineView } from '#~/lib/site-pages.js'
+import { navPosition, timelineView } from '#~/lib/site-pages.js'
 import { toggleDarkMode } from '#~/lib/theme.js'
 import './page-motion.css'
 
-export type Moment = 'open' | 'return' | 'rows' | 'fade' | 'theme'
+export type Moment = 'open' | 'return' | 'rows' | 'slide-left' | 'slide-right' | 'theme'
 
 /** The shared name of the article title in the open and return moments. */
 export const ARTICLE_TITLE = 'article-title'
@@ -103,20 +105,27 @@ export function useRouteMoment(): void {
   }, [from, key])
 }
 
-/** The route moment, classified from the transition's source and destination. */
+/**
+ * The route moment, classified from the transition's source and destination. `pathname`
+ * is the page on screen; the router may report the other two swapped (see above), so the
+ * destination is whichever of them is not on screen.
+ */
 function momentOf(
   touchesArticle: boolean,
   pathname: string,
   previousLocation: ReturnType<typeof useLocation>,
   nextLocation: ReturnType<typeof useLocation>,
 ): Moment | null {
-  if (!touchesArticle) {
-    const withinTimeline =
-      timelineView(previousLocation.pathname) !== undefined &&
-      timelineView(nextLocation.pathname) !== undefined
-    return withinTimeline ? 'rows' : 'fade'
+  if (touchesArticle) return isArticlePath(pathname) ? 'return' : 'open'
+  const destination =
+    nextLocation.pathname === pathname ? previousLocation.pathname : nextLocation.pathname
+  if (timelineView(pathname) !== undefined && timelineView(destination) !== undefined) {
+    return 'rows'
   }
-  return isArticlePath(pathname) ? 'return' : 'open'
+  const from = navPosition(pathname)
+  const to = navPosition(destination)
+  if (from === undefined || to === undefined || from === to) return null
+  return to > from ? 'slide-left' : 'slide-right'
 }
 
 /**

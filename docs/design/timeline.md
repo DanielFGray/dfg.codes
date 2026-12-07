@@ -41,5 +41,8 @@ rows keep their keys. The layout's `shouldRevalidate` skips the loader for
 these moves, so the transition starts without a server round trip. A new
 query is the exception: it needs the search API, so the loader runs first.
 
-A nav move between a timeline view and any other page (About) runs the fade
-moment instead: the whole page fades out and in over 150 ms.
+A nav move between a timeline view and any other page (About) runs a slide
+instead. The pages sit in a row in nav order, and the new page pushes the old one
+out from its side over 350 ms: About, last in the nav, comes in from the right, and
+the page after it comes in from the left. Back runs the same slide as a link to the
+same page.

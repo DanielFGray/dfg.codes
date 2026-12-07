@@ -7,7 +7,8 @@ import { MoonIcon, SunIcon } from './SocialIcons.js'
 
 /**
  * The site nav, fixed top right on every page. Every link runs a moment (page-motion.ts):
- * return when it leaves an article, rows between two timeline views, and fade otherwise.
+ * return when it leaves an article, rows between two timeline views, and a slide in nav
+ * order otherwise.
  */
 export function SiteNav() {
   const { pathname } = useLocation()

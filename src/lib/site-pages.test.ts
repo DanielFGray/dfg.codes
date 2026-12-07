@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isCurrent, sitePages, timelineView } from './site-pages.js'
+import { isCurrent, navPosition, sitePages, timelineView } from './site-pages.js'
 
 const page = (label: string) => sitePages.find(p => p.label === label)!
 
@@ -16,6 +16,18 @@ describe('isCurrent', () => {
   it('does not treat a shared prefix as a page under the route', () => {
     expect(isCurrent(page('Blog'), '/blogger')).toBe(false)
     expect(isCurrent(page('Home'), '/about')).toBe(false)
+  })
+})
+
+describe('navPosition', () => {
+  it('follows the nav order, and an article takes the place of Blog', () => {
+    expect(navPosition('/')).toBeLessThan(navPosition('/blog')!)
+    expect(navPosition('/blog')).toBeLessThan(navPosition('/about')!)
+    expect(navPosition('/blog/some-post')).toBe(navPosition('/blog'))
+  })
+
+  it('is undefined for a page outside the nav', () => {
+    expect(navPosition('/music')).toBeUndefined()
   })
 })
 
