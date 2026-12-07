@@ -23,7 +23,7 @@ Postgres holds the index: `public.posts` and `public.projects`, each with a stor
 | Rows | Written by | When |
 |---|---|---|
 | posts | `hidden.replace_posts` (`server/search/searchIndex.ts`) | each time the server starts, from `src/content/*.mdx` |
-| projects | `hidden.replace_projects` (`server/projects/cache.ts`) | each time the project cache fetches GitHub (every 30 minutes) |
+| projects | `hidden.replace_projects` (`server/projects/cache.ts`) | each time the project list changes (docs/design/projects.md) |
 
 Each call replaces every row of its table in one transaction, so a deleted post or a
 delisted project leaves the index. Re-running the current migration in development

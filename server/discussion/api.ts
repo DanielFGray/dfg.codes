@@ -32,6 +32,7 @@ import { Comments } from '../services/comments.js'
 import { PostLikes } from '../services/postLikes.js'
 import { Search } from '../services/search.js'
 import { ProjectsCache } from '../projects/cache.js'
+import { GitHubForge } from '../projects/github.js'
 
 const getRequestOrigin = (request: HttpServerRequest.HttpServerRequest) => {
   const host = request.headers['x-forwarded-host'] ?? request.headers.host ?? 'localhost'
@@ -195,7 +196,7 @@ const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, 'discussion', h
 
     .handle('getProjects', () =>
       Effect.flatMap(Effect.service(ProjectsCache), projects => projects.get).pipe(
-        Effect.catchTag('GitHubError', error =>
+        Effect.catchTag('ForgeError', error =>
           Effect.as(Effect.logWarning('project list unavailable', error), null),
         ),
       ),
@@ -223,8 +224,9 @@ const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, 'discussion', h
 )
 
 /**
- * The discussion services the route handlers read. The entry points provide this layer, and
- * the pools (`DatabaseLive`) and `GitHubConfiguration` under it, to the served router. One
+ * The services the route handlers read, with the forge the projects come from. The entry
+ * points provide this layer, and the pools (`DatabaseLive`), `GitHubConfiguration` and
+ * `GitHubHttpClient` under it, to the served router. One
  * build makes each layer once, so every service shares the same two pools.
  */
 export const DiscussionServicesLive = Layer.mergeAll(
@@ -233,7 +235,7 @@ export const DiscussionServicesLive = Layer.mergeAll(
   PostLikes.layer,
   ProjectsCache.layer,
   Search.layer,
-)
+).pipe(Layer.provideMerge(GitHubForge))
 
 /** The discussion API. It requires `DiscussionServicesLive`: `serve` provides it. */
 export const ApiLive = HttpApiBuilder.layer(DiscussionApi).pipe(

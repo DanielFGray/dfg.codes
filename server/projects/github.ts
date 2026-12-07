@@ -1,16 +1,11 @@
-import { Config, Context, Effect, Layer, Option, Redacted, Schema } from 'effect'
-import { HttpClientRequest } from 'effect/http'
+import { Config, Effect, Layer, Option, Redacted, Result, Schema } from 'effect'
+import { Mac, SecureRandom } from 'effect/crypto'
+import { Hex } from 'effect/encoding'
+import { type Headers, HttpClientRequest } from 'effect/http'
 
 import { Project } from '../../src/services/projects.js'
 import { GitHubHttpClient } from '../discussion/auth.js'
-
-/** GitHub could not answer the projects list. The cache retries after 30 seconds. */
-export class GitHubError extends Schema.TaggedError<
-  GitHubError,
-  {
-    readonly brand: unique symbol
-  }
->()('GitHubError', { message: Schema.String }) {}
+import { Forge, ForgeError } from './forge.js'
 
 const GitHubUser = 'DanielFGray'
 
@@ -39,28 +34,29 @@ const baseHeaders = (token: Option.Option<Redacted.Redacted>) => ({
   }),
 })
 
-/** Fail with a clean `GitHubError`, logging the real cause it came from. */
-const toGitHubError = (message: string) => (cause: unknown) =>
-  Effect.logWarning(message, cause).pipe(Effect.andThen(Effect.fail(new GitHubError({ message }))))
-
-const failed = (message: string) => Effect.fail(new GitHubError({ message }))
-
-const readStatus = (response: { readonly status: number }) =>
-  response.status === 200 ? Effect.void : failed(`GitHub responded ${response.status}`)
-
-export class GitHub extends Context.Service<
-  GitHub,
-  {
-    /**
-     * Every public repository of the site's owner that is neither a fork nor archived, as
-     * a project. The owner hides a repository from the site by archiving it.
-     */
-    readonly fetchProjects: Effect.Effect<readonly Project[], GitHubError>
-  }
->()('dfg.codes/github', {
-  make: Effect.gen(function* () {
+/**
+ * The forge on GitHub: the owner's public repositories from the REST API, and webhook
+ * deliveries signed with `GITHUB_WEBHOOK_SECRET`, the secret of the GitHub App that sends
+ * them. Without that secret every delivery is refused. `GITHUB_TOKEN`, when set, raises
+ * the REST rate limit.
+ */
+export const GitHubForge = Layer.effect(
+  Forge,
+  Effect.gen(function* () {
     const token = yield* Config.Redacted('GITHUB_TOKEN').pipe(Config.option)
+    const secret = yield* Config.Redacted('GITHUB_WEBHOOK_SECRET').pipe(Config.option)
     const http = yield* GitHubHttpClient
+    const mac = yield* Mac.Mac
+    // An empty value, as `.env` writes an unset one, is no secret.
+    const shared = Option.filter(secret, value => Redacted.value(value) !== '')
+    const key = Option.isSome(shared)
+      ? Option.some(
+          yield* Mac.key(
+            Mac.hmacSha256,
+            new TextEncoder().encode(Redacted.value(shared.value)),
+          ).pipe(Effect.orDie),
+        )
+      : Option.none()
 
     const fetchPage = (page: number) =>
       Effect.gen(function* () {
@@ -70,17 +66,17 @@ export class GitHub extends Context.Service<
               `https://api.github.com/users/${GitHubUser}/repos?type=public&per_page=${PageSize}&page=${page}`,
             ).pipe(HttpClientRequest.setHeaders(baseHeaders(token))),
           )
-          .pipe(Effect.catch(toGitHubError('GitHub REST fetch failed')))
+          .pipe(Effect.catch(toForgeError('GitHub REST fetch failed')))
         yield* readStatus(response)
         const json = yield* response.json.pipe(
-          Effect.catch(toGitHubError('GitHub REST body failed')),
+          Effect.catch(toForgeError('GitHub REST body failed')),
         )
         return yield* Schema.decodeUnknownEffect(Schema.Array(Repo))(json).pipe(
-          Effect.catch(toGitHubError('GitHub REST decode failed')),
+          Effect.catch(toForgeError('GitHub REST decode failed')),
         )
       })
 
-    const fetchProjects = Effect.gen(function* () {
+    const projects = Effect.gen(function* () {
       const repos: (typeof Repo.Type)[] = []
       for (let page = 1; ; page++) {
         const batch = yield* fetchPage(page)
@@ -101,10 +97,39 @@ export class GitHub extends Context.Service<
               createdAt: repo.created_at,
             }),
         )
-    }).pipe(Effect.withSpan('GitHub.fetchProjects'))
+    }).pipe(Effect.withSpan('GitHubForge.projects'))
 
-    return { fetchProjects }
+    const verifyWebhook = (headers: Headers.Headers, body: Uint8Array) =>
+      Effect.gen(function* () {
+        const tag = signatureTag(headers)
+        if (Option.isNone(key) || Option.isNone(tag)) return false
+        return yield* mac.verify(key.value, tag.value, body)
+      }).pipe(
+        Effect.catch(error =>
+          Effect.as(Effect.logWarning('webhook signature check failed', error), false),
+        ),
+      )
+
+    return { projects, verifyWebhook }
   }),
-}) {
-  static readonly layer = Layer.effect(this, this.make)
+).pipe(Layer.provide(Mac.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto))))
+
+/** GitHub signs a delivery's body with HMAC-SHA256 and sends `sha256=<hex>` in this header. */
+const SignatureHeader = 'x-hub-signature-256'
+const SignaturePrefix = 'sha256='
+
+/** The tag GitHub sent, or none when the header is missing or is not `sha256=` and hex. */
+const signatureTag = (headers: Headers.Headers): Option.Option<Uint8Array> => {
+  const header = headers[SignatureHeader]
+  if (header === undefined || !header.startsWith(SignaturePrefix)) return Option.none()
+  return Result.getSuccess(Hex.decode(header.slice(SignaturePrefix.length)))
 }
+
+/** Fail with a clean `ForgeError`, logging the real cause it came from. */
+const toForgeError = (message: string) => (cause: unknown) =>
+  Effect.logWarning(message, cause).pipe(Effect.andThen(Effect.fail(new ForgeError({ message }))))
+
+const failed = (message: string) => Effect.fail(new ForgeError({ message }))
+
+const readStatus = (response: { readonly status: number }) =>
+  response.status === 200 ? Effect.void : failed(`GitHub responded ${response.status}`)

@@ -12,6 +12,7 @@ const fields: ReadonlyArray<readonly [string, string]> = [
   ['VITE_ROOT_URL', 'http://localhost:3000'],
   ['GITHUB_CLIENT_ID', ''],
   ['GITHUB_CLIENT_SECRET', ''],
+  ['GITHUB_WEBHOOK_SECRET', ''],
 ]
 
 const knownKeys = new Set(fields.map(([key]) => key))

@@ -2,6 +2,7 @@ import { Effect, Schema } from 'effect'
 import { useLocation, useSearchParams, type ShouldRevalidateFunctionArgs } from 'react-router'
 import { getArticles } from '#~/lib/articles.js'
 import { discussionApi, loadPostActivity } from '#~/lib/discussion.server.js'
+import { useLiveProjects } from '#~/lib/live-projects.js'
 import { loadProjects } from '#~/lib/projects.server.js'
 import { timelineView } from '#~/lib/site-pages.js'
 import { selectedTagsFrom } from '#~/lib/tag-filter.js'
@@ -18,7 +19,8 @@ import type { Route } from './+types/timeline'
  * The child routes hold only each address's meta.
  *
  * `?q=` searches (docs/design/search.md): the loader asks the API what matches, and the
- * view shows only that.
+ * view shows only that. The project list stays live: a change the server pushes swaps in
+ * (`useLiveProjects`).
  */
 export const loader = async ({ request, context }: Route.LoaderArgs) => {
   const api = context.get(discussionApi)
@@ -50,8 +52,9 @@ export function shouldRevalidate({
 }
 
 export default function TimelinePage({
-  loaderData: { articles, projects, activity, query, matches },
+  loaderData: { articles, projects: loadedProjects, activity, query, matches },
 }: Route.ComponentProps) {
+  const projects = useLiveProjects(loadedProjects)
   const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
   const view = timelineView(pathname)

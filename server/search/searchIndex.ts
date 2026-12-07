@@ -6,8 +6,8 @@ import { replacePosts } from './write.js'
 
 /**
  * Fills the search index when the site starts: every post from the MDX files now, and the
- * projects as soon as the project cache's first GitHub fetch lands (the cache replaces them
- * on each refresh after that). A post that cannot be read stops the start, as it would have
+ * projects as soon as the project cache's first fetch lands (the cache replaces them each
+ * time the list changes after that). A post that cannot be read stops the start, as it would have
  * stopped the build.
  */
 export const SearchIndexLive = Layer.effectDiscard(

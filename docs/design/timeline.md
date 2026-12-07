@@ -17,10 +17,10 @@ only each address's meta, and an empty component, since React Router treats a
 leaf route without one as a resource route.
 
 The projects are every public repository on GitHub that is neither a fork nor
-archived (`GitHub.fetchProjects` in `server/projects/github.ts`), read through
-the server's 30-minute cache. The site keeps no list of its own: to take a
-project off the site, archive its repository. A repository's homepage is its
-live link.
+archived (`GitHubForge` in `server/projects/github.ts`), read through the
+server's project cache, which a webhook refreshes (docs/design/projects.md). The
+site keeps no list of its own: to take a project off the site, archive its
+repository. A repository's homepage is its live link.
 
 ## Filters
 

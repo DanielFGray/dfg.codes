@@ -15,8 +15,8 @@
  *            out from its side. slide-left brings in a page further right in the nav
  *   theme  - the theme toggle: the new theme wipes down from the top
  *
- * Route moments are React Router `viewTransition` navigations; the theme moment starts its
- * own transition. `<html data-moment>` names the running moment, and page-motion.css keys
+ * Route moments are React Router `viewTransition` navigations. The theme moment, and the
+ * rows moment for a project list the server pushes, start their own (`runMoment`). `<html data-moment>` names the running moment, and page-motion.css keys
  * every timing and every moment-wide name on it. A title takes its shared name in its own
  * component, from `useViewTransitionState` on its article's path.
  *
@@ -130,20 +130,28 @@ function momentOf(
   return to > from ? 'slide-left' : 'slide-right'
 }
 
-/**
- * Flips the theme with the wipe. Reduced motion, or no View Transitions API: an instant
- * swap, since a transition with no animation would still capture the page and swallow
- * clicks for a frame.
- */
+/** Flips the theme with the wipe. */
 export function toggleThemeWithWipe(): void {
-  if (!wantsMotion() || !document.startViewTransition) {
-    toggleDarkMode()
+  runMoment('theme', toggleDarkMode)
+}
+
+/**
+ * Runs `update` as `moment`, for a moment that no navigation starts: the theme toggle, or
+ * a project list the server pushed. `update` must change the DOM before it returns (a
+ * React state update goes through `flushSync`). It applies at once, with no transition,
+ * under reduced motion, without the View Transitions API, or while another moment runs:
+ * a transition with no animation would still capture the page and swallow clicks for a
+ * frame, and a new transition would cut short the one running.
+ */
+export function runMoment(moment: Moment, update: () => void): void {
+  const root = document.documentElement
+  if (!wantsMotion() || !document.startViewTransition || root.dataset.moment) {
+    update()
     return
   }
-  const root = document.documentElement
-  root.dataset.moment = 'theme'
-  const transition = document.startViewTransition(toggleDarkMode)
+  root.dataset.moment = moment
+  const transition = document.startViewTransition(update)
   void transition.finished.finally(() => {
-    if (root.dataset.moment === 'theme') delete root.dataset.moment
+    if (root.dataset.moment === moment) delete root.dataset.moment
   })
 }
