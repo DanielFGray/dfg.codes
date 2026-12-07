@@ -82,10 +82,4 @@ export const projects: readonly ProjectEntry[] = [
     liveUrl: 'https://dfg.codes',
     description: 'This site — a blog with comments and likes, on Effect and Postgres.',
   },
-  {
-    name: 'danielfgray.com',
-    category: 'sites',
-    liveUrl: 'https://danielfgray.com',
-    description: 'Personal site.',
-  },
 ]
