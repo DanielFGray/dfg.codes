@@ -23,7 +23,6 @@ export const personSchema = {
     'https://github.com/danielfgray',
     'https://twitter.com/danielfgray',
     'https://instagram.com/ukdrummerintx',
-    'https://blog.danielfgray.com',
     'https://dfg.rocks',
   ],
 }
