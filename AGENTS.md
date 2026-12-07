@@ -20,9 +20,11 @@ server on Postgres in `server/`, migrations in `migrations/`.
 
 ## Previewing changes
 
-After a change the user can see, commit it and run `ops stage --yes .`, which deploys
-the committed HEAD to the tailnet staging instance. Then give the user the staging URL,
-or the URL of a running `bun run dev`. The user allows this restage without asking.
+After a change the user can see, commit it, push the branch to `cynic`, and run
+`ops stage .`, which signs off that pushed branch and deploys it to the tailnet staging
+instance. Then give the user the staging URL, or the URL of a running `bun run dev`. The
+user allows this branch push and restage without asking; a push to `main` releases, and
+still needs the user.
 
 ## Backend reference
 
