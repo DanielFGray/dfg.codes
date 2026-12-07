@@ -70,3 +70,24 @@ test('an empty intersection leaves the filter usable', async ({ page }) => {
   await expect(page).toHaveURL(/tag=react/)
   await expect(cards).toHaveCount(0)
 })
+
+test('Projects offers the project tags, and a tag keeps the projects that carry it', async ({
+  page,
+}) => {
+  await page.goto('/projects')
+  const rows = page.locator('#timeline ol > li')
+  const all = await rows.count()
+  const first = tagFilter(page).getByRole('button').first()
+  await waitForHydration(first)
+  const tag = ((await first.textContent()) ?? '').replace(/^#/, '')
+
+  await toggleTag(page, tag)
+  await expect(page).toHaveURL(new RegExp(`/projects\\?tag=${tag}$`))
+  const kept = await rows.count()
+  expect(kept).toBeGreaterThan(0)
+  expect(kept).toBeLessThanOrEqual(all)
+  // Every row left links the tag.
+  await expect(
+    rows.filter({ hasNot: page.getByRole('link', { name: tag, exact: true }) }),
+  ).toHaveCount(0)
+})

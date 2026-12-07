@@ -120,6 +120,7 @@ function YearSection({
               {entry.project.description && (
                 <span className="ml-2 text-xs text-page-faint">{entry.project.description}</span>
               )}
+              {entry.project.tags.length > 0 && <TagLinks tags={entry.project.tags} />}
             </Row>
           ),
         )}
@@ -167,7 +168,7 @@ function PostRow({
 }
 
 /**
- * A post's tags, each a link that filters the timeline view on screen to that tag alone.
+ * A row's tags, each a link that filters the timeline view on screen to that tag alone.
  * The search, if any, stays.
  */
 function TagLinks({ tags }: { tags: readonly string[] }) {

@@ -11,6 +11,7 @@ const project = (fields: Partial<ProjectEncoded>): ProjectEncoded => ({
   language: null,
   liveUrl: null,
   repoUrl: 'https://github.com/example/tool',
+  tags: [],
   createdAt: '2020-03-01T00:00:00.000Z',
   ...fields,
 })
@@ -58,7 +59,7 @@ describe('shownEntries', () => {
     tags,
   })
   const articles = [article('sql-post', ['sql']), article('vim-post', ['vim'])]
-  const projects = [project({ name: 'tool' })]
+  const projects = [project({ name: 'tool', tags: ['sql', 'cli'] })]
   const shown = (view: 'all' | 'posts' | 'projects', tags: string[] = []) =>
     shownEntries(articles, projects, { view, tags, matches: null }).entries.map(e =>
       e.kind === 'post' ? e.article.slug : e.project.name,
@@ -79,8 +80,19 @@ describe('shownEntries', () => {
     expect(found('all', ['vim'])).toEqual([])
   })
 
-  it('keeps the posts with every selected tag and hides the projects', () => {
-    expect(shown('all', ['sql'])).toEqual(['sql-post'])
-    expect(shown('projects', ['sql'])).toEqual([])
+  it('keeps the rows of either kind that carry every selected tag', () => {
+    expect(shown('all', ['sql']).toSorted()).toEqual(['sql-post', 'tool'])
+    expect(shown('all', ['sql', 'cli'])).toEqual(['tool'])
+    expect(shown('posts', ['sql'])).toEqual(['sql-post'])
+    expect(shown('projects', ['vim'])).toEqual([])
+  })
+
+  it("offers the tags of the view's kinds, whatever the filters", () => {
+    const tags = (view: 'all' | 'posts' | 'projects', selected: string[] = []) =>
+      shownEntries(articles, projects, { view, tags: selected, matches: null }).tags
+    expect(tags('all')).toEqual(['cli', 'sql', 'vim'])
+    expect(tags('posts')).toEqual(['sql', 'vim'])
+    expect(tags('projects')).toEqual(['cli', 'sql'])
+    expect(tags('all', ['cli'])).toEqual(['cli', 'sql', 'vim'])
   })
 })

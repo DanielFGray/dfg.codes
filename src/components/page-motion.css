@@ -3,8 +3,8 @@
  *
  * Hit-testing while a transition runs: a captured element is drawn from its snapshot and
  * takes no clicks, and while the root is captured every click lands on <html>. Only the
- * rows moment leaves the root out, so its tag filter can take presses while the rows
- * animate; the other moments fade or wipe the whole page, and that needs the root
+ * views and rows moments leave the root out, so the tag filter can take presses while the
+ * rows animate after a filter change; the other moments fade or wipe the whole page, and that needs the root
  * captured. Before the animations start (while the browser captures the page), every
  * click lands on <html> in every moment, and no CSS changes that. So a press during any
  * moment can be lost; the site accepts that in exchange for the motion.
@@ -61,6 +61,7 @@
 html:is(
     [data-moment='open'],
     [data-moment='return'],
+    [data-moment='views'],
     [data-moment='rows'],
     [data-moment='slide-left'],
     [data-moment='slide-right']
@@ -124,12 +125,13 @@ html[data-moment='return'] {
 }
 
 /*
- * rows: each row and year block is its own group, matched by element identity, so one
- * that stays slides to its new place and one that comes or goes fades. Identity holds
- * because the timeline layout stays mounted across views (routes/timeline.tsx). The rest
- * of the page swaps at once.
+ * views and rows: each row and year block is its own group, matched by element identity,
+ * so one that stays slides to its new place and one that comes or goes fades. Identity
+ * holds because the timeline layout stays mounted across views (routes/timeline.tsx). The
+ * rest of the page swaps at once. On a change of view the tag pills move the same way; on
+ * a change of filter they stay uncaptured, so they take presses while the rows move.
  */
-html[data-moment='rows'] {
+html:is([data-moment='views'], [data-moment='rows']) {
   view-transition-name: none;
 
   & .page-motion-row {
@@ -142,6 +144,10 @@ html[data-moment='rows'] {
     animation-duration: 300ms;
     animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
+}
+html[data-moment='views'] .page-motion-pill {
+  view-transition-name: match-element;
+  view-transition-class: timeline-row;
 }
 
 /* slide-left and slide-right: the new page pushes the old one out, side by side. */

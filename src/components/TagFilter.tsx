@@ -5,7 +5,7 @@ import { clsx } from 'clsx'
 import { useRouteMotion } from './page-motion.js'
 
 /**
- * The timeline's tag filter. Each tag toggles its membership in the `?tag=` search
+ * The timeline's tag filter, offering the tags of what the view lists. Each tag toggles its membership in the `?tag=` search
  * params of the view on screen, so a filter is a shareable URL and the back button walks
  * filter states. The URL is the only source of the selection.
  *
@@ -66,7 +66,8 @@ export function TagFilter({
           isDisabled={isDimmed(tag)}
           className={({ isSelected, isDisabled, isFocusVisible }) =>
             clsx(
-              'rounded px-1 pb-0.5 outline outline-1 outline-transparent transition-opacity duration-200',
+              // A pill both views offer slides on a change of view (page-motion.css).
+              'page-motion-pill rounded px-1 pb-0.5 outline outline-1 outline-transparent transition-opacity duration-200',
               isDisabled && 'opacity-20',
               !isDisabled && 'cursor-pointer',
               !isDisabled && !isSelected && 'hover:text-page-accent',

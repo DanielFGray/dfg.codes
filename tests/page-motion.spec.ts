@@ -5,7 +5,8 @@ import { tagButton, waitForHydration } from './helpers'
 // The page motion (src/components/page-motion.ts): each moment starts a view transition
 // whose animations come from page-motion.css. A recorder wraps startViewTransition and
 // lists, for each transition, the moment on <html> and the view-transition pseudo-elements
-// that run an animation once they exist (`ready`), with the keyframes each runs. Under reduced motion that list must be
+// that run an animation once they exist (`ready`), with the keyframes each runs, and
+// whether the tag pills take part (a pill's view-transition-name). Under reduced motion that list must be
 // empty. It also keeps the first prose paragraph as the DOM holds it when the update
 // callback is done (`updateCallbackDone`): the browser captures the new view from that DOM.
 
@@ -13,6 +14,7 @@ type Recorded = {
   moment: string | null
   animations: string[] | null
   keyframes: string[] | null
+  pillsMove: boolean | null
   firstParagraph: string | null
   finished: boolean
 }
@@ -33,6 +35,7 @@ test.beforeEach(async ({ page }) => {
         moment: document.documentElement.dataset.moment ?? null,
         animations: null,
         keyframes: null,
+        pillsMove: null,
         firstParagraph: null,
         finished: false,
       }
@@ -54,6 +57,8 @@ test.beforeEach(async ({ page }) => {
             )
           recorded.animations = running.map(a => (a.effect as KeyframeEffect).pseudoElement ?? '')
           recorded.keyframes = running.map(a => (a instanceof CSSAnimation ? a.animationName : ''))
+          const pill = document.querySelector('.page-motion-pill')
+          recorded.pillsMove = pill !== null && getComputedStyle(pill).viewTransitionName !== 'none'
         },
         () => {
           recorded.animations = []
@@ -171,7 +176,9 @@ test('About slides in from the right, and the page after it from the left', asyn
   )
 })
 
-test('a nav link between two timeline views slides the rows they share', async ({ page }) => {
+test('a nav link between two timeline views slides the rows and pills they share', async ({
+  page,
+}) => {
   await page.goto('/')
   const blog = page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Blog' })
   await waitForHydration(blog)
@@ -179,7 +186,8 @@ test('a nav link between two timeline views slides the rows they share', async (
   await page.waitForURL(/\/blog$/)
 
   const [rows] = await finishedTransitions(page, 1)
-  expect(rows?.moment).toBe('rows')
+  expect(rows?.moment).toBe('views')
+  expect(rows?.pillsMove).toBe(true)
   // A group animates only for a row on both sides: the posts stayed the same elements.
   expect(rows?.animations).toContain('::view-transition-group(match-element)')
   expect(rows?.animations).not.toContain('::view-transition-group(root)')
@@ -234,6 +242,8 @@ test('a tag change reflows the rows and leaves the rest of the page live', async
   // captured on its own so the moving rows do not paint over it.
   expect(rows?.animations).not.toContain('::view-transition-group(root)')
   expect(rows?.animations).toContain('::view-transition-group(site-nav)')
+  // The pills are not captured either, so the next tag press lands.
+  expect(rows?.pillsMove).toBe(false)
 })
 
 test('the theme toggle wipes the new theme in', async ({ page }) => {

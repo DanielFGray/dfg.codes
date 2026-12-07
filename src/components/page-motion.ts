@@ -5,8 +5,10 @@
  *            row's title glides into the rail heading
  *   return - an article to another page: the heading shrinks back into its row when that
  *            page lists the article, and the page crossfades
- *   rows   - a change of timeline view (Home, Blog, Projects) or of its tag filter: rows
- *            and year blocks that stay slide, the others fade
+ *   views  - a change of timeline view (Home, Blog, Projects): rows, year blocks and tag
+ *            pills that stay slide, the others fade
+ *   rows   - a change of the view's filters: rows and year blocks slide or fade, and the
+ *            tag filter stays live, so the next press lands while the rows move
  *   slide-left, slide-right
  *          - any other move between two nav pages (About to or from a timeline view):
  *            the pages sit in a row in nav order, and the new page pushes the old one
@@ -19,7 +21,7 @@
  * component, from `useViewTransitionState` on its article's path.
  *
  * Only these moments request a transition. A replayed transition can also come from a
- * page change, so the rows moment checks the transition's source and destination locations.
+ * page change, so the views and rows moments check the transition's source and destination locations.
  */
 import { useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { UNSAFE_ViewTransitionContext, useLocation, useViewTransitionState } from 'react-router'
@@ -28,7 +30,7 @@ import { navPosition, timelineView } from '#~/lib/site-pages.js'
 import { toggleDarkMode } from '#~/lib/theme.js'
 import './page-motion.css'
 
-export type Moment = 'open' | 'return' | 'rows' | 'slide-left' | 'slide-right' | 'theme'
+export type Moment = 'open' | 'return' | 'views' | 'rows' | 'slide-left' | 'slide-right' | 'theme'
 
 /** The shared name of the article title in the open and return moments. */
 export const ARTICLE_TITLE = 'article-title'
@@ -120,7 +122,7 @@ function momentOf(
   const destination =
     nextLocation.pathname === pathname ? previousLocation.pathname : nextLocation.pathname
   if (timelineView(pathname) !== undefined && timelineView(destination) !== undefined) {
-    return 'rows'
+    return pathname === destination ? 'rows' : 'views'
   }
   const from = navPosition(pathname)
   const to = navPosition(destination)

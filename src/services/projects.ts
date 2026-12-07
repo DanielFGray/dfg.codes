@@ -11,6 +11,8 @@ export class Project extends S.Class<Project, { readonly brand: unique symbol }>
   language: S.NullOr(S.String),
   liveUrl: S.NullOr(S.String),
   repoUrl: S.NullOr(S.String),
+  /** The repository's GitHub topics; they share the post tags' names (src/lib/tag-filter.ts). */
+  tags: S.Array(S.String),
   /** When the GitHub repository was created; null for a project with no public repository. */
   createdAt: S.NullOr(S.DateTimeUtcFromString),
 }) {}

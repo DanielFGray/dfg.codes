@@ -86,12 +86,6 @@ export function loadArticle(slug: string): Promise<MdxModule> | undefined {
   return promise
 }
 
-export function tagList(articles: readonly ArticleMeta[]): string[] {
-  const tags = new Set<string>()
-  articles.forEach(a => a.tags?.forEach(t => tags.add(t)))
-  return [...tags].toSorted()
-}
-
 export function formatDate(dateString: string): string {
   return new Date(dateString).toLocaleDateString('en-US', {
     year: 'numeric',

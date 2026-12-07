@@ -87,6 +87,7 @@ export interface Projects {
   description: string | null;
   name: string;
   search: Generated<string>;
+  tags: Generated<string[]>;
 }
 
 export interface DB {

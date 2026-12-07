@@ -1,6 +1,6 @@
 // The timeline's rows, derived from the article and project lists. Nothing here touches
 // the DOM, so the grouping rules are unit-tested on their own.
-import { filterByTags } from '#~/lib/article-filter.js'
+import { filterByTags, tagsOf } from '#~/lib/tag-filter.js'
 import type { ArticleMeta } from '#~/lib/articles.js'
 import type { TimelineView } from '#~/lib/site-pages.js'
 import type { ProjectEncoded } from '#~/services/projects.js'
@@ -26,9 +26,10 @@ export function timelineEntries(
 }
 
 /**
- * The rows a timeline view shows, and the tags that still narrow them (see `filterByTags`).
- * With a search, only what it matched. A post must carry every selected tag. A project
- * carries no tags, so any selected tag hides the projects.
+ * The rows a timeline view shows, with its tag filter's tags: `tags`, every tag of the
+ * view's kinds, whatever the filters; and `intersectingTags`, the ones that still narrow
+ * the rows (see `filterByTags`). With a search, only what it matched. A row of either kind
+ * must carry every selected tag.
  */
 export function shownEntries(
   articles: readonly ArticleMeta[],
@@ -43,23 +44,30 @@ export function shownEntries(
     /** What the search matched, or null with no search. */
     matches: { readonly posts: readonly string[]; readonly projects: readonly string[] } | null
   },
-): { entries: Entry[]; intersectingTags: string[] } {
-  const found = <T>(items: readonly T[], key: (item: T) => string, keys?: readonly string[]) =>
-    keys === undefined ? items : items.filter(item => keys.includes(key(item)))
-  const posts =
-    view === 'projects'
-      ? { articles: [], intersectingTags: [] }
-      : filterByTags(
-          found(articles, a => a.slug, matches?.posts),
-          tags,
+): { entries: Entry[]; tags: string[]; intersectingTags: string[] } {
+  const inView = timelineEntries(
+    view === 'projects' ? [] : articles,
+    view === 'posts' ? [] : projects,
+  )
+  const found =
+    matches === null
+      ? inView
+      : inView.filter(entry =>
+          entry.kind === 'post'
+            ? matches.posts.includes(entry.article.slug)
+            : matches.projects.includes(entry.project.name),
         )
-  const shownProjects =
-    view === 'posts' || tags.length > 0 ? [] : found(projects, p => p.name, matches?.projects)
+  const tagged = filterByTags(found, tags, entryTags)
   return {
-    entries: timelineEntries(posts.articles, shownProjects),
-    intersectingTags: posts.intersectingTags,
+    entries: tagged.items,
+    tags: tagsOf(inView, entryTags),
+    intersectingTags: tagged.intersectingTags,
   }
 }
+
+/** A row's tags: a post's own, or a project's GitHub topics. */
+export const entryTags = (entry: Entry): readonly string[] =>
+  entry.kind === 'post' ? (entry.article.tags ?? []) : entry.project.tags
 
 /**
  * A project's row, at its repository's creation date. A project with no creation date (no

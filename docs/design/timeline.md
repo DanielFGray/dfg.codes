@@ -24,20 +24,33 @@ site does not show it.
 `?q=` (search, docs/design/search.md) and `?tag=` work on every view, and
 they combine. A search keeps only what it matched. A post must carry every
 selected tag.
-Projects carry no tags, so any selected tag hides them. The tag filter is drawn
-on the views that list posts. A tag link in a row filters the view on screen.
-`shownEntries` (`src/components/timeline/entries.ts`) holds the rule.
+
+Posts and projects share one set of tags. A post's tags come from its
+frontmatter; a project's are its GitHub topics, and nothing else supplies
+them. A tag matches a row of either kind by its exact name, so `?tag=postgres`
+lists the posts and the projects that carry `postgres`. A project tagged
+`postgresql` instead matches only `?tag=postgresql`: fix such a mismatch by
+editing the topics on GitHub.
+
+Every view draws the tag filter, offering the tags of the kinds it lists:
+Blog the post tags, Projects the project tags, Home both. A tag link in a row
+filters the view on screen. `shownEntries`
+(`src/components/timeline/entries.ts`) holds the rules, and
+`src/lib/tag-filter.ts` the tag matching.
 
 The count line counts what the view shows, so it changes with the view and the
 filters, and names the query.
 
 ## Motion
 
-A change of view or of filter runs the rows moment (`page-motion.ts`): each
-row and each year block is matched by element identity, so one that both
-views show slides to its new place, and the others fade in or out. Identity
-holds because the layout stays mounted across the three addresses and the
-rows keep their keys. The layout's `shouldRevalidate` skips the loader for
+A change of view runs the views moment, and a change of filter the rows
+moment (`page-motion.ts`). In both, each row and each year block is matched by
+element identity, so one that both sides show slides to its new place, and the
+others fade in or out. Identity holds because the layout stays mounted across
+the three addresses and the rows keep their keys. The views moment moves the
+tag pills the same way, since each view offers its own tags. The rows moment
+leaves the pills out of the transition, so they take the next press while the
+rows move. The layout's `shouldRevalidate` skips the loader for
 these moves, so the transition starts without a server round trip. A new
 query is the exception: it needs the search API, so the loader runs first.
 
