@@ -73,11 +73,6 @@ export const projects: readonly ProjectEntry[] = [
   { name: 'foreman', category: 'agent-tooling' },
   { name: 'herdr-config', category: 'agent-tooling' },
   {
-    name: 'herdr-web',
-    category: 'agent-tooling',
-    description: 'The web frontend for herdr, the terminal agent manager.',
-  },
-  {
     name: 'dfg.codes',
     category: 'sites',
     liveUrl: 'https://dfg.codes',
