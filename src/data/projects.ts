@@ -1,8 +1,8 @@
 import type { Category } from '#~/services/projects.js'
 
 /**
- * The projects the site advertises, in display order. This is the selection
- * and the section each one belongs to — the things GitHub cannot answer. The
+ * The projects the site advertises. This is the selection and the category
+ * each one belongs to (search matches it) — the things GitHub cannot answer. The
  * server merges each entry with the cached GitHub data (`gh` repo name →
  * description, stars, language, repo link), and `liveUrl` is the deployed link
  * to advertise when a project has one.
@@ -10,13 +10,6 @@ import type { Category } from '#~/services/projects.js'
  * `description` is a fallback for entries whose GitHub repo has no description
  * (or has no public repo at all). Once a description exists on GitHub it wins.
  */
-export const categories = [
-  { id: 'apps', label: 'Apps' },
-  { id: 'dev-tools', label: 'Dev tools' },
-  { id: 'agent-tooling', label: 'Agent tooling' },
-  { id: 'sites', label: 'Sites' },
-] as const satisfies ReadonlyArray<{ id: Category; label: string }>
-
 export type ProjectEntry = {
   /** Display name, and the GitHub repo name unless `gh` says otherwise. */
   name: string

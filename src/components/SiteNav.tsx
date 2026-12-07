@@ -1,14 +1,15 @@
 import { Link, useLocation } from 'react-router'
 import { clsx } from 'clsx'
 import { isArticlePath } from '#~/lib/article-paths.js'
-import { isCurrent, sitePages } from '#~/lib/site-pages.js'
+import { isCurrent, sitePages, timelineView } from '#~/lib/site-pages.js'
 import { toggleThemeWithWipe, useRouteMotion } from './page-motion.js'
 import { SearchForm, SearchIcon } from './SearchForm.js'
 import { MoonIcon, SunIcon } from './SocialIcons.js'
 
 /**
  * The site nav, fixed top right on every page. A link leaving an article runs the return
- * moment; a link between two other pages is a plain navigation (see page-motion.ts).
+ * moment, and a link between two timeline views runs the rows moment; any other link is a
+ * plain navigation (see page-motion.ts).
  */
 export function SiteNav() {
   const { pathname } = useLocation()
@@ -24,7 +25,10 @@ export function SiteNav() {
           <Link
             key={p.id}
             to={p.route}
-            viewTransition={motion && isArticlePath(pathname)}
+            viewTransition={
+              motion &&
+              (isArticlePath(pathname) || (timelineView(pathname) !== undefined && 'shows' in p))
+            }
             aria-current={active ? 'page' : undefined}
             className={clsx(
               'hover:text-page-accent',

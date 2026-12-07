@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectEncoded } from '#~/services/projects.js'
-import { projectEntries, timelineYears, type Entry } from './entries.js'
+import type { ArticleMeta } from '#~/lib/articles.js'
+import { projectEntries, shownEntries, timelineYears, type Entry } from './entries.js'
 
 const project = (fields: Partial<ProjectEncoded>): ProjectEncoded => ({
   name: 'tool',
@@ -53,5 +54,33 @@ describe('timelineYears', () => {
 
   it('is empty with no rows', () => {
     expect(timelineYears([])).toEqual([])
+  })
+})
+
+describe('shownEntries', () => {
+  const article = (slug: string, tags: string[]): ArticleMeta => ({
+    slug,
+    title: slug,
+    date: '2021-01-01',
+    readingTime: 1,
+    wordCount: 100,
+    tags,
+  })
+  const articles = [article('sql-post', ['sql']), article('vim-post', ['vim'])]
+  const projects = [project({ name: 'tool' })]
+  const shown = (view: 'all' | 'posts' | 'projects', tags: string[] = []) =>
+    shownEntries(articles, projects, { view, tags }).entries.map(e =>
+      e.kind === 'post' ? e.article.slug : e.project.name,
+    )
+
+  it('shows each view its own kinds', () => {
+    expect(shown('all').toSorted()).toEqual(['sql-post', 'tool', 'vim-post'])
+    expect(shown('posts').toSorted()).toEqual(['sql-post', 'vim-post'])
+    expect(shown('projects')).toEqual(['tool'])
+  })
+
+  it('keeps the posts with every selected tag and hides the projects', () => {
+    expect(shown('all', ['sql'])).toEqual(['sql-post'])
+    expect(shown('projects', ['sql'])).toEqual([])
   })
 })

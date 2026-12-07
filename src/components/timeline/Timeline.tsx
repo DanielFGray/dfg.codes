@@ -1,29 +1,41 @@
-// Posts and projects by date, grouped by year: the landing page, and (posts only) the Blog
-// page's list. Posts sit at their article dates; projects at their GitHub creation dates.
-import { Link } from 'react-router'
+// Posts and projects by date, grouped by year: the Home, Blog and Projects views
+// (routes/timeline.tsx), and the search page's results. Posts sit at their article dates;
+// projects at their GitHub creation dates.
+import type { ReactNode } from 'react'
+import { Link, useLocation } from 'react-router'
 import type { ArticleMeta } from '#~/lib/articles.js'
-import type { ProjectEncoded } from '#~/services/projects.js'
+import { timelineView } from '#~/lib/site-pages.js'
 import { ArticleLink } from '#~/components/ArticleLink.js'
 import { ProjectName } from '#~/components/ProjectName.js'
+import { useRouteMotion } from '#~/components/page-motion.js'
 import { formatFull, formatMonthDay, yearOf } from './dates.js'
 import { LatestComment, PostCounts, type PostActivity } from './discussion.js'
-import { timelineEntries, timelineYears, type Entry } from './entries.js'
+import { timelineYears, type Entry } from './entries.js'
 
-/** The landing page: a header, then every post and project. */
+/** A timeline view: the header, a count of what it shows, its filter, then the rows. */
 export function Timeline({
-  articles,
-  projects,
+  entries,
   activity,
+  note,
+  filter,
+  empty,
 }: {
-  articles: readonly ArticleMeta[]
-  /** Null when GitHub could not answer; the timeline then shows posts only. */
-  projects: readonly ProjectEncoded[] | null
+  entries: readonly Entry[]
   /** Ranked by the API; null when it could not answer, and the rows show none. */
   activity: readonly PostActivity[] | null
+  /** Appended to the count line: why something is missing. */
+  note?: string
+  filter?: ReactNode
+  /** Said in place of the rows when there are none. */
+  empty: string
 }) {
-  const entries = timelineEntries(articles, projects ?? [])
   const years = entries.map(e => yearOf(e.date))
-  const datedProjects = entries.filter(e => e.kind === 'project').length
+  const counts = [
+    count(entries.filter(e => e.kind === 'post').length, 'post'),
+    count(entries.filter(e => e.kind === 'project').length, 'project'),
+    years.length > 0 ? `${Math.min(...years)}–${Math.max(...years)}` : null,
+    note,
+  ].filter(Boolean)
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-32 sm:px-8">
@@ -38,38 +50,45 @@ export function Timeline({
             Music lessons at dfg.rocks ↗︎
           </a>
         </p>
-        <p className="mt-3 font-mono text-xs text-page-faint">
-          {articles.length} posts · {datedProjects} projects
-          {years.length > 0 && ` · ${Math.min(...years)}–${Math.max(...years)}`}
-          {projects === null && ' · GitHub did not answer, so no projects are shown'}
-        </p>
+        <p className="mt-3 font-mono text-xs text-page-faint">{counts.join(' · ')}</p>
       </header>
-      <TimelineList entries={entries} activity={activity} className="mt-10" />
+      <div className="mt-8">{filter}</div>
+      {entries.length === 0 ? (
+        <p className="py-4 font-mono text-xs text-page-faint">{empty}</p>
+      ) : (
+        <TimelineList id="timeline" entries={entries} activity={activity} className="mt-2" />
+      )}
     </div>
   )
 }
 
+/** "3 posts", "1 project", or null for none, which the count line leaves out. */
+const count = (n: number, noun: string) => (n === 0 ? null : `${n} ${noun}${n === 1 ? '' : 's'}`)
+
 /**
- * Rows grouped by year, newest first, with a run of empty years as one line. Each row
- * carries `page-motion-row`, so the Blog page's tag filter slides the rows that stay.
+ * Rows grouped by year, newest first, with a run of empty years as one line. Each row and
+ * each year block carries `page-motion-row`, so a change of view or filter slides the ones
+ * that stay and fades the rest.
  */
 export function TimelineList({
+  id,
   entries,
   activity: ranked,
   className,
 }: {
+  id?: string
   entries: readonly Entry[]
   activity: readonly PostActivity[] | null
   className?: string
 }) {
   const activity = new Map(ranked?.map(post => [post.slug, post]))
   return (
-    <div className={className}>
+    <div id={id} className={className}>
       {timelineYears(entries).map(block =>
         block.kind === 'gap' ? (
           <p
             key={`gap-${block.from}`}
-            className="grid grid-cols-[4.5rem_1fr] gap-4 border-t border-dashed border-page-line py-2 font-mono text-xs text-page-faint md:grid-cols-[7rem_1fr]"
+            className="page-motion-row grid grid-cols-[4.5rem_1fr] gap-4 border-t border-dashed border-page-line py-2 font-mono text-xs text-page-faint md:grid-cols-[7rem_1fr]"
           >
             <span>{block.from === block.to ? block.from : `${block.from}–${block.to}`}</span>
             <span>Nothing dated.</span>
@@ -99,7 +118,7 @@ function YearSection({
   return (
     <section
       aria-labelledby={`y${year}-title`}
-      className="grid grid-cols-1 gap-x-4 border-t border-page-line md:grid-cols-[7rem_1fr]"
+      className="page-motion-row grid grid-cols-1 gap-x-4 border-t border-page-line md:grid-cols-[7rem_1fr]"
     >
       {/* top-nav: the year label holds below the fixed site nav. */}
       <div className="pt-4 md:sticky md:top-nav md:self-start md:pb-4">
@@ -165,21 +184,34 @@ function PostRow({
       {article.description && (
         <p className="mt-0.5 line-clamp-2 text-xs text-page-muted">{article.description}</p>
       )}
-      {article.tags && article.tags.length > 0 && (
-        <ul className="mt-0.5 flex flex-wrap gap-x-2 font-mono text-xs">
-          {article.tags.map(tag => (
-            <li key={tag}>
-              <Link
-                to={`/blog?tag=${encodeURIComponent(tag)}`}
-                className="text-page-faint hover:text-page-accent"
-              >
-                {tag}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      {article.tags && article.tags.length > 0 && <TagLinks tags={article.tags} />}
       <LatestComment post={activity} />
     </>
+  )
+}
+
+/**
+ * A post's tags, each a link that filters the timeline view on screen to that tag. The
+ * search page is not a view, so its rows filter Blog.
+ */
+function TagLinks({ tags }: { tags: readonly string[] }) {
+  const { pathname } = useLocation()
+  const motion = useRouteMotion()
+  const target = timelineView(pathname) === undefined ? '/blog' : pathname
+  return (
+    <ul className="mt-0.5 flex flex-wrap gap-x-2 font-mono text-xs">
+      {tags.map(tag => (
+        <li key={tag}>
+          <Link
+            to={`${target}?tag=${encodeURIComponent(tag)}`}
+            preventScrollReset
+            viewTransition={motion && target === pathname}
+            className="text-page-faint hover:text-page-accent"
+          >
+            {tag}
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }

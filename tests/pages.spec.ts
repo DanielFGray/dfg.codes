@@ -4,15 +4,16 @@ import { waitForHydration } from './helpers'
 
 // Each top-level page is an ordinary page: it renders its own content and no other
 // page's, fits the screen at desktop and phone widths in both themes, and raises no
-// errors while it loads and hydrates.
+// errors while it loads and hydrates. Home, Projects and Blog are views of one timeline,
+// under the same header; the others are rail pages.
 const pages = [
   { path: '/', heading: 'Daniel F. Gray', own: null },
   { path: '/about', heading: 'About', own: 'about' },
-  { path: '/projects', heading: 'Projects', own: 'projects' },
-  { path: '/blog', heading: 'Blog', own: 'blog' },
+  { path: '/projects', heading: 'Daniel F. Gray', own: null },
+  { path: '/blog', heading: 'Daniel F. Gray', own: null },
   { path: '/search?q=postgres', heading: 'Search', own: 'search' },
 ] as const
-const railIds = ['about', 'projects', 'blog', 'search'] as const
+const railIds = ['about', 'search'] as const
 
 for (const width of [1280, 390]) {
   for (const colorScheme of ['light', 'dark'] as const) {

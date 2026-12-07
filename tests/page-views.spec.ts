@@ -23,7 +23,7 @@ test('route changes send the page left with its previous path and tab visit id',
   })
 
   await page.goto('/blog')
-  const articleLink = page.locator('#blog a[href^="/blog/"]').first()
+  const articleLink = page.locator('#timeline a[href^="/blog/"]').first()
   await waitForHydration(articleLink)
   await articleLink.click()
   await expect(page).toHaveURL(/\/blog\/[^/]+$/)
@@ -51,7 +51,7 @@ test('global privacy control suppresses page view beacons', async ({ page }) => 
   })
 
   await page.goto('/blog')
-  const articleLink = page.locator('#blog a[href^="/blog/"]').first()
+  const articleLink = page.locator('#timeline a[href^="/blog/"]').first()
   await waitForHydration(articleLink)
   await articleLink.click()
   await expect(page).toHaveURL(/\/blog\/[^/]+$/)

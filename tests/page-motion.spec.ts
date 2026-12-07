@@ -77,7 +77,8 @@ const isDark = (page: Page) =>
   page.evaluate(() => document.documentElement.classList.contains('dark'))
 
 /** The title link of the Blog page's last row; the title is each row's first link. */
-const lastRowTitle = (page: Page) => page.locator('#blog ol > li').last().getByRole('link').first()
+const lastRowTitle = (page: Page) =>
+  page.locator('#timeline ol > li').last().getByRole('link').first()
 
 /** Opens /blog and the article of the last row, which sits below the fold. */
 async function openLastArticle(page: Page) {
@@ -123,7 +124,7 @@ for (const [how, leave] of [
     expect(ret?.animations).toContain('::view-transition-group(article-title)')
     // Back restores the scroll; the rail link lands at the top, and the row below the fold
     // is brought on screen before the capture, so the heading has somewhere visible to land.
-    await expect(page.locator(`#blog a[href="${href}"]`)).toBeInViewport()
+    await expect(page.locator(`#timeline a[href="${href}"]`)).toBeInViewport()
   })
 }
 
@@ -147,6 +148,21 @@ test('a nav link between two pages starts no transition', async ({ page }) => {
   await page.waitForURL(/\/about$/)
   await expect(page.getByRole('heading', { level: 1, name: 'About' })).toBeVisible()
   expect(await finishedTransitions(page, 0)).toEqual([])
+})
+
+test('a nav link between two timeline views slides the rows they share', async ({ page }) => {
+  await page.goto('/')
+  const blog = page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Blog' })
+  await waitForHydration(blog)
+  await blog.click()
+  await page.waitForURL(/\/blog$/)
+
+  const [rows] = await finishedTransitions(page, 1)
+  expect(rows?.moment).toBe('rows')
+  // A group animates only for a row on both sides: the posts stayed the same elements.
+  expect(rows?.animations).toContain('::view-transition-group(match-element)')
+  expect(rows?.animations).not.toContain('::view-transition-group(root)')
+  await expect(page.locator('#timeline a[href^="/blog/"]').first()).toBeVisible()
 })
 
 test('Back from a page to a filtered blog does not run the rows moment', async ({ page }) => {

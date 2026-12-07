@@ -1,11 +1,12 @@
 /**
  * Page motion: the view transitions the site runs, one per moment.
  *
- *   open   - an article's row (on the Blog page or the timeline) to its article: the
+ *   open   - an article's row (on a timeline view or the search page) to its article: the
  *            row's title glides into the rail heading
  *   return - an article to another page: the heading shrinks back into its row when that
  *            page lists the article, and the page crossfades
- *   rows   - a tag-filter change on the Blog page: rows that stay slide, the others fade
+ *   rows   - a change of timeline view (Home, Blog, Projects) or of its tag filter: rows
+ *            and year blocks that stay slide, the others fade
  *   theme  - the theme toggle: the new theme wipes down from the top
  *
  * Route moments are React Router `viewTransition` navigations; the theme moment starts its
@@ -19,6 +20,7 @@
 import { useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { UNSAFE_ViewTransitionContext, useLocation, useViewTransitionState } from 'react-router'
 import { ARTICLE_ROUTE, isArticlePath } from '#~/lib/article-paths.js'
+import { timelineView } from '#~/lib/site-pages.js'
 import { toggleDarkMode } from '#~/lib/theme.js'
 import './page-motion.css'
 
@@ -107,10 +109,10 @@ function momentOf(
   nextLocation: ReturnType<typeof useLocation>,
 ): Moment | null {
   if (!touchesArticle) {
-    const samePageSearchChange =
-      previousLocation.pathname === nextLocation.pathname &&
-      previousLocation.search !== nextLocation.search
-    return samePageSearchChange ? 'rows' : null
+    const withinTimeline =
+      timelineView(previousLocation.pathname) !== undefined &&
+      timelineView(nextLocation.pathname) !== undefined
+    return withinTimeline ? 'rows' : null
   }
   return isArticlePath(pathname) ? 'return' : 'open'
 }

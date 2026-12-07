@@ -97,20 +97,21 @@ html[data-moment='return'] {
 }
 
 /*
- * rows: each row is its own group, matched by element identity, so a row that stays
- * slides to its new place and a row that comes or goes fades. The rest of the page swaps
- * at once.
+ * rows: each row and year block is its own group, matched by element identity, so one
+ * that stays slides to its new place and one that comes or goes fades. Identity holds
+ * because the timeline layout stays mounted across views (routes/timeline.tsx). The rest
+ * of the page swaps at once.
  */
 html[data-moment='rows'] {
   view-transition-name: none;
 
   & .page-motion-row {
     view-transition-name: match-element;
-    view-transition-class: blog-row;
+    view-transition-class: timeline-row;
   }
-  &::view-transition-group(.blog-row),
-  &::view-transition-old(.blog-row),
-  &::view-transition-new(.blog-row) {
+  &::view-transition-group(.timeline-row),
+  &::view-transition-old(.timeline-row),
+  &::view-transition-new(.timeline-row) {
     animation-duration: 300ms;
     animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }

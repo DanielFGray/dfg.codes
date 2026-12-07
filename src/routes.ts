@@ -6,10 +6,12 @@ export default [
   route('music', './routes/music.tsx'),
 
   layout('./layouts/main.tsx', [
-    index('./routes/home.tsx'),
+    layout('./routes/timeline.tsx', [
+      index('./routes/home.tsx'),
+      route('projects', './routes/projects.tsx'),
+      route('blog', './routes/blog.tsx'),
+    ]),
     route('about', './routes/about.tsx'),
-    route('projects', './routes/projects.tsx'),
-    route('blog', './routes/blog.tsx'),
     route('blog/:slug', './routes/article.tsx'),
     route('search', './routes/search.tsx'),
   ]),

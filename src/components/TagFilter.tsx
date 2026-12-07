@@ -5,9 +5,9 @@ import { clsx } from 'clsx'
 import { useRouteMotion } from './page-motion.js'
 
 /**
- * The Blog page's tag filter. Each tag toggles its membership in the `?tag=` search
- * params of /blog, so a filter is a shareable URL and the back button walks filter
- * states. The URL is the only source of the selection.
+ * The timeline's tag filter. Each tag toggles its membership in the `?tag=` search
+ * params of the view on screen, so a filter is a shareable URL and the back button walks
+ * filter states. The URL is the only source of the selection.
  *
  * Filter changes push a location so Back restores the previous selection.
  *

@@ -1,6 +1,8 @@
 // The timeline's rows, derived from the article and project lists. Nothing here touches
 // the DOM, so the grouping rules are unit-tested on their own.
+import { filterByTags } from '#~/lib/article-filter.js'
 import type { ArticleMeta } from '#~/lib/articles.js'
+import type { TimelineView } from '#~/lib/site-pages.js'
 import type { ProjectEncoded } from '#~/services/projects.js'
 import { yearOf } from './dates.js'
 
@@ -26,8 +28,27 @@ export function timelineEntries(
 }
 
 /**
+ * The rows a timeline view shows, and the tags that still narrow them (see `filterByTags`).
+ * A post must carry every selected tag. A project carries no tags, so any selected tag
+ * hides the projects.
+ */
+export function shownEntries(
+  articles: readonly ArticleMeta[],
+  projects: readonly ProjectEncoded[],
+  { view, tags }: { view: TimelineView; tags: readonly string[] },
+): { entries: Entry[]; intersectingTags: string[] } {
+  const posts =
+    view === 'projects' ? { articles: [], intersectingTags: [] } : filterByTags(articles, tags)
+  const shownProjects = view === 'posts' || tags.length > 0 ? [] : projects
+  return {
+    entries: timelineEntries(posts.articles, shownProjects),
+    intersectingTags: posts.intersectingTags,
+  }
+}
+
+/**
  * A project's row, at its repository's creation date. A project with no creation date (no
- * public repository) has no row; the Projects page still lists it.
+ * public repository) has no row, so the site does not show it.
  */
 export function projectEntries(project: ProjectEncoded): Entry[] {
   if (project.createdAt === null) return []

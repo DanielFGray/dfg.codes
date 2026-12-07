@@ -94,7 +94,7 @@ export const runSite = <E>(
   )
 
   // One build of the services serves the site and fills the search index, so the index and
-  // the Projects page share one project cache.
+  // the timeline share one project cache.
   const site = Layer.mergeAll(
     HttpRouter.serve(Layer.mergeAll(app, HealthLive)),
     SearchIndexLive,

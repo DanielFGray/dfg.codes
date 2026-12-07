@@ -1,10 +1,8 @@
-import { getArticles } from '#~/lib/articles.js'
 import { personMeta } from '#~/lib/person-meta.js'
-import { discussionApi, loadPostActivity } from '#~/lib/discussion.server.js'
-import { loadProjects } from '#~/lib/projects.server.js'
-import { Timeline } from '#~/components/timeline/Timeline.js'
 import type { Route } from './+types/home'
 
+// The page is the timeline layout (routes/timeline.tsx), which draws everything. A leaf
+// route with no component is a resource route, so this one has an empty one. The view shows everything.
 export const meta = (_args: Route.MetaArgs) =>
   personMeta({
     title: 'Daniel F. Gray',
@@ -12,18 +10,6 @@ export const meta = (_args: Route.MetaArgs) =>
     path: '/',
   })
 
-export const loader = async ({ context }: Route.LoaderArgs) => {
-  const api = context.get(discussionApi)
-  const [projects, activity] = await Promise.all([loadProjects(api), loadPostActivity(api)])
-  return { articles: getArticles(), projects, activity }
-}
-
-export default function Home({ loaderData }: Route.ComponentProps) {
-  return (
-    <Timeline
-      articles={loaderData.articles}
-      projects={loaderData.projects}
-      activity={loaderData.activity}
-    />
-  )
+export default function Page() {
+  return null
 }
