@@ -65,7 +65,11 @@ export const projects: readonly ProjectEntry[] = [
   },
   { name: 'tw-heropatterns', category: 'dev-tools' },
   { name: 'fibrae', category: 'dev-tools' },
-  { name: 'tuirnr', category: 'dev-tools' },
+  {
+    name: 'amux',
+    category: 'dev-tools',
+    description: 'A terminal multiplexer in TypeScript, built on OpenTUI and libghostty-vt.',
+  },
   {
     name: 'quill',
     category: 'dev-tools',
