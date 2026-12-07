@@ -1,5 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { flushSync } from 'react-dom'
+import { useEffect, useId, useRef, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { clsx } from 'clsx'
 import { timelineView } from '#~/lib/site-pages.js'
@@ -14,20 +13,19 @@ const PAUSE_MS = 250
  * Home with the query. The first query adds a history entry and later ones replace it, so
  * Back returns to the page as it was before the search, not to each half-typed word.
  *
- * It is a GET form, so Enter works before the page hydrates. On a phone, where the nav has
- * no room for it, a magnifier opens the box under the nav; it stays open while the URL
- * holds a query.
+ * At rest it is a magnifier. The input opens while it is in use (focused, or holding a
+ * query): inline on wider screens, as a bar under the nav on a phone. CSS decides this,
+ * so the magnifier, which is the input's label, opens it before the page hydrates too, and
+ * the GET form then searches on Enter.
  */
 export function NavSearch() {
   const location = useLocation()
   const navigate = useNavigate()
   const motion = useRouteMotion()
-  const boxId = useId()
+  const inputId = useId()
   const urlQuery = new URLSearchParams(location.search).get('q') ?? ''
   const box = useRef<HTMLInputElement>(null)
   const pause = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const [opened, setOpened] = useState(false)
-  const open = opened || urlQuery !== ''
 
   // Back or a link can change the query. The box follows, unless typing it holds is still
   // waiting for its pause.
@@ -61,65 +59,50 @@ export function NavSearch() {
     if (box.current) search(box.current.value)
   }
 
-  // Focus in the tap's own handler, so a phone raises its keyboard.
-  const openBox = () => {
-    flushSync(() => setOpened(true))
-    box.current?.focus()
-  }
-
   return (
-    <>
-      <form
-        id={boxId}
-        method="get"
-        action={timelineView(location.pathname) === undefined ? '/' : location.pathname}
-        role="search"
-        onSubmit={onSubmit}
-        className={clsx(
-          'font-mono text-[0.7rem] tracking-normal normal-case',
-          // A phone: a bar under the nav, while open.
-          open
-            ? 'absolute top-full right-0 left-0 mt-2 rounded bg-page-nav-bg px-3 py-2 backdrop-blur'
-            : 'hidden',
-          // Wider screens: always in the nav's row.
-          'sm:static sm:mt-0 sm:block sm:w-32 sm:rounded-none sm:bg-transparent sm:p-0 sm:backdrop-blur-none sm:focus-within:w-48',
-        )}
-      >
-        <label className="flex items-center gap-2 border-b border-page-line">
-          <SearchIcon className="h-3.5 w-3.5 shrink-0 text-page-muted" />
-          <input
-            ref={box}
-            type="search"
-            name="q"
-            aria-label="Search posts and projects"
-            defaultValue={urlQuery}
-            maxLength={200}
-            placeholder="search"
-            onChange={event => {
-              const { value } = event.currentTarget
-              clearTimeout(pause.current)
-              pause.current = setTimeout(() => search(value), PAUSE_MS)
-            }}
-            onBlur={event => {
-              if (event.currentTarget.value === '') setOpened(false)
-            }}
-            // @tailwindcss/forms gives a search input a border, padding and its own type size;
-            // this box takes the look of the text around it.
-            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[length:inherit] leading-[inherit] text-page-strong placeholder:text-page-faint focus:ring-0 focus:outline-none"
-          />
-        </label>
-      </form>
-      <button
-        type="button"
-        aria-label="Search"
-        aria-controls={boxId}
-        aria-expanded={open}
-        onClick={openBox}
-        className="text-page-muted hover:text-page-accent sm:hidden"
+    <form
+      method="get"
+      action={timelineView(location.pathname) === undefined ? '/' : location.pathname}
+      role="search"
+      onSubmit={onSubmit}
+      className="flex items-center font-mono text-[0.7rem] tracking-normal normal-case"
+    >
+      <label
+        htmlFor={inputId}
+        // A press on the magnifier of an open, empty box would blur it (closing it) and the
+        // click would focus it again (opening it): the box would jump. It keeps the focus.
+        onMouseDown={event => {
+          if (document.activeElement === box.current) event.preventDefault()
+        }}
+        className="cursor-pointer text-page-muted hover:text-page-accent"
       >
         <SearchIcon className="h-4 w-4" />
-      </button>
-    </>
+      </label>
+      <input
+        ref={box}
+        id={inputId}
+        type="search"
+        name="q"
+        aria-label="Search posts and projects"
+        defaultValue={urlQuery}
+        maxLength={200}
+        placeholder="search"
+        onChange={event => {
+          const { value } = event.currentTarget
+          clearTimeout(pause.current)
+          pause.current = setTimeout(() => search(value), PAUSE_MS)
+        }}
+        className={clsx(
+          // @tailwindcss/forms gives a search input a border, padding and its own type size;
+          // this box takes the look of the text around it. At rest it has no width.
+          'w-0 min-w-0 border-0 border-b border-transparent bg-transparent p-0 text-[length:inherit] leading-[inherit] text-page-strong transition-[width,margin] duration-150 placeholder:text-page-faint focus:ring-0 focus:outline-none',
+          // A phone: a bar under the nav.
+          'max-sm:in-use:absolute max-sm:in-use:inset-x-0 max-sm:in-use:top-full max-sm:in-use:mt-2 max-sm:in-use:w-auto max-sm:in-use:rounded max-sm:in-use:bg-page-nav-bg max-sm:in-use:px-3 max-sm:in-use:py-2 max-sm:in-use:backdrop-blur',
+          // Wider screens: it widens in the nav's row.
+          'sm:in-use:ml-2 sm:in-use:w-40 sm:in-use:border-page-line',
+        )}
+      />
+    </form>
   )
 }
 

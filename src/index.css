@@ -6,6 +6,9 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* A text box that is in use: focused, or holding text. Needs a placeholder to read the second. */
+@custom-variant in-use (&:is(:focus, :not(:placeholder-shown)));
+
 @theme {
   /* The fixed site nav's bottom edge plus a gap: sticky things sit at top-nav to stay clear of it. */
   --spacing-nav: 3.5rem;

@@ -7,8 +7,12 @@ with `?tag=`. The old `/search?q=` answers 301 to `/?q=`.
 The nav's search box (`src/components/NavSearch.tsx`) writes `?q=` 250 ms after typing
 pauses. On a timeline view it keeps the view and its tags; on any other page it opens
 Home. The first query of a search adds a history entry and later ones replace it, so Back
-leaves the search in one step. On a phone a magnifier opens the box under the nav. The
-box is a GET form, so Enter works before the page hydrates.
+leaves the search in one step.
+
+At rest the box is a magnifier. The input opens while it is focused or holds a query:
+inline on wider screens, as a bar under the nav on a phone. CSS decides this (the
+`in-use` variant in `src/index.css`), and the magnifier is the input's label, so it opens
+the box before the page hydrates. The box is a GET form, so Enter then searches.
 
 ## Where the index lives
 
