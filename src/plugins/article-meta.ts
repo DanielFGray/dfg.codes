@@ -57,7 +57,7 @@ export function readArticleMeta(file: string, raw: string): ArticleMeta {
   }
 }
 
-function splitFrontmatter(raw: string): { data: unknown; body: string } {
+export function splitFrontmatter(raw: string): { data: unknown; body: string } {
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/)
   if (!match) return { data: {}, body: raw }
   return { data: parseYaml(match[1]), body: raw.slice(match[0].length) }

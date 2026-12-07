@@ -35,6 +35,7 @@ import { HealthLive, HealthUntraced } from './health.js'
 import { InProcessApi } from './inProcessApi.js'
 import { CrossOriginHeadersLive, DiscussionApiLive } from './routes.js'
 import { OtlpLive } from './tracing.js'
+import { SearchIndexLive } from './search/searchIndex.js'
 
 /** The server build could not be loaded, or the request handler it wraps failed. */
 export class ServerError extends Schema.TaggedError<
@@ -92,7 +93,12 @@ export const runSite = <E>(
     Layer.provide(CrossOriginHeadersLive),
   )
 
-  const site = HttpRouter.serve(Layer.mergeAll(app, HealthLive)).pipe(
+  // One build of the services serves the site and fills the search index, so the index and
+  // the Projects page share one project cache.
+  const site = Layer.mergeAll(
+    HttpRouter.serve(Layer.mergeAll(app, HealthLive)),
+    SearchIndexLive,
+  ).pipe(
     Layer.provide(frontend),
     Layer.provide(InProcessApi.layer),
     Layer.provide(DiscussionServicesLive),

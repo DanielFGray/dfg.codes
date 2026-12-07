@@ -13,10 +13,8 @@ export const meta = (_args: Route.MetaArgs) =>
   })
 
 export const loader = async ({ context }: Route.LoaderArgs) => {
-  const [projects, activity] = await Promise.all([
-    loadProjects(),
-    loadPostActivity(context.get(discussionApi)),
-  ])
+  const api = context.get(discussionApi)
+  const [projects, activity] = await Promise.all([loadProjects(api), loadPostActivity(api)])
   return { articles: getArticles(), projects, activity }
 }
 

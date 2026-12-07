@@ -11,5 +11,6 @@ export default [
     route('projects', './routes/projects.tsx'),
     route('blog', './routes/blog.tsx'),
     route('blog/:slug', './routes/article.tsx'),
+    route('search', './routes/search.tsx'),
   ]),
 ] satisfies RouteConfig

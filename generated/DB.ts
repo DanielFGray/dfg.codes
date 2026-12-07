@@ -53,12 +53,26 @@ export interface HiddenLikes {
   votes: number;
 }
 
+export interface HiddenSearchWords {
+  word: string | null;
+}
+
 export interface HiddenSessions {
   cookie_id: string;
   expires_at: Timestamp;
   id: Generated<string>;
   secret_hash: string;
   user_id: string;
+}
+
+export interface Posts {
+  body: string;
+  description: string | null;
+  published_on: Timestamp;
+  search: Generated<string>;
+  slug: string;
+  tags: Generated<string[]>;
+  title: string;
 }
 
 export interface Profiles {
@@ -68,6 +82,13 @@ export interface Profiles {
   username: string;
 }
 
+export interface Projects {
+  category: string;
+  description: string | null;
+  name: string;
+  search: Generated<string>;
+}
+
 export interface DB {
   "auth.oauth_accounts": AuthOauthAccounts;
   "auth.users": AuthUsers;
@@ -75,6 +96,9 @@ export interface DB {
   "graphile_migrate.current": GraphileMigrateCurrent;
   "graphile_migrate.migrations": GraphileMigrateMigrations;
   "hidden.likes": HiddenLikes;
+  "hidden.search_words": HiddenSearchWords;
   "hidden.sessions": HiddenSessions;
+  posts: Posts;
   profiles: Profiles;
+  projects: Projects;
 }

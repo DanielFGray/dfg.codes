@@ -1,0 +1,46 @@
+# Search
+
+`/search?q=` lists the posts and projects that match a query, as the year-grouped
+timeline list. The nav holds a search box on wider screens and a link to `/search` on a
+phone. Both are plain GET forms, so they work before the page hydrates.
+
+## Where the index lives
+
+Postgres holds the index: `public.posts` and `public.projects`, each with a stored
+`search` vector. The server is the only writer, through owner-only functions on
+`OwnerPool`:
+
+| Rows | Written by | When |
+|---|---|---|
+| posts | `hidden.replace_posts` (`server/search/searchIndex.ts`) | each time the server starts, from `src/content/*.mdx` |
+| projects | `hidden.replace_projects` (`server/projects/cache.ts`) | each time the project cache fetches GitHub (every 30 minutes) |
+
+Each call replaces every row of its table in one transaction, so a deleted post or a
+delisted project leaves the index. Re-running the current migration in development
+recreates the tables empty; restart `bun run dev` to fill them.
+
+A post's indexed body is its MDX after the frontmatter, plus the text of each file it
+imports with `?raw`, since the page shows that text.
+
+The visitor reads only through `public.search(query)`, which returns `(kind, key)` rows:
+post slugs and project names. The page loader filters its post and project lists by them.
+
+## The matching rule
+
+`public.search` in the migration states it; `server/test/search.api.test.ts` holds it as
+a table of cases.
+
+- Punctuation separates words, in documents and queries alike, so `prototype` finds
+  `Array.prototype.reduce`.
+- Every word of the query must match. A word matches by its English stem, so `tests`
+  finds `testing`.
+- The last word also matches as a prefix, since it may be half typed.
+- A word of four or more letters that no document contains matches its closest indexed
+  words (`public.search_corrections`): trigram-similar, within two letters of its length,
+  the most similar only. So `postrges` finds `postgres`.
+- Stop words are dropped. A query of stop words alone matches nothing.
+
+The corrections read `hidden.search_words`, a materialized view of every indexed word.
+A materialized view ignores row-level security, so it stays out of the visitor's reach,
+and `search_corrections` reads it as the owner and returns only the corrections for one
+word.

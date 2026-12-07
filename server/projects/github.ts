@@ -1,7 +1,8 @@
 import { Config, Context, Effect, Layer, Option, Redacted, Schema } from 'effect'
-import { FetchHttpClient, HttpClient, HttpClientRequest } from 'effect/http'
+import { HttpClientRequest } from 'effect/http'
 
 import { RepoInfo, type RepoInfo as RepoInfoType } from '../../src/services/projects.js'
+import { GitHubHttpClient } from '../discussion/auth.js'
 
 /** GitHub could not answer the projects list. The cache retries after 30 seconds. */
 export class GitHubError extends Schema.TaggedError<
@@ -93,7 +94,7 @@ export class GitHub extends Context.Service<
 >()('dfg.codes/github', {
   make: Effect.gen(function* () {
     const token = yield* Config.Redacted('GITHUB_TOKEN').pipe(Config.option)
-    const http = yield* HttpClient.HttpClient
+    const http = yield* GitHubHttpClient
 
     const fetchRepos = Effect.gen(function* () {
       const response = yield* http
@@ -158,5 +159,5 @@ export class GitHub extends Context.Service<
     return { fetchRepos, fetchReposGraphql }
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(FetchHttpClient.layer))
+  static readonly layer = Layer.effect(this, this.make)
 }

@@ -24,8 +24,9 @@ import { TestDatabase } from './apiHarness.js'
  * readers can touch, so review it as a security change (check C3).
  */
 const visitorSurface = [
-  // The host creates both extensions in `public`.
+  // The host creates the extensions in `public`.
   'extension citext in public',
+  'extension pg_trgm in public',
   'extension pgcrypto in public',
   'function auth.current_session_id()',
   'function auth.uid()',
@@ -35,6 +36,10 @@ const visitorSurface = [
   'function public.get_likes(text)',
   'function public.like_post(text,integer)',
   'function public.request_ip_address()',
+  'function public.search(text)',
+  'function public.search_corrections(text)',
+  'function public.search_text(text)',
+  'function public.search_vector(text[])',
   'function public.soft_delete_comment()',
   'function public.threaded_comments(text)',
   'function public.top_posts()',
@@ -42,7 +47,9 @@ const visitorSurface = [
   'schema public',
   'sequence public.comments_comment_id_seq SELECT,USAGE',
   'table public.comments DELETE,INSERT,SELECT,UPDATE',
+  'table public.posts SELECT',
   'table public.profiles DELETE,INSERT,SELECT,UPDATE',
+  'table public.projects SELECT',
 ]
 
 layer(TestDatabase)('database security', it => {

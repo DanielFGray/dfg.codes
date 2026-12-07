@@ -12,7 +12,8 @@ import type { DB } from '../generated/DB.js'
  * The site's database layer, built once per process. `ApiPool` logs in as the API login
  * (`AUTH_DATABASE_URL`); request code runs on it through `Visitor.run`, as the visitor role,
  * so row-level security applies. `OwnerPool` logs in as the migration login (`DATABASE_URL`),
- * which acts as the owner; only signing in and sessions use it, through `ownerQuery`.
+ * which acts as the owner; signing in, sessions and the search index's writers use it, through
+ * `ownerQuery`.
  *
  * Building `Visitor` checks the role contract. The schema comes from graphile-migrate, not
  * stompbox delivery, so `Features` is empty and the version check has nothing to compare.

@@ -1,7 +1,7 @@
 {
   "apiVersion": "roamancer/v2",
   "name": "dfg-codes",
-  "postgres": [{ "database": "dfg_codes", "extensions": ["citext", "pgcrypto"] }],
+  "postgres": [{ "database": "dfg_codes", "extensions": ["citext", "pgcrypto", "pg_trgm"] }],
   "services": [
     {
       "name": "dfg-codes",

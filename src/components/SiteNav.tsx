@@ -3,6 +3,7 @@ import { clsx } from 'clsx'
 import { isArticlePath } from '#~/lib/article-paths.js'
 import { isCurrent, sitePages } from '#~/lib/site-pages.js'
 import { toggleThemeWithWipe, useRouteMotion } from './page-motion.js'
+import { SearchForm, SearchIcon } from './SearchForm.js'
 import { MoonIcon, SunIcon } from './SocialIcons.js'
 
 /**
@@ -35,8 +36,28 @@ export function SiteNav() {
           </Link>
         )
       })}
+      {pathname !== '/search' && <NavSearch />}
       <ThemeToggle />
     </nav>
+  )
+}
+
+/**
+ * A box on wider screens; on a phone, where the nav has no room for one, a link to the
+ * search page. The search page has its own box, so the nav leaves this out there.
+ */
+function NavSearch() {
+  return (
+    <>
+      <SearchForm className="hidden w-28 border-b border-page-line font-mono text-[0.7rem] tracking-normal normal-case focus-within:w-44 sm:block" />
+      <Link
+        to="/search"
+        aria-label="Search"
+        className="text-page-muted hover:text-page-accent sm:hidden"
+      >
+        <SearchIcon className="h-4 w-4" />
+      </Link>
+    </>
   )
 }
 

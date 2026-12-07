@@ -18,7 +18,7 @@ pools:
 | Pool | Login | Used for |
 |---|---|---|
 | `ApiPool` (stompbox) | the API login (`AUTH_DATABASE_URL`) | every request query, in a transaction switched to the visitor role, so row-level security applies |
-| `OwnerPool` (stompbox) | the migration login (`DATABASE_URL`), the owner | signing in and sessions only: it writes `hidden.sessions`, which the visitor cannot reach |
+| `OwnerPool` (stompbox) | the migration login (`DATABASE_URL`), the owner | signing in and sessions (it writes `hidden.sessions`, which the visitor cannot reach), and replacing the search index (docs/design/search.md) |
 
 The layer also builds stompbox's `Visitor`, which checks the database roles at startup and
 fails the server if they break stompbox's role contract. Each `/api` handler that queries runs in

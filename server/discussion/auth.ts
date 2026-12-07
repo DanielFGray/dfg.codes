@@ -102,8 +102,8 @@ export class GitHubConfiguration extends Context.Service<
 }
 
 /**
- * The HTTP client that reaches GitHub for the OAuth code exchange and the user lookup. The
- * site provides `fetch`; a test provides a stand-in for GitHub.
+ * The HTTP client that reaches GitHub: the OAuth code exchange, the user lookup and the
+ * project list. The site provides `fetch`; a test provides a stand-in for GitHub.
  */
 export class GitHubHttpClient extends Context.Service<GitHubHttpClient, HttpClient.HttpClient>()(
   'dfg.codes/auth/GitHubHttpClient',

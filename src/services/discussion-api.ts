@@ -30,6 +30,8 @@ import {
   OAuthFailed,
   ParentCommentNotFound,
 } from './discussion-errors.js'
+import { ProjectList } from './projects.js'
+import { SearchMatches, SearchUrlParams } from './search.js'
 
 export class DiscussionSessionResponse extends Schema.Class<
   DiscussionSessionResponse,
@@ -113,6 +115,9 @@ export const DiscussionGroup = HttpApiGroup.make('discussion', { topLevel: true 
   .add(HttpApiEndpoint.get('getLikes', '/likes', { query: SlugUrlParams, success: Likes }))
   .add(HttpApiEndpoint.post('sendLike', '/likes', { payload: SendLikeInput, success: Likes }))
   .add(HttpApiEndpoint.post('signOut', '/auth/signout', { success: DiscussionSuccess }))
+  .add(HttpApiEndpoint.get('search', '/search', { query: SearchUrlParams, success: SearchMatches }))
+  // Null when GitHub could not answer, so a page can say so instead of failing.
+  .add(HttpApiEndpoint.get('getProjects', '/projects', { success: Schema.NullOr(ProjectList) }))
   .middleware(DiscussionRequestContextMiddleware)
   .middleware(FailureBoundary)
   .prefix('/api')

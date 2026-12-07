@@ -1,5 +1,6 @@
 import { categories } from '#~/data/projects.js'
 import { personMeta } from '#~/lib/person-meta.js'
+import { discussionApi } from '#~/lib/discussion.server.js'
 import { loadProjects } from '#~/lib/projects.server.js'
 import { railLabel } from '#~/lib/site-pages.js'
 import type { ProjectEncoded } from '#~/services/projects.js'
@@ -14,7 +15,9 @@ export const meta = (_args: Route.MetaArgs) =>
     path: '/projects',
   })
 
-export const loader = async () => ({ projects: await loadProjects() })
+export const loader = async ({ context }: Route.LoaderArgs) => ({
+  projects: await loadProjects(context.get(discussionApi)),
+})
 
 const GITHUB_PROFILE = 'https://github.com/danielfgray'
 

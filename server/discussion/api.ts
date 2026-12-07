@@ -30,6 +30,8 @@ import {
 import { Auth } from '../services/auth.js'
 import { Comments } from '../services/comments.js'
 import { PostLikes } from '../services/postLikes.js'
+import { Search } from '../services/search.js'
+import { ProjectsCache } from '../projects/cache.js'
 
 const getRequestOrigin = (request: HttpServerRequest.HttpServerRequest) => {
   const host = request.headers['x-forwarded-host'] ?? request.headers.host ?? 'localhost'
@@ -187,6 +189,18 @@ const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, 'discussion', h
       asVisitor(Effect.flatMap(Effect.service(PostLikes), likes => likes.sendLike(payload))),
     )
 
+    .handle('search', ({ query }) =>
+      asVisitor(Effect.flatMap(Effect.service(Search), search => search.find(query.q))),
+    )
+
+    .handle('getProjects', () =>
+      Effect.flatMap(Effect.service(ProjectsCache), projects => projects.get).pipe(
+        Effect.catchTag('GitHubError', error =>
+          Effect.as(Effect.logWarning('project list unavailable', error), null),
+        ),
+      ),
+    )
+
     .handle('signOut', () =>
       Effect.flatMap(HttpServerRequest.HttpServerRequest, request =>
         Effect.service(Auth).pipe(
@@ -213,7 +227,13 @@ const DiscussionRoutesLive = HttpApiBuilder.group(DiscussionApi, 'discussion', h
  * the pools (`DatabaseLive`) and `GitHubConfiguration` under it, to the served router. One
  * build makes each layer once, so every service shares the same two pools.
  */
-export const DiscussionServicesLive = Layer.mergeAll(Auth.layer, Comments.layer, PostLikes.layer)
+export const DiscussionServicesLive = Layer.mergeAll(
+  Auth.layer,
+  Comments.layer,
+  PostLikes.layer,
+  ProjectsCache.layer,
+  Search.layer,
+)
 
 /** The discussion API. It requires `DiscussionServicesLive`: `serve` provides it. */
 export const ApiLive = HttpApiBuilder.layer(DiscussionApi).pipe(
