@@ -7,7 +7,7 @@ import type { ArticleMeta } from '#~/lib/articles.js'
 import { ArticleLink } from '#~/components/ArticleLink.js'
 import { ProjectName } from '#~/components/ProjectName.js'
 import { useRouteMotion } from '#~/components/page-motion.js'
-import { formatFull, formatMonthDay, yearOf } from './dates.js'
+import { formatFull, formatMonthDay, yearOf, yearSpan } from './dates.js'
 import { LatestComment, PostCounts, type PostActivity } from './discussion.js'
 import { timelineYears, type Entry } from './entries.js'
 
@@ -32,7 +32,7 @@ export function Timeline({
   const counts = [
     count(entries.filter(e => e.kind === 'post').length, 'post'),
     count(entries.filter(e => e.kind === 'project').length, 'project'),
-    years.length > 0 ? `${Math.min(...years)}–${Math.max(...years)}` : null,
+    yearSpan(years),
     ...notes,
   ].filter(Boolean)
 
