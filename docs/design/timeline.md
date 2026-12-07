@@ -37,3 +37,6 @@ views show slides to its new place, and the others fade in or out. Identity
 holds because the layout stays mounted across the three addresses and the
 rows keep their keys. The layout's `shouldRevalidate` skips the loader for
 these moves, so the transition starts without a server round trip.
+
+A nav move between a timeline view and any other page (About) runs the fade
+moment instead: the whole page fades out and in over 150 ms.

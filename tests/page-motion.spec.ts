@@ -140,14 +140,17 @@ test('a timeline post opens its article with the title morph', async ({ page }) 
   expect(open?.animations).toContain('::view-transition-group(article-title)')
 })
 
-test('a nav link between two pages starts no transition', async ({ page }) => {
+test('a nav link to a page outside the timeline fades the page', async ({ page }) => {
   await page.goto('/blog')
   const about = page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'About' })
   await waitForHydration(about)
   await about.click()
   await page.waitForURL(/\/about$/)
   await expect(page.getByRole('heading', { level: 1, name: 'About' })).toBeVisible()
-  expect(await finishedTransitions(page, 0)).toEqual([])
+  const [fade] = await finishedTransitions(page, 1)
+  expect(fade?.moment).toBe('fade')
+  expect(fade?.animations).toContain('::view-transition-old(root)')
+  expect(fade?.animations).not.toContain('::view-transition-group(match-element)')
 })
 
 test('a nav link between two timeline views slides the rows they share', async ({ page }) => {
@@ -176,7 +179,7 @@ test('Back from a page to a filtered blog does not run the rows moment', async (
   await waitForHydration(about)
   await about.click()
   await page.waitForURL(/\/about$/)
-  expect(await finishedTransitions(page, 0)).toEqual([])
+  expect((await finishedTransitions(page, 1))[0]?.moment).toBe('fade')
 
   await page.goBack()
   await page.waitForURL(/\/blog\?tag=vim$/)

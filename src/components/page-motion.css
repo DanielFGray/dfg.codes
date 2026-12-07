@@ -38,7 +38,8 @@
  * The nav holds still in every route moment. Named, it paints above the moving rows,
  * which would otherwise cover it: the rows' groups sit above the whole page.
  */
-html:is([data-moment='open'], [data-moment='return'], [data-moment='rows']) .page-motion-nav {
+html:is([data-moment='open'], [data-moment='return'], [data-moment='rows'], [data-moment='fade'])
+  .page-motion-nav {
   view-transition-name: site-nav;
 }
 ::view-transition-old(site-nav) {
@@ -114,6 +115,16 @@ html[data-moment='rows'] {
   &::view-transition-new(.timeline-row) {
     animation-duration: 300ms;
     animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+/* fade: a quick crossfade of the whole page. */
+html[data-moment='fade'] {
+  &::view-transition-old(root) {
+    animation: page-fade-out 150ms ease both;
+  }
+  &::view-transition-new(root) {
+    animation: page-fade-in 150ms ease both;
   }
 }
 

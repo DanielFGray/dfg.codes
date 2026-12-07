@@ -7,6 +7,8 @@
  *            page lists the article, and the page crossfades
  *   rows   - a change of timeline view (Home, Blog, Projects) or of its tag filter: rows
  *            and year blocks that stay slide, the others fade
+ *   fade   - any other move between two pages through the nav (About to or from a
+ *            timeline view): the old page fades out and the new one fades in
  *   theme  - the theme toggle: the new theme wipes down from the top
  *
  * Route moments are React Router `viewTransition` navigations; the theme moment starts its
@@ -24,7 +26,7 @@ import { timelineView } from '#~/lib/site-pages.js'
 import { toggleDarkMode } from '#~/lib/theme.js'
 import './page-motion.css'
 
-export type Moment = 'open' | 'return' | 'rows' | 'theme'
+export type Moment = 'open' | 'return' | 'rows' | 'fade' | 'theme'
 
 /** The shared name of the article title in the open and return moments. */
 export const ARTICLE_TITLE = 'article-title'
@@ -112,7 +114,7 @@ function momentOf(
     const withinTimeline =
       timelineView(previousLocation.pathname) !== undefined &&
       timelineView(nextLocation.pathname) !== undefined
-    return withinTimeline ? 'rows' : null
+    return withinTimeline ? 'rows' : 'fade'
   }
   return isArticlePath(pathname) ? 'return' : 'open'
 }
