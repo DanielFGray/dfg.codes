@@ -90,8 +90,7 @@ export const GitHubForge = Layer.effect(
             new Project({
               name: repo.name,
               description: repo.description,
-              // GitHub keeps an emptied homepage as an empty string.
-              liveUrl: repo.homepage || null,
+              liveUrl: liveUrlOf(repo.homepage),
               repoUrl: repo.html_url,
               tags: repo.topics,
               createdAt: repo.created_at,
@@ -113,6 +112,20 @@ export const GitHubForge = Layer.effect(
     return { projects, verifyWebhook }
   }),
 ).pipe(Layer.provide(Mac.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto))))
+
+/**
+ * A repository's homepage as a link, or null. GitHub keeps the field as the owner typed it:
+ * empty once cleared, and sometimes with no scheme (`example.vercel.app`), which a page would
+ * resolve as a path on this site. GitHub's own page links such a value with https, and so
+ * does this. Only an http or https address becomes a link.
+ */
+const liveUrlOf = (homepage: string | null): string | null => {
+  const typed = homepage?.trim() ?? ''
+  if (typed === '') return null
+  const address = /^[a-z][a-z\d+.-]*:/iu.test(typed) ? typed : `https://${typed}`
+  const url = URL.parse(address)
+  return url !== null && (url.protocol === 'https:' || url.protocol === 'http:') ? url.href : null
+}
 
 /** GitHub signs a delivery's body with HMAC-SHA256 and sends `sha256=<hex>` in this header. */
 const SignatureHeader = 'x-hub-signature-256'
