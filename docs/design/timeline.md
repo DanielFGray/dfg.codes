@@ -27,10 +27,10 @@ selected tag.
 
 Posts and projects share one set of tags. A post's tags come from its
 frontmatter; a project's are its GitHub topics, and nothing else supplies
-them. A tag matches a row of either kind by its exact name, so `?tag=postgres`
-lists the posts and the projects that carry `postgres`. A project tagged
-`postgresql` instead matches only `?tag=postgresql`: fix such a mismatch by
-editing the topics on GitHub.
+them. A tag matches a row of either kind by its exact name, so
+`?tag=postgresql` lists the posts and the projects that carry `postgresql`.
+Tags use a technology's full name, as GitHub topics do (`postgresql`,
+`effect-ts`); a post tag spelled otherwise misses the projects.
 
 Every view draws the tag filter, offering the tags of the kinds it lists:
 Blog the post tags, Projects the project tags, Home both. A tag link in a row

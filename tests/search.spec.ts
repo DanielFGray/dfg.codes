@@ -22,11 +22,11 @@ async function openBox(page: Page) {
 test.describe('search', () => {
   test('typing in the nav box filters the view without pressing Enter', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/blog?tag=postgres')
+    await page.goto('/blog?tag=postgresql')
     await openBox(page)
 
     await box(page).pressSequentially('postgr')
-    await expect(page).toHaveURL(/\/blog\?tag=postgres&q=postgr$/)
+    await expect(page).toHaveURL(/\/blog\?tag=postgresql&q=postgr$/)
     await expect(rows(page).getByRole('link', { name: postTitle })).toBeVisible()
     await expect(page.getByText('matching “postgr”')).toBeVisible()
 
@@ -34,7 +34,7 @@ test.describe('search', () => {
     await box(page).pressSequentially('es')
     await expect(page).toHaveURL(/q=postgres$/)
     await page.goBack()
-    await expect(page).toHaveURL(/\/blog\?tag=postgres$/)
+    await expect(page).toHaveURL(/\/blog\?tag=postgresql$/)
     await expect(box(page)).toHaveValue('')
 
     // An empty box closes when it loses focus; one holding a query stays open.

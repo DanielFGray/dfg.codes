@@ -40,7 +40,7 @@ const fixturePosts = [
   post(
     'postgres-auth',
     'Authentication with Postgres',
-    ['postgres', 'sql'],
+    ['postgresql', 'sql'],
     'Row level security. We were testing Array.prototype.reduceRight in ./App.module.css',
   ),
   post('vim-guide', 'A Vim guide', ['vim'], 'the editor'),
