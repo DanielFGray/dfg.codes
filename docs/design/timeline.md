@@ -54,6 +54,13 @@ filters the view on screen. `shownEntries`
 (`src/components/timeline/entries.ts`) holds the rules, and
 `src/lib/tag-filter.ts` the tag matching.
 
+Home offers every tag, so its filter folds behind one line, `filter by tag`,
+a native disclosure that opens the tags in place (`collapsible` in
+`TagFilter`). It starts open only when the address selects a tag, and it
+opens when a tag gets selected, as from a row's tag link. The visitor can
+close it again, and closed it names the selected tags. Removing the last tag
+leaves it open. Blog and Projects show their tags open.
+
 The count line counts what the view shows, so it changes with the view and the
 filters, and names the query.
 

@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { ToggleButton, ToggleButtonGroup, type Key } from 'react-aria-components'
 import { clsx } from 'clsx'
@@ -15,15 +15,20 @@ import { useRouteMotion } from './page-motion.js'
  * a view transition, and while one runs the browser sends the pressed element a
  * pointerleave and then a pointerenter. React Aria starts a press again on that enter, so
  * a control that acts on press start (a TagGroup tag) toggles twice and undoes the change.
+ *
+ * `collapsible` (Home, which offers every tag) folds the tags behind one line that opens
+ * them in place; see `CollapsibleFilter`.
  */
 export function TagFilter({
   allTags,
   selectedTags,
   intersectingTags,
+  collapsible,
 }: {
   allTags: readonly string[]
   selectedTags: readonly string[]
   intersectingTags: readonly string[]
+  collapsible: boolean
 }) {
   const navigate = useNavigate()
   const location = useLocation()
@@ -48,17 +53,23 @@ export function TagFilter({
   const isDimmed = (tag: string) =>
     selectedTags.length > 0 && intersectingTags.length > 0 && !intersectingTags.includes(tag)
 
-  return (
+  const group = (
     <ToggleButtonGroup
       selectionMode="multiple"
       selectedKeys={selectedTags}
       onSelectionChange={onSelectionChange}
-      aria-labelledby={labelId}
-      className="mb-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-xs"
+      aria-labelledby={collapsible ? undefined : labelId}
+      aria-label={collapsible ? 'filter by:' : undefined}
+      className={clsx(
+        'flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-xs',
+        collapsible ? 'mt-2' : 'mb-6',
+      )}
     >
-      <span id={labelId} className="text-page-faint">
-        filter by:{' '}
-      </span>
+      {!collapsible && (
+        <span id={labelId} className="text-page-faint">
+          filter by:{' '}
+        </span>
+      )}
       {allTags.map(tag => (
         <ToggleButton
           key={tag}
@@ -80,5 +91,54 @@ export function TagFilter({
         </ToggleButton>
       ))}
     </ToggleButtonGroup>
+  )
+
+  return collapsible ? (
+    <CollapsibleFilter selectedTags={selectedTags}>{group}</CollapsibleFilter>
+  ) : (
+    group
+  )
+}
+
+/**
+ * The tags behind one line, as a native disclosure, so it opens before hydration. It
+ * starts open only with a tag selected, and opens when a tag gets selected (a row's tag
+ * link, while this stays mounted); the visitor can close it again. Closed, the line names
+ * the selected tags. Removing the last tag leaves it open under the visitor's pointer.
+ */
+function CollapsibleFilter({
+  selectedTags,
+  children,
+}: {
+  selectedTags: readonly string[]
+  children: ReactNode
+}) {
+  const picked = selectedTags.length > 0
+  const [open, setOpen] = useState(picked)
+  const [wasPicked, setWasPicked] = useState(picked)
+  if (picked !== wasPicked) {
+    setWasPicked(picked)
+    if (picked) setOpen(true)
+  }
+  return (
+    <details
+      open={open}
+      onToggle={event => setOpen(event.currentTarget.open)}
+      className="group mb-6 font-mono text-xs"
+    >
+      <summary className="w-fit cursor-pointer list-none text-page-faint hover:text-page-accent [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="inline-block w-3">
+          <span className="group-open:hidden">+</span>
+          <span className="hidden group-open:inline">−</span>
+        </span>
+        filter by tag
+        {picked && (
+          <span className="text-page-muted group-open:hidden">
+            : {selectedTags.map(tag => `#${tag}`).join(' ')}
+          </span>
+        )}
+      </summary>
+      {children}
+    </details>
   )
 }
