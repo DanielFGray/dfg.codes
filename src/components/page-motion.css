@@ -193,3 +193,24 @@ html[data-moment='theme'] {
     animation: none !important;
   }
 }
+
+/*
+ * A timeline run (Home's folded projects) opens and closes by height. The browser animates
+ * a native disclosure's content to its auto height only where it supports
+ * ::details-content; elsewhere the run opens at once.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .timeline-run {
+    interpolate-size: allow-keywords;
+  }
+  .timeline-run::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 250ms var(--ease-out-quint),
+      content-visibility 250ms allow-discrete;
+  }
+  .timeline-run[open]::details-content {
+    block-size: auto;
+  }
+}

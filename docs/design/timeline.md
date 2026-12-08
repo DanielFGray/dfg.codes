@@ -22,6 +22,19 @@ server's project cache, which a webhook refreshes (docs/design/projects.md). The
 site keeps no list of its own: to take a project off the site, archive its
 repository. A repository's homepage is its live link.
 
+## Home folds projects
+
+Home reads posts first. Within a year, each run of projects with no post
+between them is one row: the run's days, its count, and its first four names
+(`foldProjectRuns` and `runNames` in `src/components/timeline/entries.ts`).
+The row is a native disclosure, so it opens in place before hydration, and it
+starts closed on every visit. A run keys on the post above it, so a project the
+server pushes into a run keeps an open run open.
+
+Home folds only with no search and no tag filter: those show the rows the
+visitor asked for. Projects lists every project, and the count line and the
+year counts count every project either way.
+
 ## Filters
 
 `?q=` (search, docs/design/search.md) and `?tag=` work on every view, and

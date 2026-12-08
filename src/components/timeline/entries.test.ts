@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectEncoded } from '#~/services/projects.js'
 import type { ArticleMeta } from '#~/lib/articles.js'
-import { shownEntries, timelineYears, type Entry } from './entries.js'
+import {
+  foldProjectRuns,
+  runNames,
+  shownEntries,
+  timelineYears,
+  type Entry,
+  type ProjectEntry,
+} from './entries.js'
 
 const project = (fields: Partial<ProjectEncoded>): ProjectEncoded => ({
   name: 'tool',
@@ -78,5 +85,63 @@ describe('shownEntries', () => {
     expect(tags('posts')).toEqual(['sql', 'vim'])
     expect(tags('projects')).toEqual(['cli', 'sql'])
     expect(tags('all', ['cli'])).toEqual(['cli', 'sql', 'vim'])
+  })
+})
+
+const tool = (name: string, date: string): ProjectEntry => ({
+  kind: 'project',
+  date,
+  project: project({ name, createdAt: date }),
+})
+const run = (key: string, ...projects: ProjectEntry[]) => ({ kind: 'run', key, projects })
+
+const names = (count: number) =>
+  runNames({
+    kind: 'run',
+    key: 'run',
+    projects: [
+      tool('p1', '2020-01-01'),
+      ...Array.from({ length: count - 1 }, (_, i) => tool(`p${i + 2}`, '2020-01-01')),
+    ],
+  })
+
+describe('foldProjectRuns', () => {
+  it('folds each run of projects between posts into one row, a run of one too', () => {
+    expect(
+      foldProjectRuns(2020, [
+        tool('newest', '2020-12-01'),
+        tool('newer', '2020-11-01'),
+        post('2020-10-01'),
+        tool('lone', '2020-09-01'),
+        post('2020-08-01'),
+        post('2020-07-01'),
+        tool('oldest', '2020-06-01'),
+      ]),
+    ).toEqual([
+      run('run:2020:top', tool('newest', '2020-12-01'), tool('newer', '2020-11-01')),
+      post('2020-10-01'),
+      run('run:2020:after:2020-10-01', tool('lone', '2020-09-01')),
+      post('2020-08-01'),
+      post('2020-07-01'),
+      run('run:2020:after:2020-07-01', tool('oldest', '2020-06-01')),
+    ])
+  })
+
+  it('keeps a run its key when a project joins it', () => {
+    const before = foldProjectRuns(2020, [post('2020-10-01'), tool('a', '2020-05-01')])
+    const after = foldProjectRuns(2020, [
+      post('2020-10-01'),
+      tool('joined', '2020-06-01'),
+      tool('a', '2020-05-01'),
+    ])
+    expect(after.map(row => row.kind === 'run' && row.key)).toEqual(
+      before.map(row => row.kind === 'run' && row.key),
+    )
+  })
+
+  it('names the first four projects, then how many more', () => {
+    expect(names(1)).toBe('p1')
+    expect(names(4)).toBe('p1, p2, p3, p4')
+    expect(names(11)).toBe('p1, p2, p3, p4 and 7 more')
   })
 })

@@ -21,3 +21,10 @@ export function yearSpan(years: readonly number[]): string | null {
   const last = Math.max(...years)
   return first === last ? String(first) : `${first}–${last}`
 }
+
+/** "Apr 2 – Nov 9" from the oldest to the newest date, or one date when both fall on it. */
+export function formatDayRange(oldest: string, newest: string): string {
+  const from = formatMonthDay(oldest)
+  const to = formatMonthDay(newest)
+  return from === to ? to : `${from} – ${to}`
+}

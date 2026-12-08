@@ -7,9 +7,16 @@ import type { ArticleMeta } from '#~/lib/articles.js'
 import { ArticleLink } from '#~/components/ArticleLink.js'
 import { ProjectName } from '#~/components/ProjectName.js'
 import { useRouteMotion } from '#~/components/page-motion.js'
-import { formatFull, formatMonthDay, yearOf, yearSpan } from './dates.js'
+import { formatDayRange, formatFull, formatMonthDay, yearOf, yearSpan } from './dates.js'
 import { LatestComment, PostCounts, type PostActivity } from './discussion.js'
-import { timelineYears, type Entry } from './entries.js'
+import {
+  foldProjectRuns,
+  runNames,
+  timelineYears,
+  type Entry,
+  type ProjectEntry,
+  type ProjectRun,
+} from './entries.js'
 
 /** A timeline view: the header, a count of what it shows, its filter, then the rows. */
 export function Timeline({
@@ -18,8 +25,11 @@ export function Timeline({
   notes = [],
   filter,
   empty,
+  foldProjects,
 }: {
   entries: readonly Entry[]
+  /** Fold each run of projects between posts into one row a visitor opens (Home). */
+  foldProjects: boolean
   /** Ranked by the API; null when it could not answer, and the rows show none. */
   activity: readonly PostActivity[] | null
   /** Appended to the count line, such as the query or why something is missing. */
@@ -51,7 +61,7 @@ export function Timeline({
       {entries.length === 0 ? (
         <p className="py-4 font-mono text-xs text-page-faint">{empty}</p>
       ) : (
-        <TimelineList entries={entries} activity={activity} />
+        <TimelineList entries={entries} activity={activity} foldProjects={foldProjects} />
       )}
     </div>
   )
@@ -68,15 +78,23 @@ const count = (n: number, noun: string) => (n === 0 ? null : `${n} ${noun}${n ==
 function TimelineList({
   entries,
   activity: ranked,
+  foldProjects,
 }: {
   entries: readonly Entry[]
   activity: readonly PostActivity[] | null
+  foldProjects: boolean
 }) {
   const activity = new Map(ranked?.map(post => [post.slug, post]))
   return (
     <div id="timeline" className="mt-2">
       {timelineYears(entries).map(({ year, entries }) => (
-        <YearSection key={year} year={year} entries={entries} activity={activity} />
+        <YearSection
+          key={year}
+          year={year}
+          entries={entries}
+          activity={activity}
+          foldProjects={foldProjects}
+        />
       ))}
     </div>
   )
@@ -86,11 +104,14 @@ function YearSection({
   year,
   entries,
   activity,
+  foldProjects,
 }: {
   year: number
   entries: readonly Entry[]
   activity: ReadonlyMap<string, PostActivity>
+  foldProjects: boolean
 }) {
+  const rows = foldProjects ? foldProjectRuns(year, entries) : entries
   return (
     <section
       aria-labelledby={`y${year}-title`}
@@ -109,23 +130,67 @@ function YearSection({
         </p>
       </div>
       <ol className="pt-2 pb-4 md:pt-4">
-        {entries.map(entry =>
-          entry.kind === 'post' ? (
-            <Row key={`post:${entry.article.slug}`} date={entry.date}>
-              <PostRow article={entry.article} activity={activity.get(entry.article.slug)} />
+        {rows.map(row =>
+          row.kind === 'run' ? (
+            <RunRow key={row.key} run={row} />
+          ) : row.kind === 'post' ? (
+            <Row key={`post:${row.article.slug}`} date={row.date}>
+              <PostRow article={row.article} activity={activity.get(row.article.slug)} />
             </Row>
           ) : (
-            <Row key={`project:${entry.project.name}`} date={entry.date}>
-              <ProjectName project={entry.project} />
-              {entry.project.description && (
-                <span className="ml-2 text-xs text-page-faint">{entry.project.description}</span>
-              )}
-              {entry.project.tags.length > 0 && <TagLinks tags={entry.project.tags} />}
-            </Row>
+            <ProjectRow key={`project:${row.project.name}`} entry={row} />
           ),
         )}
       </ol>
     </section>
+  )
+}
+
+function ProjectRow({ entry: { date, project } }: { entry: ProjectEntry }) {
+  return (
+    <Row date={date}>
+      <ProjectName project={project} />
+      {project.description && (
+        <span className="ml-2 text-xs text-page-faint">{project.description}</span>
+      )}
+      {project.tags.length > 0 && <TagLinks tags={project.tags} />}
+    </Row>
+  )
+}
+
+/**
+ * A run of projects as one row: its days, its count and the first names. It opens in place
+ * as a native disclosure, which works before hydration, and the browser keeps it open
+ * while React re-renders the run, so a project the server pushes into it does not close it.
+ */
+function RunRow({ run }: { run: ProjectRun }) {
+  const [newest, ...older] = run.projects
+  const oldest = older.at(-1) ?? newest
+  return (
+    <li className="page-motion-row">
+      <details className="timeline-run group">
+        <summary className="group/summary grid cursor-pointer list-none grid-cols-[4.5rem_1fr] gap-x-3 py-1.5 [&::-webkit-details-marker]:hidden">
+          <span className="pt-0.5 font-mono text-xs text-page-faint">
+            {formatDayRange(oldest.date, newest.date)}
+          </span>
+          <span className="min-w-0 text-sm break-words">
+            <span className="text-page-muted group-hover/summary:text-page-accent">
+              <span aria-hidden className="inline-block w-3 font-mono">
+                <span className="group-open:hidden">+</span>
+                <span className="hidden group-open:inline">−</span>
+              </span>
+              {count(run.projects.length, 'project')}
+            </span>
+            <span className="block text-xs text-page-faint group-open:hidden">{runNames(run)}</span>
+          </span>
+        </summary>
+        <ol>
+          {run.projects.map(entry => (
+            <ProjectRow key={`project:${entry.project.name}`} entry={entry} />
+          ))}
+        </ol>
+      </details>
+    </li>
   )
 }
 

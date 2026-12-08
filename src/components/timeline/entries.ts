@@ -86,3 +86,54 @@ export function timelineYears(entries: readonly Entry[]): YearGroup[] {
       entries: group.toSorted((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
     }))
 }
+
+/** A project row. */
+export type ProjectEntry = Extract<Entry, { kind: 'project' }>
+
+/**
+ * A row as Home draws it: a post, or a run of projects with no post between them, which
+ * Home folds into one summary row.
+ */
+export type FoldedRow = Extract<Entry, { kind: 'post' }> | ProjectRun
+
+/**
+ * Projects with no post between them, newest first. `key` names the post above the run,
+ * or the top of the year, so a project that joins the run keeps the run's identity: React
+ * keeps the row, and an open run stays open.
+ */
+export type ProjectRun = {
+  kind: 'run'
+  key: string
+  projects: readonly [ProjectEntry, ...ProjectEntry[]]
+}
+
+/**
+ * A year's rows, newest first, with each run of projects folded into one row. Home lists
+ * posts first, and a visitor opens a run to see its projects. A run never crosses a year,
+ * since each year folds its own rows.
+ */
+export function foldProjectRuns(year: number, entries: readonly Entry[]): FoldedRow[] {
+  const rows: FoldedRow[] = []
+  for (const entry of entries) {
+    const last = rows.at(-1)
+    if (entry.kind === 'post') rows.push(entry)
+    else if (last?.kind === 'run')
+      rows[rows.length - 1] = { ...last, projects: [...last.projects, entry] }
+    else {
+      const above = last === undefined ? 'top' : `after:${last.article.slug}`
+      rows.push({ kind: 'run', key: `run:${year}:${above}`, projects: [entry] })
+    }
+  }
+  return rows
+}
+
+/** How many names a run's summary lists before "and N more". */
+const NamesShown = 4
+
+/** "doot, postgres.garden, stompbox, herdr and 7 more": a run's projects, newest first. */
+export function runNames(run: ProjectRun): string {
+  const names = run.projects.map(entry => entry.project.name)
+  const shown = names.slice(0, NamesShown).join(', ')
+  const rest = names.length - NamesShown
+  return rest > 0 ? `${shown} and ${rest} more` : shown
+}
