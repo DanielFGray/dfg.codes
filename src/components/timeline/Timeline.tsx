@@ -168,7 +168,7 @@ function RunRow({ run }: { run: ProjectRun }) {
   const oldest = older.at(-1) ?? newest
   return (
     <li className="page-motion-row">
-      <details className="timeline-run group">
+      <details className="timeline-run fold-motion group">
         <summary className="group/summary grid cursor-pointer list-none grid-cols-[4.5rem_1fr] gap-x-3 py-1.5 [&::-webkit-details-marker]:hidden">
           <span className="pt-0.5 font-mono text-xs text-page-faint">
             {formatDayRange(oldest.date, newest.date)}

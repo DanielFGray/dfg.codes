@@ -29,7 +29,8 @@ between them is one row: the run's days, its count, and its first four names
 (`foldProjectRuns` and `runNames` in `src/components/timeline/entries.ts`).
 The row is a native disclosure, so it opens in place before hydration, and it
 starts closed on every visit. A run keys on the post above it, so a project the
-server pushes into a run keeps an open run open.
+server pushes into a run keeps an open run open. As a run opens, its projects fade
+and drop into place (`page-motion.css`).
 
 Home folds only with no search and no tag filter: those show the rows the
 visitor asked for. Projects lists every project, and the count line and the
@@ -54,12 +55,13 @@ filters the view on screen. `shownEntries`
 (`src/components/timeline/entries.ts`) holds the rules, and
 `src/lib/tag-filter.ts` the tag matching.
 
-Home offers every tag, so its filter folds behind one line, `filter by tag`,
-a native disclosure that opens the tags in place (`collapsible` in
-`TagFilter`). It starts open only when the address selects a tag, and it
+A view offers dozens of tags, so the filter folds behind one line, `filter by
+tag`, a native disclosure that opens the tags in place (`TagFold` in
+`TagFilter.tsx`). It starts open only when the address selects a tag, and it
 opens when a tag gets selected, as from a row's tag link. The visitor can
 close it again, and closed it names the selected tags. Removing the last tag
-leaves it open. Blog and Projects show their tags open.
+leaves it open. The filter stays mounted across the three views, so it stays
+open or closed as the visitor moves among them.
 
 The count line counts what the view shows, so it changes with the view and the
 filters, and names the query.

@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
 // The index filter's tags are RAC toggle buttons in a toolbar labelled "filter by:". A
-// button reads "#<tag>".
+// button reads "#<tag>". They fold behind a "filter by tag" line that opens them.
 export const tagFilter = (page: Page) => page.getByRole('toolbar', { name: 'filter by:' })
 export const tagButton = (page: Page, tag: string) =>
   tagFilter(page).getByRole('button', { name: `#${tag}`, exact: true })
@@ -42,4 +42,15 @@ export async function toggleTag(page: Page, tag: string) {
   await page.waitForURL(url => url.toString() !== before)
   await expect(button).toHaveAttribute('aria-pressed', String(!wasPressed))
   await page.waitForFunction(() => document.activeViewTransition == null)
+}
+
+/** Opens the timeline's folded tag filter, when it is closed. */
+export async function openTagFilter(page: Page) {
+  const summary = page.locator('main summary', { hasText: 'filter by tag' })
+  await waitForHydration(summary)
+  const open = await summary.evaluate(
+    node => node.parentElement instanceof HTMLDetailsElement && node.parentElement.open,
+  )
+  if (!open) await summary.click()
+  await expect(tagFilter(page)).toBeVisible()
 }

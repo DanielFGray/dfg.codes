@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { tagButton, waitForHydration } from './helpers'
+import { openTagFilter, tagButton, waitForHydration } from './helpers'
 
 // The page motion (src/components/page-motion.ts): each moment starts a view transition
 // whose animations come from page-motion.css. A recorder wraps startViewTransition and
@@ -180,6 +180,8 @@ test('a nav link between two timeline views slides the rows and pills they share
   page,
 }) => {
   await page.goto('/')
+  // An open filter stays open across the views, so its pills are on both sides.
+  await openTagFilter(page)
   const blog = page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Blog' })
   await waitForHydration(blog)
   await blog.click()
@@ -196,7 +198,7 @@ test('a nav link between two timeline views slides the rows and pills they share
 
 test('Back from a page to a filtered blog does not run the rows moment', async ({ page }) => {
   await page.goto('/blog')
-  await waitForHydration(tagButton(page, 'vim'))
+  await openTagFilter(page)
   await tagButton(page, 'vim').click()
   await expect(page).toHaveURL(/\?tag=vim$/)
   await finishedTransitions(page, 1)
@@ -214,7 +216,7 @@ test('Back from a page to a filtered blog does not run the rows moment', async (
   expect(replayed[0]?.animations).not.toContain('::view-transition-new(match-element)')
 
   await page.goto('/blog')
-  await waitForHydration(tagButton(page, 'vim'))
+  await openTagFilter(page)
   await tagButton(page, 'vim').click()
   await expect(page).toHaveURL(/\?tag=vim$/)
   await finishedTransitions(page, 1)
@@ -231,7 +233,7 @@ test('Back from a page to a filtered blog does not run the rows moment', async (
 
 test('a tag change reflows the rows and leaves the rest of the page live', async ({ page }) => {
   await page.goto('/blog')
-  await waitForHydration(tagButton(page, 'vim'))
+  await openTagFilter(page)
   await tagButton(page, 'vim').click()
   await expect(page).toHaveURL(/\?tag=vim$/)
 
@@ -269,7 +271,7 @@ test.describe('with reduced motion', () => {
     await waitForHydration(page.getByRole('link', { name: '← blog' }))
     await page.goBack()
     await page.waitForURL(/\/blog$/)
-    await waitForHydration(tagButton(page, 'vim'))
+    await openTagFilter(page)
     await tagButton(page, 'vim').click()
     await expect(page).toHaveURL(/\?tag=vim$/)
     await expect(tagButton(page, 'vim')).toHaveAttribute('aria-pressed', 'true')

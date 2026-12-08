@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { tagButton, tagFilter, toggleTag, waitForHydration } from './helpers'
+import { openTagFilter, tagButton, tagFilter, toggleTag, waitForHydration } from './helpers'
 
 // The index filter is a RAC ToggleButtonGroup in multiple selection mode: a tag toggles
 // its membership in the ?tag= search params, the article list ANDs the selected tags, and
@@ -8,6 +8,7 @@ import { tagButton, tagFilter, toggleTag, waitForHydration } from './helpers'
 
 test('selecting and clearing tags updates ?tag= and the filtered list', async ({ page }) => {
   await page.goto('/blog')
+  await openTagFilter(page)
   const cards = page.locator('#timeline ol > li')
   const unfiltered = await cards.count()
 
@@ -36,6 +37,7 @@ test('selecting and clearing tags updates ?tag= and the filtered list', async ({
 
 test('a tag toggles selection from the keyboard', async ({ page }) => {
   await page.goto('/blog')
+  await openTagFilter(page)
   const button = tagButton(page, 'vim')
   await waitForHydration(button)
 
@@ -75,6 +77,7 @@ test('Projects offers the project tags, and a tag keeps the projects that carry 
   page,
 }) => {
   await page.goto('/projects')
+  await openTagFilter(page)
   const rows = page.locator('#timeline ol > li')
   const all = await rows.count()
   const first = tagFilter(page).getByRole('button').first()

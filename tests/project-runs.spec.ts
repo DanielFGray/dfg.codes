@@ -38,6 +38,14 @@ test('Home folds a run of projects into one row that opens in place', async ({ p
   await expect(projectLink(page, 'run-newer')).toBeHidden()
 
   await run.locator('summary').click()
+  // The rows fade and drop into place as the run opens (page-motion.css).
+  expect(
+    await page.evaluate(() =>
+      document
+        .getAnimations()
+        .some(a => a instanceof CSSAnimation && a.animationName === 'run-row-in'),
+    ),
+  ).toBe(true)
   await expect(projectLink(page, 'run-newer')).toBeVisible()
   await expect(projectLink(page, 'run-older')).toBeVisible()
   await expect(run.getByText('run-newer, run-older')).toBeHidden()

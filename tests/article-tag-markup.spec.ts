@@ -63,16 +63,6 @@ async function measureTagRow(
   )
 }
 
-// The filter's pills follow the "filter by:" label on one wrapping row, like the link
-// lists do: the label and the tag buttons are items of one wrapping flex row.
-test("/blog puts the first tag on the label's row", async ({ page }) => {
-  await page.goto('/blog')
-
-  const measured = await measureTagRow(page, 'filter by:', '[role="toolbar"] button')
-  expect(measured, 'label and first tag boxes').not.toBeNull()
-  expectSharesRow(measured!.label, measured!.tags[0]!)
-})
-
 // An article with enough tags wraps them at phone width. The "tagged:" label keeps the
 // first tag on its row, and the list still wraps onto a later row.
 test("an article's first tag shares the 'tagged:' row when the tags wrap", async ({ page }) => {

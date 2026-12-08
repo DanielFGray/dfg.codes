@@ -195,22 +195,35 @@ html[data-moment='theme'] {
 }
 
 /*
- * A timeline run (Home's folded projects) opens and closes by height. The browser animates
- * a native disclosure's content to its auto height only where it supports
- * ::details-content; elsewhere the run opens at once.
+ * A folded list (Home's project runs, the tag filter) opens and closes by height. The
+ * browser animates a native disclosure's content to its auto height only where it
+ * supports interpolate-size; elsewhere the list opens at once. A run's projects also fade
+ * and drop into place as it opens, in every browser, a little apart where sibling-index()
+ * gives each its own delay.
  */
 @media (prefers-reduced-motion: no-preference) {
-  .timeline-run {
+  .fold-motion {
     interpolate-size: allow-keywords;
   }
-  .timeline-run::details-content {
+  .fold-motion::details-content {
     block-size: 0;
     overflow: clip;
     transition:
-      block-size 250ms var(--ease-out-quint),
-      content-visibility 250ms allow-discrete;
+      block-size 300ms var(--ease-out-quint),
+      content-visibility 300ms allow-discrete;
   }
-  .timeline-run[open]::details-content {
+  .fold-motion[open]::details-content {
     block-size: auto;
+  }
+  .timeline-run[open] > ol > li {
+    animation: run-row-in 300ms var(--ease-out-quint) both;
+    animation-delay: calc(min(sibling-index() - 1, 12) * 30ms);
+  }
+}
+
+@keyframes run-row-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.5rem;
   }
 }

@@ -77,12 +77,7 @@ export default function TimelinePage({
           : null,
       ]}
       filter={
-        <TagFilter
-          allTags={tags}
-          selectedTags={selectedTags}
-          intersectingTags={intersectingTags}
-          collapsible={view === 'all'}
-        />
+        <TagFilter allTags={tags} selectedTags={selectedTags} intersectingTags={intersectingTags} />
       }
       empty={emptyText(query, selectedTags.length > 0)}
       foldProjects={view === 'all' && query === '' && selectedTags.length === 0}
